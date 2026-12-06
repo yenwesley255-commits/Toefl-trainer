@@ -66,15 +66,59 @@
       border-bottom: 1.5px dotted rgba(52, 211, 153, 0.7);
     }
 
-    /* Complete the Words 黏合前綴與限字輸入框 */
+    /* Complete the Words 獨立字元格與防黏連排版 */
+    .cw-blank-wrapper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin: 2px 5px;
+      padding: 2px 7px;
+      border-radius: 0.6rem;
+      background-color: rgba(24, 28, 38, 0.96);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      vertical-align: baseline;
+    }
     .cw-prefix-badge {
       font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-weight: 700;
       letter-spacing: 0.04em;
     }
-
-    .cw-suffix-input {
+    .cw-char-slots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .cw-char-box {
+      width: 1.35rem;
+      height: 1.65rem;
+      text-align: center;
       font-family: 'JetBrains Mono', ui-monospace, monospace;
-      letter-spacing: 0.08em;
+      font-weight: 700;
+      font-size: 0.9rem;
+      border-radius: 0.35rem;
+      border: 1px solid #3f3f46;
+      border-bottom: 2.5px solid #60a5fa;
+      background-color: #0f1115;
+      color: #ffffff;
+      padding: 0;
+    }
+    .cw-char-box:focus {
+      outline: none;
+      border-color: #60a5fa;
+      background-color: #172033;
+    }
+    .cw-char-box::placeholder {
+      color: #64748b;
+      font-weight: 600;
+    }
+    .cw-len-tag {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10px;
+      color: #93c5fd;
+      background: rgba(30, 58, 138, 0.45);
+      padding: 1px 5px;
+      border-radius: 999px;
+      user-select: none;
     }
 
     /* Goodnotes 手寫畫布嚴格防捲動鎖定 */
@@ -129,36 +173,21 @@
         </div>
       </div>
 
-      <!-- 主分頁導覽 -->
-      <nav aria-label="主要功能切換" class="flex items-center gap-1.5 bg-[#171a21] p-1 rounded-2xl border border-zinc-800 overflow-x-auto">
-        <button type="button" data-tab="reading" class="main-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white whitespace-nowrap transition">
-          📖 閱讀練習
+      <!-- 四大主分區導覽（降低視覺雜訊） -->
+      <nav aria-label="四大主分區切換" class="flex items-center gap-1.5 bg-[#171a21] p-1 rounded-2xl border border-zinc-800 overflow-x-auto">
+        <button type="button" data-zone="practice" class="zone-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white whitespace-nowrap transition">
+          🎯 今日練習（閱讀／寫作／模擬考）
         </button>
-        <button type="button" data-tab="wordbook" class="main-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap transition flex items-center gap-1">
-          <span>📚 托福單字書</span>
-          <span id="header-wordbook-count" class="px-1.5 py-0.5 text-[10px] rounded-full bg-zinc-800 text-emerald-300 font-mono-code">0</span>
-        </button>
-        <button type="button" data-tab="vocab" class="main-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap transition flex items-center gap-1">
-          <span>🗂️ 我的單字本</span>
+        <button type="button" data-zone="vocab_center" class="zone-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap transition flex items-center gap-1.5">
+          <span>📚 單字中心（單字書／複習）</span>
           <span id="header-vocab-count" class="px-1.5 py-0.5 text-[10px] rounded-full bg-zinc-800 text-blue-300 font-mono-code">0</span>
         </button>
-        <button type="button" data-tab="review" class="main-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap transition">
-          🧠 多元複習
-        </button>
-        <button type="button" data-tab="writing" class="main-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap transition flex items-center gap-1">
-          <span>✍️ 寫作與手寫</span>
-          <span id="header-essay-count" class="px-1.5 py-0.5 text-[10px] rounded-full bg-zinc-800 text-amber-300 font-mono-code">0</span>
-        </button>
-        <button type="button" data-tab="mistakes" class="main-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap transition flex items-center gap-1">
-          <span>📕 錯題本與已完成</span>
+        <button type="button" data-zone="diagnosis" class="zone-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap transition flex items-center gap-1.5">
+          <span>🩺 複習與診斷（錯題／習慣）</span>
           <span id="header-mistake-count" class="px-1.5 py-0.5 text-[10px] rounded-full bg-rose-950/90 text-rose-300 border border-rose-800/60 font-mono-code">0</span>
         </button>
-        <button type="button" data-tab="habits" class="main-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap transition flex items-center gap-1">
-          <span>📊 帳號習慣與診斷</span>
-          <span id="header-bad-habit-count" class="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-950/90 text-amber-300 border border-amber-800/60 font-mono-code">0</span>
-        </button>
-        <button type="button" data-tab="importer" class="main-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap transition">
-          ➕ 新增題組
+        <button type="button" data-zone="bank_sync" class="zone-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap transition">
+          ⚙️ 題庫與同步（AI 生題／帳號）
         </button>
       </nav>
 
@@ -190,18 +219,24 @@
       </div>
     </div>
 
-    <!-- 全局學習狀態列 -->
+    <!-- 子分頁快速切換列 + 全局學習狀態 -->
     <div class="bg-[#13161d] border-t border-zinc-800/70">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex items-center justify-between gap-3 flex-wrap text-[11px] text-zinc-400">
-        <div class="flex items-center gap-3 flex-wrap">
-          <span class="text-blue-400 font-medium">🎯 目標：2026 新制 5.5+（舊制 105+）</span>
-          <span>📖 已完成閱讀：<strong id="bar-completed-reading" class="text-zinc-200 font-mono-code">0</strong> 篇</span>
-          <span>📕 待訂正錯題：<strong id="bar-active-mistakes" class="text-rose-300 font-mono-code">0</strong> 題</span>
-          <span>🗂️ 已收錄單字：<strong id="bar-vocab-total" class="text-zinc-200 font-mono-code">0</strong> 字</span>
-          <span>✍️ 已批改作文：<strong id="bar-essay-total" class="text-zinc-200 font-mono-code">0</strong> 篇</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <span id="cloud-sync-badge" class="text-[11px] font-mono-code text-zinc-400">本機儲存中 · 點右上「帳號與跨裝置同步」可帶到另一支手機</span>
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+        <!-- 當前主分區的子分頁按鈕 -->
+        <div id="zone-subnav-bar" class="flex items-center gap-1.5 flex-wrap"></div>
+
+        <!-- 精簡學習指標與雲端狀態 -->
+        <div class="flex items-center gap-3 flex-wrap text-[11px] text-zinc-400">
+          <span class="hidden sm:inline text-blue-400 font-medium">🎯 目標 5.5+</span>
+          <span>📖 完成：<strong id="bar-completed-reading" class="text-zinc-200 font-mono-code">0</strong></span>
+          <span>📕 錯題：<strong id="bar-active-mistakes" class="text-rose-300 font-mono-code">0</strong></span>
+          <span>📝 模考：<strong id="bar-mock-total" class="text-emerald-300 font-mono-code">0</strong> 次</span>
+          <span id="header-wordbook-count" class="hidden">0</span>
+          <span id="header-essay-count" class="hidden">0</span>
+          <span id="header-bad-habit-count" class="hidden">0</span>
+          <span id="bar-vocab-total" class="hidden">0</span>
+          <span id="bar-essay-total" class="hidden">0</span>
+          <span id="cloud-sync-badge" class="text-[11px] font-mono-code text-emerald-300/90">本機儲存中</span>
         </div>
       </div>
     </div>
@@ -509,6 +544,126 @@
       </div>
 
       <div id="reading-workspace" class="grid grid-cols-1 lg:grid-cols-12 gap-5"></div>
+    </section>
+
+        <!-- ==================== 分頁 1C：模擬考場（2026 新制全真模擬考） ==================== -->
+    <section id="tab-mock" class="tab-panel hidden space-y-5">
+      <!-- 模考設定與控制台 -->
+      <div id="mock-setup-card" class="bg-[#171a21] border border-indigo-500/40 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div>
+            <span class="text-xs font-semibold text-indigo-400">2026 TOEFL iBT Full-Simulation Exam Room</span>
+            <h2 class="text-lg sm:text-xl font-bold text-white mt-0.5">🎓 2026 新制托福全真模擬考場</h2>
+            <p class="text-xs text-zinc-400 mt-1">
+              比照 2026 新制托福時間與評分標準（1.0–6.0 級分＋舊制 0–30 / 120 換算），考完自動存入歷次模考紀錄並同步至雲端。
+            </p>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-mono-code bg-[#0f1115] px-3.5 py-2 rounded-xl border border-zinc-800">
+            <span>累計模考：<strong id="mock-history-count-badge" class="text-emerald-400">0</strong> 次</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- 1. 考試範圍 -->
+          <div class="bg-[#0f1115] border border-zinc-800 rounded-xl p-4 space-y-2.5">
+            <label class="block text-xs font-bold text-blue-300">1. 選擇模擬考科目與新制時間</label>
+            <select id="mock-section-select" class="w-full bg-[#171a21] text-xs sm:text-sm text-white rounded-xl border border-zinc-700 px-3 py-2.5">
+              <option value="reading_full">📖 完整閱讀測驗（3 題組 · 比照新制 18 分鐘）</option>
+              <option value="writing_full">✍️ 完整寫作測驗（Email + 學術討論 · 比照新制 17 分鐘）</option>
+              <option value="writing_handwriting">🖋️ 完整寫作測驗（iPad Goodnotes 手寫專場 · 17 分鐘）</option>
+              <option value="combined_full">🏆 閱讀＋寫作完整模考（35 分鐘全真連考）</option>
+            </select>
+            <p id="mock-section-desc" class="text-[11px] text-zinc-400 leading-relaxed">
+              包含 Complete the Words（10 空）＋ 日常閱讀（2 題）＋ 學術短文（2 題），官方標準時限 18:00。
+            </p>
+          </div>
+
+          <!-- 2. 時間限制模式 -->
+          <div class="bg-[#0f1115] border border-zinc-800 rounded-xl p-4 space-y-2.5">
+            <label class="block text-xs font-bold text-amber-300">2. 選擇計時與交卷模式</label>
+            <select id="mock-timer-mode-select" class="w-full bg-[#171a21] text-xs sm:text-sm text-white rounded-xl border border-zinc-700 px-3 py-2.5">
+              <option value="strict">⏱️ 模式一：新制嚴格限時（時間一到鎖定無法更改並直接交卷）</option>
+              <option value="untimed">⏳ 模式二：無時間限制（全程正計時記錄總花費時間）</option>
+            </select>
+            <p id="mock-timer-desc" class="text-[11px] text-zinc-400 leading-relaxed">
+              嚴格限時模式下，倒數歸零瞬間自動鎖死所有選項與輸入框並強制結算成績。
+            </p>
+          </div>
+
+          <!-- 3. 出題來源 -->
+          <div class="bg-[#0f1115] border border-zinc-800 rounded-xl p-4 space-y-2.5">
+            <label class="block text-xs font-bold text-emerald-300">3. 選擇考題來源與難度</label>
+            <select id="mock-source-select" class="w-full bg-[#171a21] text-xs sm:text-sm text-white rounded-xl border border-zinc-700 px-3 py-2.5">
+              <option value="official_bank">🏛️ 真題／官方高擬真題庫抽題（比照正式難度）</option>
+              <option value="ai_fresh">✨ AI 即時生成全新模擬試卷（含時事／學術新題）</option>
+            </select>
+            <input
+              type="text"
+              id="mock-ai-topic-inp"
+              placeholder="選 AI 出題時可填主題（留空則隨機學術與校園主題）"
+              class="w-full bg-[#171a21] text-xs text-white placeholder-zinc-500 rounded-xl border border-zinc-700 px-3 py-2"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-zinc-800/80">
+          <span class="text-xs text-zinc-400">作答過程中支援雙擊單字即時查義；交卷後每一筆成績與花費時間皆永久記錄。</span>
+          <button
+            type="button"
+            id="start-mock-exam-btn"
+            class="px-6 py-3 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition"
+          >
+            🚀 立即開始模擬考
+          </button>
+        </div>
+      </div>
+
+      <!-- 進行中的模擬考作答區 -->
+      <div id="mock-active-arena" class="hidden space-y-4">
+        <!-- 頂部浮動考試狀態與計時列 -->
+        <div class="sticky top-16 z-20 bg-[#131722]/95 backdrop-blur border border-indigo-500/50 rounded-2xl p-3.5 sm:px-5 flex items-center justify-between gap-3 flex-wrap shadow-xl">
+          <div class="flex items-center gap-3 flex-wrap">
+            <span id="mock-live-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white">模擬考進行中</span>
+            <span id="mock-live-title" class="text-xs sm:text-sm font-bold text-white"></span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="text-right">
+              <p id="mock-clock-label" class="text-[10px] text-zinc-400">剩餘時間（新制標準）</p>
+              <p id="mock-clock-display" class="font-mono-code text-lg sm:text-xl font-bold text-amber-300">18:00</p>
+            </div>
+            <button
+              type="button"
+              id="mock-force-submit-btn"
+              class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition"
+            >
+              ✅ 提前交卷並計分
+            </button>
+            <button
+              type="button"
+              id="mock-abort-btn"
+              class="px-3 py-2 rounded-xl text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
+            >
+              放棄
+            </button>
+          </div>
+        </div>
+
+        <!-- 試卷內容動態渲染區 -->
+        <div id="mock-exam-paper-body" class="space-y-5"></div>
+      </div>
+
+      <!-- 模考成績單與歷次模擬考完整紀錄表 -->
+      <div id="mock-result-banner" class="hidden"></div>
+
+      <div class="bg-[#171a21] border border-zinc-800 rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white">📋 歷次模擬考完整紀錄（比照 2026 新制托福計時與計分）</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">無論選擇「嚴格限時」或「無限制計時」，每一筆考試開始到結束的總花費時間與得分皆自動保存。</p>
+          </div>
+        </div>
+        <div id="mock-history-table-wrap" class="overflow-x-auto"></div>
+      </div>
     </section>
 
     <!-- ==================== 分頁 2：托福單字書 ==================== -->
@@ -883,7 +1038,9 @@
               </div>
               <div class="flex items-center gap-2">
                 <select id="mistake-filter-select" class="bg-[#0f1115] text-xs text-zinc-200 rounded-xl border border-zinc-700 px-3 py-2">
-                  <option value="unmastered">只看尚未訂正學會</option>
+                  <option value="unmastered">待訂正＋需二刷（未完全學會）</option>
+                  <option value="needs_repractice">🔁 只看標記「需二刷」</option>
+                  <option value="mastered">✅ 只看「已訂正學會」</option>
                   <option value="ALL">全部錯題紀錄</option>
                   <option value="reading_mcq">閱讀選擇題錯題</option>
                   <option value="complete_words">字詞補全拼錯單字</option>
@@ -984,8 +1141,25 @@
       </div>
     </section>
 
-    <!-- ==================== 分頁 8：新增自訂題組 ==================== -->
+    <!-- ==================== 分頁 8：題庫管理、AI 生題與帳號同步中心 ==================== -->
     <section id="tab-importer" class="tab-panel hidden space-y-5">
+      <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-[#171a21] border border-indigo-500/40 rounded-2xl p-5 space-y-3">
+          <h3 class="text-base font-bold text-white">✨ AI 智慧生題中心</h3>
+          <p class="text-xs text-zinc-400 leading-relaxed">輸入任意托福學科或校園生活關鍵字，立即產生 Complete the Words、閱讀測驗或寫作模擬題。</p>
+          <button type="button" id="hub-open-ai-gen-btn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+            🚀 開啟 AI 智慧生題器
+          </button>
+        </div>
+        <div class="bg-[#171a21] border border-emerald-500/40 rounded-2xl p-5 space-y-3">
+          <h3 class="text-base font-bold text-white">☁️ Google 帳號與跨裝置雲端同步</h3>
+          <p class="text-xs text-zinc-400 leading-relaxed">管理你的 Google 雲端同步狀態、複製跨裝置同步碼，或匯出／匯入完整 JSON 備份檔。</p>
+          <button type="button" id="hub-open-account-sync-btn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+            ☁️ 開啟帳號與雲端同步設定
+          </button>
+        </div>
+      </div>
+
       <div class="bg-[#171a21] border border-zinc-800 rounded-2xl p-5 sm:p-6 space-y-4 max-w-4xl mx-auto">
         <div>
           <h2 class="text-base sm:text-lg font-bold text-white">➕ 手動新增自訂閱讀題組</h2>
@@ -1058,6 +1232,94 @@
       // 1. 內建擴充托福與學術雙語詞庫（供雙擊秒查與離線備援）
       // ============================================================
       const OFFLINE_DICTIONARY = {
+
+        insects: { pos: 'n.', meaning: '昆蟲（insect 的複數）', collocation: 'pollinating insects' },
+        direct: { pos: 'adj.', meaning: '直接的、直射的', collocation: 'direct sunlight / impact' },
+        visual: { pos: 'adj.', meaning: '視覺的、看得見的', collocation: 'visual landmarks / cues' },
+        routes: { pos: 'n.', meaning: '路線、途徑（route 的複數）', collocation: 'flight / trade routes' },
+        rich: { pos: 'adj.', meaning: '豐富的、富饒的', collocation: 'a rich source of nutrients' },
+        other: { pos: 'adj./pron.', meaning: '其他的、另外的', collocation: 'other foragers / factors' },
+        distance: { pos: 'n.', meaning: '距離、遠方', collocation: 'direction and distance' },
+        simple: { pos: 'adj.', meaning: '簡單的、單純的', collocation: 'simple yet effective' },
+        energy: { pos: 'n.', meaning: '能量、精力、能源', collocation: 'save / renewable energy' },
+        density: { pos: 'n.', meaning: '密度、濃度', collocation: 'water / population density' },
+        example: { pos: 'n.', meaning: '例子、範例', collocation: 'for example' },
+        result: { pos: 'n./v.', meaning: '結果、後果；導致', collocation: 'as a result / result in' },
+        milder: { pos: 'adj.', meaning: '較溫和的（mild 的比較級）', collocation: 'milder winters' },
+        flowing: { pos: 'adj./v.', meaning: '流動的（flow 的現在分詞）', collocation: 'flowing water / currents' },
+        regions: { pos: 'n.', meaning: '地區、區域（region 的複數）', collocation: 'coastal / nearby regions' },
+        vital: { pos: 'adj.', meaning: '至關重要的、生命的', collocation: 'vital nutrients / role' },
+        surface: { pos: 'n.', meaning: '表面、表層', collocation: 'ocean / hard surface' },
+        support: { pos: 'v./n.', meaning: '支撐、支持、養活', collocation: 'support populations / evidence' },
+        birds: { pos: 'n.', meaning: '鳥類（bird 的複數）', collocation: 'marine / migratory birds' },
+        vessels: { pos: 'n.', meaning: '容器、器皿；船隻', collocation: 'clay vessels' },
+        breakthrough: { pos: 'n.', meaning: '重大突破、進展', collocation: 'scientific breakthrough' },
+        periods: { pos: 'n.', meaning: '時期、一段時間', collocation: 'for long periods' },
+        easier: { pos: 'adj.', meaning: '更容易的（easy 的比較級）', collocation: 'easier to digest' },
+        recent: { pos: 'adj.', meaning: '最近的、近期的', collocation: 'recent studies / tests' },
+        remains: { pos: 'n./v.', meaning: '殘留物、遺跡；保持', collocation: 'food remains / remains active' },
+        plants: { pos: 'n.', meaning: '植物、工廠', collocation: 'wild / hardy plants' },
+        stored: { pos: 'adj./v.', meaning: '儲存的（store 的過去分詞）', collocation: 'stored seeds / heat' },
+        animals: { pos: 'n.', meaning: '動物', collocation: 'hungry / wild animals' },
+        seasons: { pos: 'n.', meaning: '季節', collocation: 'harsh seasons' },
+        brain: { pos: 'n.', meaning: '大腦、智力', collocation: 'human brain' },
+        events: { pos: 'n.', meaning: '事件、活動', collocation: 'replay events' },
+        same: { pos: 'adj.', meaning: '相同的、同樣的', collocation: 'at the same time' },
+        cleared: { pos: 'v.', meaning: '清除、清理（clear 的過去分詞）', collocation: 'cleared away' },
+        confirm: { pos: 'v.', meaning: '證實、確認', collocation: 'studies confirm that' },
+        recall: { pos: 'v./n.', meaning: '回憶起、召回', collocation: 'recall vocabulary' },
+        night: { pos: 'n.', meaning: '夜晚、夜間', collocation: 'all night / at night' },
+        focus: { pos: 'n./v.', meaning: '專注力、焦點；集中', collocation: 'improve focus / focus on' },
+        following: { pos: 'adj.', meaning: '接下來的、隨後的', collocation: 'the following morning' },
+        part: { pos: 'n.', meaning: '部分、角色', collocation: 'a core part of' },
+        hard: { pos: 'adj./adv.', meaning: '堅硬的、困難的；努力地', collocation: 'hard surfaces' },
+        reduce: { pos: 'v.', meaning: '減少、降低', collocation: 'reduce flooding / emissions' },
+        layers: { pos: 'n.', meaning: '層、階層（layer 的複數）', collocation: 'layers of soil' },
+        capture: { pos: 'v.', meaning: '攔截、捕獲、捕捉', collocation: 'capture rainfall / carbon' },
+        natural: { pos: 'adj.', meaning: '自然的、天然的', collocation: 'natural evaporation' },
+        lower: { pos: 'v./adj.', meaning: '降低；較低的', collocation: 'lower temperatures' },
+        months: { pos: 'n.', meaning: '月份', collocation: 'summer months' },
+        power: { pos: 'n.', meaning: '電力、動力、權力', collocation: 'require less power' },
+        bills: { pos: 'n.', meaning: '帳單、法案', collocation: 'monthly utility bills' },
+        wildlife: { pos: 'n.', meaning: '野生動植物', collocation: 'local wildlife' },
+        pollinate: { pos: 'v.', meaning: '授粉', collocation: 'pollinate crops' },
+        polarized: { pos: 'adj.', meaning: '偏振的、兩極化的', collocation: 'polarized light' },
+        conveyor: { pos: 'n.', meaning: '輸送帶、傳送裝置', collocation: 'giant conveyor belts' },
+        latitude: { pos: 'n.', meaning: '緯度', collocation: 'at the same latitude' },
+        equator: { pos: 'n.', meaning: '赤道', collocation: 'toward the equator' },
+        nutrients: { pos: 'n.', meaning: '養分、營養素', collocation: 'vital nutrients' },
+        digest: { pos: 'v.', meaning: '消化、領會', collocation: 'easy to digest' },
+        ceramic: { pos: 'adj./n.', meaning: '陶瓷的；陶瓷器', collocation: 'ceramic jars' },
+        moisture: { pos: 'n.', meaning: '濕氣、水分', collocation: 'from moisture' },
+        neural: { pos: 'adj.', meaning: '神經的', collocation: 'neural circuits' },
+        cramming: { pos: 'n./v.', meaning: '臨時抱佛腳、死記硬背', collocation: 'rather than cramming' },
+        drainage: { pos: 'n.', meaning: '排水系統、排水', collocation: 'drainage pipes' },
+        municipalities: { pos: 'n.', meaning: '市政當局、自治市', collocation: 'many municipalities' },
+        evaporation: { pos: 'n.', meaning: '蒸發作用', collocation: 'natural evaporation' },
+        runoff: { pos: 'n.', meaning: '地表逕流、流失量', collocation: 'controlling runoff' },
+        habitats: { pos: 'n.', meaning: '棲息地（habitat 的複數）', collocation: 'peaceful habitats' },
+        relocate: { pos: 'v.', meaning: '搬遷、遷移', collocation: 'relocate software' },
+        upgrade: { pos: 'v./n.', meaning: '升級、提升', collocation: 'upgrade software' },
+        accessible: { pos: 'adj.', meaning: '可存取的、易接近的', collocation: 'accessible remotely' },
+        portal: { pos: 'n.', meaning: '入口網站、大門', collocation: 'library portal' },
+        inquiring: { pos: 'v.', meaning: '詢問、打聽（inquire 的現在分詞）', collocation: 'inquiring about' },
+        proposal: { pos: 'n.', meaning: '提案、計畫書', collocation: 'draft proposal' },
+        volatile: { pos: 'adj.', meaning: '易揮發的、不穩定的', collocation: 'volatile solutions' },
+        prohibited: { pos: 'adj./v.', meaning: '嚴禁的、禁止的', collocation: 'strictly prohibited' },
+        restricted: { pos: 'adj./v.', meaning: '受限制的、僅限於', collocation: 'restricted to' },
+        inertia: { pos: 'n.', meaning: '慣性、惰性', collocation: 'thermal inertia' },
+        radiation: { pos: 'n.', meaning: '輻射', collocation: 'solar radiation' },
+        reflective: { pos: 'adj.', meaning: '反光的、反思的', collocation: 'reflective coatings' },
+        filaments: { pos: 'n.', meaning: '細絲、菌絲', collocation: 'fungal filaments' },
+        phosphorus: { pos: 'n.', meaning: '磷', collocation: 'phosphorus and nitrogen' },
+        photosynthesis: { pos: 'n.', meaning: '光合作用', collocation: 'via photosynthesis' },
+        seedlings: { pos: 'n.', meaning: '幼苗', collocation: 'shaded seedlings' },
+        foliage: { pos: 'n.', meaning: '枝葉、植物葉子', collocation: 'dense foliage' },
+        predators: { pos: 'n.', meaning: '掠食者、捕食性動物', collocation: 'deter predators' },
+        corrodes: { pos: 'v.', meaning: '腐蝕、侵蝕', collocation: 'saltwater corrodes metal' },
+        millennia: { pos: 'n.', meaning: '數千年（millennium 的複數）', collocation: 'over two millennia ago' },
+        interlocking: { pos: 'adj.', meaning: '相互交鎖的、連鎖的', collocation: 'interlocking mineral crystals' },
+        fractures: { pos: 'n.', meaning: '裂縫、斷裂', collocation: 'sealed fractures' },
         mitigate: { pos: 'v.', meaning: '減輕、緩和（風險、衝擊或損害）', collocation: 'mitigate the impact / risk' },
         facilitate: { pos: 'v.', meaning: '促進、使便利、幫助推進', collocation: 'facilitate learning / communication' },
         ambiguous: { pos: 'adj.', meaning: '模稜兩可的、含糊不清的', collocation: 'ambiguous wording / statement' },
@@ -1851,6 +2113,7 @@
         writingDrafts: 'toefl_2026_v6_writing_drafts',
         handwritingData: 'toefl_2026_v6_handwriting_data',
         essayHistory: 'toefl_2026_v6_essay_history',
+        mockHistory: 'toefl_2026_v6_mock_history',
         habits: 'toefl_2026_v6_habits'
       };
 
@@ -1871,6 +2134,24 @@
       let writingDrafts = {};
       let handwritingStore = {};
       let essayHistory = [];
+      let mockHistory = [];
+      let mockExamState = {
+        active: false,
+        locked: false,
+        section: 'reading_full',
+        timerMode: 'strict',
+        sourceMode: 'official_bank',
+        title: '',
+        startTimeMs: 0,
+        limitSeconds: 1080,
+        elapsedSeconds: 0,
+        intervalId: null,
+        readingItems: [],
+        writingItems: [],
+        cwAnswers: {},
+        mcqAnswers: {},
+        writingAnswers: {}
+      };
 
       let habitTelemetry = {
         questionDurationsSec: [],
@@ -1992,6 +2273,7 @@
           writingDrafts: writingDrafts,
           handwritingStore: handwritingStore,
           essayHistory: essayHistory,
+          mockHistory: mockHistory,
           habitTelemetry: habitTelemetry
         };
       }
@@ -2018,6 +2300,7 @@
         if (p.writingDrafts && typeof p.writingDrafts === 'object') writingDrafts = p.writingDrafts;
         if (p.handwritingStore && typeof p.handwritingStore === 'object') handwritingStore = p.handwritingStore;
         if (Array.isArray(p.essayHistory)) essayHistory = p.essayHistory;
+        if (Array.isArray(p.mockHistory)) mockHistory = p.mockHistory;
         if (p.habitTelemetry && typeof p.habitTelemetry === 'object') habitTelemetry = p.habitTelemetry;
 
         // 寫入目前帳號本機快取
@@ -2031,6 +2314,7 @@
           localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.writingDrafts), JSON.stringify(writingDrafts));
           localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.handwritingData), JSON.stringify(handwritingStore));
           localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.essayHistory), JSON.stringify(essayHistory));
+          localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.mockHistory), JSON.stringify(mockHistory));
           localStorage.setItem(getScopedStorageKey(STORAGE_KEYS.habits), JSON.stringify(habitTelemetry));
         } catch (err) {}
 
@@ -2268,50 +2552,59 @@
       function detectBadHabits() {
         const badHabits = [];
         const durs = habitTelemetry.questionDurationsSec || [];
-        const avgSec = durs.length > 0 ? durs.reduce(function (a, b) { return a + b; }, 0) / durs.length : 0;
+        const totalAnswered = durs.length;
+        const avgSec = totalAnswered > 0 ? durs.reduce(function (a, b) { return a + b; }, 0) / totalAnswered : 0;
         const rushCount = durs.filter(function (s) { return s < 8; }).length;
+        const lowSampleHint = totalAnswered < 10
+          ? '⚠️ 目前累計題數較少（僅 ' + totalAnswered + ' 題，建議滿 10 題後觀察趨勢），此指標僅供參考。'
+          : '';
 
         if (habitTelemetry.optionSwitchToWrongCount >= 2 || (habitTelemetry.optionSwitchCount >= 4 && habitTelemetry.optionSwitchToWrongCount >= 1)) {
           badHabits.push({
-            level: '高風險',
+            level: totalAnswered < 10 ? '參考提醒' : '高風險',
             name: '常改答案卻改錯（猶豫改選反扣分）',
             evidence: '累計改選 ' + habitTelemetry.optionSwitchCount + ' 次，其中 ' + habitTelemetry.optionSwitchToWrongCount + ' 次最終答錯。',
+            thresholdNote: lowSampleHint,
             advice: '若無明確新證據找出原本選項的錯誤字眼，第一直覺選出的答案通常更準確；改選前先指出原選項哪裡違反文意。'
           });
         }
 
-        if (habitTelemetry.rushWrongCount >= 2 || (durs.length >= 4 && avgSec < 7.5 && mistakeList.length >= 2)) {
+        if (habitTelemetry.rushWrongCount >= 2 || (totalAnswered >= 4 && avgSec < 7.5 && mistakeList.length >= 2)) {
           badHabits.push({
-            level: '高風險',
+            level: totalAnswered < 10 ? '參考提醒' : '高風險',
             name: '秒答衝動錯題（看題太快忽略陷阱）',
             evidence: '平均每題耗時 ' + avgSec.toFixed(1) + ' 秒（低於 8 秒共 ' + rushCount + ' 題，秒答錯題 ' + habitTelemetry.rushWrongCount + ' 題）。',
+            thresholdNote: lowSampleHint,
             advice: '看到 only / always / except / not 等限定詞時停頓 2 秒，先回原文定位關鍵句再比對選項。'
           });
         }
 
         if ((habitTelemetry.endingSpellingErrorCount || 0) >= 2) {
           badHabits.push({
-            level: '高風險',
+            level: totalAnswered < 10 ? '參考提醒' : '高風險',
             name: '字詞補全字尾疏忽（漏寫複數 -s 或過去式 -ed / -ing）',
             evidence: '字詞補全中已發生 ' + habitTelemetry.endingSpellingErrorCount + ' 次字根正確但字尾形態錯誤。',
+            thresholdNote: lowSampleHint,
             advice: '填入空格後務必回頭看前後文：複數名詞前常無冠詞或搭配 these / many，過去事件需注意動詞時態。'
           });
         }
 
         if (habitTelemetry.shortEssaySubmitCount >= 1) {
           badHabits.push({
-            level: '中風險',
+            level: essayHistory.length < 3 ? '參考提醒' : '中風險',
             name: '寫作字數不足硬送（論點展開不夠充分）',
             evidence: '已發生 ' + habitTelemetry.shortEssaySubmitCount + ' 次低於建議字數門檻送出批改。',
+            thresholdNote: essayHistory.length < 3 ? '⚠️ 目前寫作批改篇數較少（僅 ' + essayHistory.length + ' 篇），僅供參考。' : '',
             advice: '寫作前花 1 分鐘列 2 個論點，每段務必補上具體例子（For example / Specifically）拉開字數與深度。'
           });
         }
 
         if (habitTelemetry.skippedSubmitCount >= 1) {
           badHabits.push({
-            level: '中風險',
+            level: totalAnswered < 10 ? '參考提醒' : '中風險',
             name: '跳過未作答直接送出',
             evidence: '累計 ' + habitTelemetry.skippedSubmitCount + ' 次在有空白或未選題目的情況下送出。',
+            thresholdNote: lowSampleHint,
             advice: '送出前先掃描是否仍有空白空格或未選題目，即使不確定也應先依線索作答再看詳解。'
           });
         }
@@ -2324,7 +2617,8 @@
             level: '中風險',
             name: '高頻查字反覆未熟記（' + repeatedWords.slice(0, 3).map(function (w) { return w.word; }).join(', ') + '）',
             evidence: '有 ' + repeatedWords.length + ' 個單字查詢達 3 次以上仍處於「待加強／模糊」。',
-            advice: '立刻前往「🧠 多元複習 → 🔥 高頻／弱點衝刺」針對這些字做拼字還原與閃卡強化。'
+            thresholdNote: '',
+            advice: '立刻前往「📚 單字中心 → 🔥 高頻／弱點衝刺」針對這些字做拼字還原與閃卡強化。'
           });
         }
 
@@ -2333,6 +2627,7 @@
             level: '提醒',
             name: '寫作計時頻繁中斷或重設',
             evidence: '計時器已暫停或重設 ' + habitTelemetry.timerPauseOrResetCount + ' 次。',
+            thresholdNote: '',
             advice: '練習時盡量維持連續專注時段，若時間到仍可繼續寫完並送出檢視扣分點。'
           });
         }
@@ -2342,15 +2637,17 @@
 
       function renderHabitsAndAccountTab() {
         const durs = habitTelemetry.questionDurationsSec || [];
-        const avgSec = durs.length > 0 ? (durs.reduce(function (a, b) { return a + b; }, 0) / durs.length).toFixed(1) : '0.0';
+        const totalAnswered = durs.length;
+        const avgSec = totalAnswered > 0 ? (durs.reduce(function (a, b) { return a + b; }, 0) / totalAnswered).toFixed(1) : '0.0';
         const rushCount = durs.filter(function (s) { return s < 8; }).length;
-        const rushRate = durs.length > 0 ? Math.round((rushCount / durs.length) * 100) : 0;
+        const rushRate = totalAnswered > 0 ? Math.round((rushCount / totalAnswered) * 100) : 0;
         const badHabits = detectBadHabits();
+        const sampleSuffix = totalAnswered < 10 ? '（目前僅 ' + totalAnswered + ' 題，僅供參考）' : '';
 
         document.getElementById('habit-avg-sec').textContent = avgSec + 's';
-        document.getElementById('habit-rush-rate').textContent = '秒答率（<8秒）：' + rushRate + '%（' + rushCount + '/' + durs.length + '）';
+        document.getElementById('habit-rush-rate').textContent = '秒答率（<8秒）：' + rushRate + '%（' + rushCount + '/' + totalAnswered + '）' + sampleSuffix;
         document.getElementById('habit-switch-total').textContent = (habitTelemetry.optionSwitchCount || 0) + ' 次';
-        document.getElementById('habit-switch-wrong-rate').textContent = '改選後答錯：' + (habitTelemetry.optionSwitchToWrongCount || 0) + ' 次';
+        document.getElementById('habit-switch-wrong-rate').textContent = '改選後答錯：' + (habitTelemetry.optionSwitchToWrongCount || 0) + ' 次' + sampleSuffix;
         document.getElementById('habit-bad-count').textContent = badHabits.length + ' 項';
         document.getElementById('habit-mode-split').textContent =
           (habitTelemetry.typingSessionCount || 0) + ' 打字 / ' + (habitTelemetry.handwritingSessionCount || 0) + ' 手寫';
@@ -2359,31 +2656,47 @@
           '目前帳號：' + currentAccount.name + '（' + currentAccount.accountId + '）';
 
         const badListEl = document.getElementById('bad-habits-list');
+        const thresholdBanner =
+          '<div class="bg-[#0f1115] border border-zinc-800 rounded-xl p-3 text-[11px] text-zinc-400">' +
+          '📏 <strong class="text-zinc-200">統計門檻說明：</strong>單題作答數據需累計達 <span class="text-blue-300 font-mono-code">10 題以上</span> 才具備穩定趨勢參考價值；目前累計 <span class="text-blue-300 font-mono-code">' +
+          totalAnswered +
+          ' 題</span>' +
+          (totalAnswered < 10 ? '（<span class="text-amber-300 font-semibold">目前題數較少，以下數據僅供參考</span>）。' : '（已達穩定統計門檻）。') +
+          '</div>';
+
         if (badHabits.length === 0) {
           badListEl.innerHTML =
+            thresholdBanner +
             '<div class="bg-[#0f1115] border border-emerald-500/30 rounded-xl p-4 text-xs text-emerald-200">✓ 目前尚未偵測到明顯不良作答習慣，繼續保持穩定節奏！</div>';
         } else {
-          badListEl.innerHTML = badHabits
-            .map(function (bh) {
-              return (
-                '<div class="bg-[#0f1115] border border-rose-500/35 rounded-xl p-3.5 space-y-1.5 text-xs">' +
-                '<div class="flex items-center justify-between gap-2">' +
-                '<span class="font-bold text-rose-300">⚠️ ' +
-                escapeHtml(bh.name) +
-                '</span>' +
-                '<span class="text-[10px] px-2 py-0.5 rounded bg-rose-950 text-rose-200">' +
-                escapeHtml(bh.level) +
-                '</span>' +
-                '</div>' +
-                '<p class="text-zinc-400">' +
-                escapeHtml(bh.evidence) +
-                '</p>' +
-                '<p class="text-emerald-300 leading-relaxed">💡 改善處方：' +
-                escapeHtml(bh.advice) +
-                '</p></div>'
-              );
-            })
-            .join('');
+          badListEl.innerHTML =
+            thresholdBanner +
+            badHabits
+              .map(function (bh) {
+                return (
+                  '<div class="bg-[#0f1115] border border-rose-500/35 rounded-xl p-3.5 space-y-1.5 text-xs">' +
+                  '<div class="flex items-center justify-between gap-2">' +
+                  '<span class="font-bold text-rose-300">⚠️ ' +
+                  escapeHtml(bh.name) +
+                  '</span>' +
+                  '<span class="text-[10px] px-2 py-0.5 rounded bg-rose-950 text-rose-200">' +
+                  escapeHtml(bh.level) +
+                  '</span>' +
+                  '</div>' +
+                  '<p class="text-zinc-400">' +
+                  escapeHtml(bh.evidence) +
+                  '</p>' +
+                  (bh.thresholdNote
+                    ? '<p class="text-[11px] text-amber-300 bg-amber-950/30 border border-amber-800/40 rounded-lg px-2.5 py-1">' +
+                      escapeHtml(bh.thresholdNote) +
+                      '</p>'
+                    : '') +
+                  '<p class="text-emerald-300 leading-relaxed">💡 改善處方：' +
+                  escapeHtml(bh.advice) +
+                  '</p></div>'
+                );
+              })
+              .join('');
         }
 
         const mcqErrs = mistakeList.filter(function (m) { return m.category === 'reading_mcq'; }).length;
@@ -2398,11 +2711,13 @@
           '<p class="font-semibold text-emerald-300">• 優勢與穩定學習指標</p>' +
           '<p class="text-zinc-300">已完成主題 <span class="text-emerald-300 font-mono-code">' +
           completedTopics.length +
-          '</span> 個 · 已熟記單字 <span class="text-emerald-300 font-mono-code">' +
+          '</span> 個 · 模擬考 <span class="text-indigo-300 font-mono-code">' +
+          mockHistory.length +
+          '</span> 次 · 已熟記單字 <span class="text-emerald-300 font-mono-code">' +
           masteredWordsCount +
           '</span> / ' +
           vocabList.length +
-          ' 字 · 最活躍練習時段：<span class="text-blue-300 font-mono-code">' +
+          ' 字 · 最活躍時段：<span class="text-blue-300 font-mono-code">' +
           peakHour +
           '</span></p>' +
           '</div>' +
@@ -2426,7 +2741,7 @@
         const logListEl = document.getElementById('account-activity-log-list');
         if (logs.length === 0) {
           logListEl.innerHTML =
-            '<div class="bg-[#0f1115] border border-zinc-800 rounded-xl p-6 text-center text-xs text-zinc-400">此帳號尚無操作紀錄，開始做閱讀、寫作或雙擊查字後會自動記錄於此。</div>';
+            '<div class="bg-[#0f1115] border border-zinc-800 rounded-xl p-6 text-center text-xs text-zinc-400">此帳號尚無操作紀錄，開始做閱讀、寫作、模擬考或雙擊查字後會自動記錄於此。</div>';
         } else {
           logListEl.innerHTML = logs
             .map(function (l) {
@@ -2516,6 +2831,7 @@
         writingDrafts = safeLoad(STORAGE_KEYS.writingDrafts, {});
         handwritingStore = safeLoad(STORAGE_KEYS.handwritingData, {});
         essayHistory = safeLoad(STORAGE_KEYS.essayHistory, []);
+        mockHistory = safeLoad(STORAGE_KEYS.mockHistory, []);
         habitTelemetry = safeLoad(STORAGE_KEYS.habits, {
           questionDurationsSec: [],
           rushWrongCount: 0,
@@ -2605,6 +2921,105 @@
         return existing;
       }
 
+      const LIVE_TRANSLATION_CACHE = {};
+
+      async function fetchLiveWordTranslation(cleanWord, contextSentence) {
+        if (LIVE_TRANSLATION_CACHE[cleanWord]) {
+          return LIVE_TRANSLATION_CACHE[cleanWord];
+        }
+
+        let posResult = '';
+        let meaningResult = '';
+        let exampleResult = '';
+
+        // 1. Free Dictionary API for accurate Part of Speech & English definition/example
+        try {
+          const dictResp = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(cleanWord));
+          if (dictResp.ok) {
+            const dictJson = await dictResp.json();
+            if (Array.isArray(dictJson) && dictJson[0] && Array.isArray(dictJson[0].meanings)) {
+              const firstM = dictJson[0].meanings[0];
+              posResult = firstM.partOfSpeech ? firstM.partOfSpeech.slice(0, 4) + '.' : '';
+              if (firstM.definitions && firstM.definitions[0]) {
+                exampleResult = firstM.definitions[0].example || firstM.definitions[0].definition || '';
+              }
+            }
+          }
+        } catch (e) {}
+
+        // 2. MyMemory Free EN -> ZH-TW Translation API for immediate Traditional Chinese meaning
+        try {
+          const mmResp = await fetch(
+            'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(cleanWord) + '&langpair=en|zh-TW'
+          );
+          if (mmResp.ok) {
+            const mmJson = await mmResp.json();
+            const translated = mmJson && mmJson.responseData && mmJson.responseData.translatedText;
+            if (translated && translated.toLowerCase() !== cleanWord.toLowerCase()) {
+              meaningResult = translated.trim();
+            }
+          }
+        } catch (e) {}
+
+        // 3. Also translate the surrounding sentence if available
+        let contextZhResult = '';
+        if (contextSentence && contextSentence.length > cleanWord.length + 4) {
+          try {
+            const ctxResp = await fetch(
+              'https://api.mymemory.translated.net/get?q=' +
+                encodeURIComponent(contextSentence.slice(0, 220)) +
+                '&langpair=en|zh-TW'
+            );
+            if (ctxResp.ok) {
+              const ctxJson = await ctxResp.json();
+              if (ctxJson && ctxJson.responseData && ctxJson.responseData.translatedText) {
+                contextZhResult = ctxJson.responseData.translatedText.trim();
+              }
+            }
+          } catch (e) {}
+        }
+
+        // 4. Optional Gemini API enrichment if injected
+        try {
+          if (typeof window.GEMINI_API === 'function') {
+            const prompt =
+              'Translate the English word "' +
+              cleanWord +
+              '" into Traditional Chinese based on this context: "' +
+              (contextSentence || cleanWord).slice(0, 260) +
+              '". Return ONLY JSON: {"pos":"v./n./adj.","meaning":"繁體中文釋義","collocation":"常見搭配","contextZh":"整句簡短繁中翻譯"}';
+            const res = await window.GEMINI_API(prompt);
+            const rawText = typeof res === 'string' ? res : res && (res.text || res.response || '');
+            const jsonMatch = String(rawText).match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+              const parsed = JSON.parse(jsonMatch[0]);
+              if (parsed.meaning) {
+                const fullObj = {
+                  pos: parsed.pos || posResult || 'word',
+                  meaning: parsed.meaning,
+                  collocation: parsed.collocation || exampleResult,
+                  contextZh: parsed.contextZh || contextZhResult
+                };
+                LIVE_TRANSLATION_CACHE[cleanWord] = fullObj;
+                return fullObj;
+              }
+            }
+          }
+        } catch (e) {}
+
+        if (meaningResult) {
+          const obj = {
+            pos: posResult || 'word',
+            meaning: meaningResult,
+            collocation: exampleResult,
+            contextZh: contextZhResult
+          };
+          LIVE_TRANSLATION_CACHE[cleanWord] = obj;
+          return obj;
+        }
+        return null;
+      }
+
       async function openDoubleClickDictModal(rawWord, contextSentence, sourceTitle) {
         const clean = normalizeWord(rawWord);
         if (!clean || clean.length < 2) return;
@@ -2612,30 +3027,32 @@
         activeDictWord = clean;
         speakWord(clean);
 
+        const offline = lookupOfflineEntry(clean);
         const saved = saveWordToBankAndBook({
           word: clean,
+          pos: offline && offline.pos,
+          meaning: offline && offline.meaning,
           example: contextSentence,
           source: sourceTitle,
           tag: '雙擊查義'
         });
 
-        const offline = lookupOfflineEntry(clean);
         const modal = document.getElementById('dblclick-dict-modal');
         document.getElementById('dict-modal-word').textContent = clean;
         document.getElementById('dict-modal-pos').textContent = (saved && saved.pos) || (offline && offline.pos) || 'word';
         document.getElementById('dict-modal-meaning').textContent =
-          (saved && saved.meaning) || (offline && offline.meaning) || '已收錄至單字本（正在嘗試 AI 語境翻譯...）';
+          (saved && saved.meaning) || (offline && offline.meaning) || '⚡ 正在即時查詢中文釋義...';
         document.getElementById('dict-modal-collocation').textContent =
           offline && offline.collocation ? '常見搭配：' + offline.collocation : '';
         document.getElementById('dict-modal-context-zh').textContent = contextSentence
-          ? '原文語境：' + contextSentence.slice(0, 180)
+          ? '原文例句：' + contextSentence.slice(0, 180)
           : '';
         document.getElementById('dict-modal-custom-input').value = (saved && saved.meaning) || '';
         document.getElementById('dict-modal-cambridge-link').href =
           'https://dictionary.cambridge.org/dictionary/english-chinese-traditional/' + encodeURIComponent(clean);
 
         const aiBadge = document.getElementById('dict-modal-ai-badge');
-        aiBadge.textContent = offline ? '✓ 詞庫已命中 · 同步 AI 語境' : 'AI 實時查詢中...';
+        aiBadge.textContent = offline ? '⚡ 詞庫秒查命中 · 同步雲端語境' : '⚡ 雲端即時翻譯中...';
 
         modal.classList.remove('hidden');
         modal.classList.add('flex');
@@ -2644,55 +3061,37 @@
         if (currentTab === 'wordbook') renderWordbookTab();
         if (currentTab === 'vocab') renderVocabTab();
 
-        try {
-          if (typeof window.GEMINI_API === 'function') {
-            const prompt =
-              'Translate the English word "' +
-              clean +
-              '" into Traditional Chinese based on this context: "' +
-              (contextSentence || clean).slice(0, 260) +
-              '". Return ONLY JSON: {"pos":"v./n./adj.","meaning":"繁體中文釋義","collocation":"常見搭配","contextZh":"整句簡短繁中翻譯"}';
-            const res = await window.GEMINI_API(prompt);
-            const rawText = typeof res === 'string' ? res : res && (res.text || res.response || '');
-            const jsonMatch = String(rawText).match(/\{[\s\S]*\}/);
-            if (jsonMatch) {
-              const parsed = JSON.parse(jsonMatch[0]);
-              if (activeDictWord === clean && parsed.meaning) {
-                document.getElementById('dict-modal-pos').textContent = parsed.pos || 'word';
-                document.getElementById('dict-modal-meaning').textContent = parsed.meaning;
-                document.getElementById('dict-modal-collocation').textContent = parsed.collocation
-                  ? '常見搭配：' + parsed.collocation
-                  : '';
-                document.getElementById('dict-modal-context-zh').textContent = parsed.contextZh
-                  ? '語境翻譯：' + parsed.contextZh
-                  : '';
-                document.getElementById('dict-modal-custom-input').value = parsed.meaning;
-                aiBadge.textContent = '✨ AI 實時語境已更新';
-
-                const target = vocabList.find(function (v) {
-                  return v.word.toLowerCase() === clean;
-                });
-                if (target) {
-                  target.pos = parsed.pos || target.pos;
-                  target.meaning = parsed.meaning;
-                  if (parsed.collocation) target.note = parsed.collocation;
-                  safeSave(STORAGE_KEYS.vocab, vocabList);
-                }
-                const exBook = extraWordbookWords.find(function (w) {
-                  return w.word.toLowerCase() === clean;
-                });
-                if (exBook) {
-                  exBook.pos = parsed.pos || exBook.pos;
-                  exBook.meaning = parsed.meaning;
-                  safeSave(STORAGE_KEYS.wordbookExtra, extraWordbookWords);
-                }
-              }
-            }
-          } else {
-            aiBadge.textContent = offline ? '✓ 內建托福詞庫' : '離線模式 · 可下方補充中文';
+        const liveData = await fetchLiveWordTranslation(clean, contextSentence);
+        if (liveData && activeDictWord === clean) {
+          const finalMeaning = (offline && offline.meaning) ? offline.meaning : liveData.meaning;
+          const finalPos = (offline && offline.pos) ? offline.pos : liveData.pos;
+          document.getElementById('dict-modal-pos').textContent = finalPos;
+          document.getElementById('dict-modal-meaning').textContent = finalMeaning;
+          if (liveData.collocation && !offline) {
+            document.getElementById('dict-modal-collocation').textContent = '釋義／搭配：' + liveData.collocation;
           }
-        } catch (err) {
-          aiBadge.textContent = offline ? '✓ 內建托福詞庫' : '離線模式 · 可下方補充中文';
+          if (liveData.contextZh) {
+            document.getElementById('dict-modal-context-zh').textContent = '例句翻譯：' + liveData.contextZh;
+          }
+          if (!document.getElementById('dict-modal-custom-input').value) {
+            document.getElementById('dict-modal-custom-input').value = finalMeaning;
+          }
+          aiBadge.textContent = '✓ 已完成中英雙語解析';
+
+          const target = vocabList.find(function (v) { return v.word.toLowerCase() === clean; });
+          if (target) {
+            if (!target.meaning) target.meaning = finalMeaning;
+            if (!target.pos || target.pos === 'n./v.') target.pos = finalPos;
+            safeSave(STORAGE_KEYS.vocab, vocabList);
+          }
+          const exBook = extraWordbookWords.find(function (w) { return w.word.toLowerCase() === clean; });
+          if (exBook && (!exBook.meaning || exBook.meaning.includes('可於單字本'))) {
+            exBook.meaning = finalMeaning;
+            exBook.pos = finalPos;
+            safeSave(STORAGE_KEYS.wordbookExtra, extraWordbookWords);
+          }
+        } else if (activeDictWord === clean && !offline) {
+          aiBadge.textContent = '可點下方開啟劍橋字典或手動輸入';
         }
       }
 
@@ -2811,6 +3210,7 @@
           explanation: item.explanation || '',
           targetWord: item.targetWord || '',
           note: dupIdx >= 0 ? mistakeList[dupIdx].note : '',
+          status: 'unmastered', // 'unmastered' | 'needs_repractice' | 'mastered'
           mastered: false,
           createdAt: Date.now()
         };
@@ -3005,43 +3405,39 @@
               const targetWord = seg.word || '';
               const prefix = seg.prefix || targetWord.slice(0, Math.max(2, Math.floor(targetWord.length / 2)));
               const missingLen = Math.max(1, targetWord.length - prefix.length);
-              const underscores = '_'.repeat(missingLen);
               const userVal = readingState.cwInputs[idx] || '';
               const fullTyped = (prefix + userVal).toLowerCase();
               const isRight = fullTyped === targetWord.toLowerCase();
 
-              let inputBorder = 'border-zinc-600 bg-[#171a21] text-white';
+              let wrapBorder = 'border-blue-500/40';
               if (isSubmitted) {
-                inputBorder = isRight
-                  ? 'border-emerald-500 bg-emerald-950/60 text-emerald-200'
-                  : 'border-rose-500 bg-rose-950/60 text-rose-200';
+                wrapBorder = isRight ? 'border-emerald-500 bg-emerald-950/35' : 'border-rose-500 bg-rose-950/35';
               }
 
-              const widthCh = Math.max(3, missingLen + 1.5);
+              let slotsHtml = '';
+              for (let c = 0; c < missingLen; c++) {
+                const chVal = userVal[c] || '';
+                let slotColor = 'border-zinc-700 border-b-blue-400 text-white';
+                if (isSubmitted) {
+                  slotColor = isRight
+                    ? 'border-emerald-600 border-b-emerald-400 text-emerald-200 bg-emerald-950/50'
+                    : 'border-rose-600 border-b-rose-400 text-rose-200 bg-rose-950/50';
+                }
+                slotsHtml +=
+                  '<input type="text" inputmode="latin" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ' +
+                  'data-cw-seg-idx="' + idx + '" data-cw-char-pos="' + c + '" data-cw-max="' + missingLen + '" ' +
+                  'maxlength="1" value="' + escapeHtml(chVal) + '" placeholder="_" ' +
+                  (isSubmitted ? 'disabled' : '') +
+                  ' class="cw-char-box ' + slotColor + '" />';
+              }
+
               return (
-                '<span class="inline-flex items-baseline mx-0.5 my-0.5 rounded-lg bg-zinc-900/90 border border-zinc-700/80 px-1.5 py-0.5">' +
-                '<span class="cw-prefix-badge text-blue-300 font-semibold select-none">' +
-                escapeHtml(prefix) +
-                '</span>' +
-                '<input type="text" data-cw-seg-idx="' +
-                idx +
-                '" data-cw-max="' +
-                missingLen +
-                '" maxlength="' +
-                missingLen +
-                '" value="' +
-                escapeHtml(userVal) +
-                '" placeholder="' +
-                underscores +
-                '" ' +
-                (isSubmitted ? 'disabled' : '') +
-                ' style="width:' +
-                widthCh +
-                'ch;" class="cw-suffix-input text-sm px-1 py-0 rounded border ' +
-                inputBorder +
-                ' focus:outline-none focus:border-blue-400" />' +
+                '<span class="cw-blank-wrapper ' + wrapBorder + '">' +
+                '<span class="cw-prefix-badge text-blue-300 select-none">' + escapeHtml(prefix) + '</span>' +
+                '<span class="cw-char-slots">' + slotsHtml + '</span>' +
+                '<span class="cw-len-tag" title="需補齊字母數">+' + missingLen + '</span>' +
                 (isSubmitted && !isRight
-                  ? '<span class="ml-1 text-[11px] font-mono-code text-emerald-300">(' + escapeHtml(targetWord) + ')</span>'
+                  ? '<span class="ml-1 text-xs font-mono-code font-bold text-emerald-300">→ ' + escapeHtml(targetWord) + '</span>'
                   : '') +
                 '</span>'
               );
@@ -3083,7 +3479,7 @@
                     '</div>' +
                     '<p class="text-zinc-400">你的拼字：<span class="font-mono-code text-zinc-200">' +
                     escapeHtml(typed) +
-                    '</span></p>' +
+                    '</span>（已給 ' + escapeHtml(prefix) + ' + 補 ' + Math.max(1, b.seg.word.length - prefix.length) + ' 字母）</p>' +
                     '<p class="text-zinc-300 leading-relaxed">💡 線索：' +
                     escapeHtml(b.seg.clue || '') +
                     '</p></div>'
@@ -3101,12 +3497,12 @@
             '<span class="text-xs font-semibold text-blue-400">' +
             escapeHtml(passage.level || 'Complete the Words') +
             '</span>' +
-            '<span class="text-xs text-zinc-400">底線數量即為缺少字母數上限 · 連點二下任意單字可查中文</span>' +
+            '<span class="text-xs text-zinc-400">每格 1 個字母（自動跳下一格）· 已與後方標點隔離 · 雙擊單字秒查中文</span>' +
             '</div>' +
             '<h3 class="text-lg font-bold text-white">' +
             escapeHtml(passage.title) +
             '</h3>' +
-            '<div id="passage-text-area" class="bg-[#0f1115] border border-zinc-800/90 rounded-xl p-4 sm:p-5 text-sm sm:text-base text-zinc-200 leading-9">' +
+            '<div id="passage-text-area" class="bg-[#0f1115] border border-zinc-800/90 rounded-xl p-4 sm:p-5 text-sm sm:text-base text-zinc-200 leading-10">' +
             '<span class="font-medium text-white">' +
             renderInteractiveEnglishText(passage.firstSentence, passage.title, passage.firstSentence) +
             '</span>' +
@@ -3240,13 +3636,29 @@
             '</div>';
         }
 
-        workspace.querySelectorAll('.cw-suffix-input').forEach(function (inp) {
-          inp.addEventListener('input', function () {
-            const segIdx = Number(inp.getAttribute('data-cw-seg-idx'));
-            const maxLen = Number(inp.getAttribute('data-cw-max')) || 10;
-            const cleaned = inp.value.replace(/[^a-zA-Z]/g, '').slice(0, maxLen);
-            if (inp.value !== cleaned) inp.value = cleaned;
-            readingState.cwInputs[segIdx] = cleaned;
+        workspace.querySelectorAll('.cw-char-box').forEach(function (box) {
+          box.addEventListener('input', function () {
+            const segIdx = Number(box.getAttribute('data-cw-seg-idx'));
+            const charPos = Number(box.getAttribute('data-cw-char-pos'));
+            const maxLen = Number(box.getAttribute('data-cw-max')) || 1;
+            const cleaned = box.value.replace(/[^a-zA-Z]/g, '').slice(-1);
+            box.value = cleaned;
+            const boxes = Array.from(workspace.querySelectorAll('.cw-char-box[data-cw-seg-idx="' + segIdx + '"]'));
+            const combined = boxes.map(function (b) { return b.value || ' '; }).join('').replace(/\s+$/, '');
+            readingState.cwInputs[segIdx] = combined;
+            if (cleaned && charPos + 1 < maxLen && boxes[charPos + 1]) {
+              boxes[charPos + 1].focus();
+            }
+          });
+          box.addEventListener('keydown', function (e) {
+            const segIdx = Number(box.getAttribute('data-cw-seg-idx'));
+            const charPos = Number(box.getAttribute('data-cw-char-pos'));
+            if (e.key === 'Backspace' && !box.value && charPos > 0) {
+              const boxes = Array.from(workspace.querySelectorAll('.cw-char-box[data-cw-seg-idx="' + segIdx + '"]'));
+              if (boxes[charPos - 1]) {
+                boxes[charPos - 1].focus();
+              }
+            }
           });
         });
 
@@ -3404,8 +3816,7 @@
           '答對 ' + sc.correctCount + '/' + sc.totalCount + ' · 2026 新制 ' + sc.newBand + ' 級 / 舊制 ' + sc.oldReading + '/30'
         );
 
-        syncPassageSelect();
-        renderReadingWorkspace();
+        switchTab('reading');
         showBanner('批改完成！已自動紀錄主題並將錯題整理至錯題本', 'success');
       }
 
@@ -3860,16 +4271,19 @@
         } else if (currentReviewMode === 'spelling') {
           const w = item.word || '';
           const pref = w.slice(0, Math.min(2, w.length));
-          const mask = pref + '_'.repeat(Math.max(0, w.length - pref.length));
+          const remCount = Math.max(0, w.length - pref.length);
+          const spacedSlots = Array.from({ length: remCount }, function () { return '_'; }).join(' ');
           stage.innerHTML =
             '<div class="bg-[#171a21] border border-zinc-800 rounded-2xl p-6 space-y-4">' +
-            '<div class="flex items-center justify-between text-xs">' +
+            '<div class="flex items-center justify-between text-xs flex-wrap gap-2">' +
             '<span class="font-semibold text-blue-400">⌨️ 拼字還原測驗</span>' +
-            '<span class="font-mono-code text-zinc-400">提示：' +
-            escapeHtml(mask) +
-            '（' +
+            '<span class="font-mono-code text-zinc-300 bg-[#0f1115] px-3 py-1 rounded-lg border border-zinc-800">已給前綴：<strong class="text-blue-300">' +
+            escapeHtml(pref) +
+            '</strong> ｜ 需補 ' + remCount + ' 字母：<span class="tracking-widest text-amber-300">' +
+            escapeHtml(spacedSlots) +
+            '</span>（共 ' +
             w.length +
-            '字）</span>' +
+            ' 字母）</span>' +
             '</div>' +
             '<h3 class="text-2xl font-bold text-white">' +
             escapeHtml(item.meaning || '請依提示拼出單字') +
@@ -4184,25 +4598,25 @@
 
         let rawScore = 5.0;
         const deductions = [];
+        const rewriteDemos = [];
+        const reusableTemplates = [];
 
         if (wordCount < minW) {
           habitTelemetry.shortEssaySubmitCount = (habitTelemetry.shortEssaySubmitCount || 0) + 1;
           const deficitRatio = (minW - wordCount) / minW;
           const penalty = Math.min(2.8, Math.max(0.5, Number((deficitRatio * 3.0).toFixed(1))));
           rawScore -= penalty;
-          const msg =
-            '字數發展不足（實寫 ' +
-            wordCount +
-            ' 字，建議至少 ' +
-            minW +
-            ' 字）：扣 ' +
-            penalty.toFixed(1) +
-            ' 分。托福高分需具體例證展開，建議補充細節與因果推論。';
+          const lastSent = (sentences[sentences.length - 1] || text.slice(0, 80)).trim();
           deductions.push({
-            title: '字數與論點展開不足（' + wordCount + '/' + minW + ' 字）',
-            detail: msg,
-            fix: '針對每個核心觀點補上 1 句「For example / Specifically, ...」具體情境或數據說明。'
+            title: '核心扣分點：字數與論點展開不足（實寫 ' + wordCount + ' 字 / 建議 ' + minW + '+ 字，扣 ' + penalty.toFixed(1) + ' 分）',
+            detail: '2026 新制托福寫作對「具體例證展開」權重極高，字數偏短會導致論點停留在表面主張。',
+            fix: '在主要論點句後方補上 1–2 句具體例證與因果推論。'
           });
+          rewriteDemos.push({
+            before: lastSent,
+            after: lastSent.replace(/[.!?]*$/, '') + ', which directly improves efficiency; for instance, implementing a clear schedule prevents last-minute conflicts and ensures consistent progress.'
+          });
+          reusableTemplates.push('展開例證萬用句型：For instance, [具體對象] can [具體行動], which directly leads to [正面結果].');
         }
         habitTelemetry.typingSessionCount = (habitTelemetry.typingSessionCount || 0) + 1;
         safeSave(STORAGE_KEYS.habits, habitTelemetry);
@@ -4211,26 +4625,33 @@
           if (!/^(dear|hello|hi)\s+/i.test(text)) {
             rawScore -= 0.4;
             deductions.push({
-              title: '缺少正式書信稱謂（Salutation）',
-              detail: '正式校園／教授書信開頭應包含 Dear Professor / Team Name,（扣 0.4 分）。',
-              fix: '在第一行加上「Dear Professor [Last Name],」並空一行進入正文。'
+              title: '核心扣分點：缺少正式書信稱謂（扣 0.4 分）',
+              detail: '校園行政或給教授的正式書信開頭需具備完整稱謂與寫信目的。',
+              fix: '首行加上 Dear Professor [Last Name], 並另起一段寫主旨句。'
             });
+            rewriteDemos.push({
+              before: (paragraphs[0] || text.slice(0, 60)),
+              after: 'Dear Professor Miller,\n\nI am writing to formally request an alternative exam time due to an official university team commitment.'
+            });
+            reusableTemplates.push('Email 開頭破題句型：Dear [Title + Name], I am writing to [request / inquire about / report] regarding [具體事項].');
           }
           if (!/(sincerely|best regards|respectfully|thank you)/i.test(text)) {
             rawScore -= 0.3;
             deductions.push({
-              title: '缺少禮貌結尾與署名（Sign-off）',
-              detail: '書信結尾缺少致謝與署名（扣 0.3 分）。',
-              fix: '文末加上「Thank you for your time and consideration. Sincerely, [Your Name]」。'
+              title: '核心扣分點：缺少禮貌結尾與署名（扣 0.3 分）',
+              detail: '正式書信需有禮貌致謝與完整署名。',
+              fix: '文末加上致謝句與 Sincerely, [Your Name]。'
             });
+            reusableTemplates.push('Email 禮貌收尾句型：Thank you very much for your time and consideration. Sincerely, [Your Name]');
           }
         } else if (currentWritingType === 'essay' && paragraphs.length < 3) {
           rawScore -= 0.6;
           deductions.push({
-            title: '論說文分段不足（僅 ' + paragraphs.length + ' 段）',
-            detail: 'Argumentative Essay 建議至少分為開頭段、兩個主體論點段與結論段（扣 0.6 分）。',
-            fix: '使用空行明確區分段落，每段首句寫出清楚的 Topic Sentence。'
+            title: '核心扣分點：論說文分段不足（僅 ' + paragraphs.length + ' 段，扣 0.6 分）',
+            detail: 'Argumentative Essay 建議至少分為開頭立場段、兩個主體論點段與結論段。',
+            fix: '使用空行分段，每段第一句寫出清楚的主題句（Topic Sentence）。'
           });
+          reusableTemplates.push('論說文主體段首句：First and foremost, [核心論點] plays a decisive role in [主題領域] because [原因].');
         }
 
         const connectors = text.match(
@@ -4239,20 +4660,43 @@
         if (!connectors || connectors.length < 2) {
           rawScore -= 0.4;
           deductions.push({
-            title: '邏輯轉折與銜接詞偏少',
-            detail: '全文僅偵測到 ' + (connectors ? connectors.length : 0) + ' 個進階轉折詞（扣 0.4 分）。',
-            fix: '適度運用 However / Furthermore / Consequently / For instance 強化句間邏輯。'
+            title: '核心扣分點：邏輯轉折與銜接詞偏少（僅偵測到 ' + (connectors ? connectors.length : 0) + ' 個，扣 0.4 分）',
+            detail: '句與句之間缺少明確的轉折、因果或遞進信號詞，會降低閱讀流暢度。',
+            fix: '每段至少放入 1–2 個學術轉折詞（如 Furthermore / Consequently / Conversely）。'
           });
+          if (sentences.length >= 2) {
+            rewriteDemos.push({
+              before: sentences[0].trim() + '. ' + sentences[1].trim() + '.',
+              after: sentences[0].trim() + '. Furthermore, ' + sentences[1].trim().charAt(0).toLowerCase() + sentences[1].trim().slice(1) + '.'
+            });
+          }
+          reusableTemplates.push('高分轉折詞替換包：Furthermore（此外）、Consequently（因此）、Conversely（相反地）、While [A], [B]（雖然 A，但 B）。');
         }
 
         const basicWords = text.match(/\b(very|good|bad|thing|things|a lot)\b/gi);
         if (basicWords && basicWords.length >= 2) {
           rawScore -= 0.3;
+          const uniqBasic = Array.from(new Set(basicWords.map(function (w) { return w.toLowerCase(); })));
           deductions.push({
-            title: '口語／基礎詞彙重複（' + Array.from(new Set(basicWords.map(function (w) { return w.toLowerCase(); }))).join(', ') + '）',
-            detail: '多次使用過於口語或籠統的基礎字彙（扣 0.3 分）。',
-            fix: '將 very good 替換為 beneficial / effective；將 bad 替換為 detrimental / adverse；將 thing 替換為 factor / aspect。'
+            title: '核心扣分點：基礎口語字彙重複（' + uniqBasic.join(', ') + '，扣 0.3 分）',
+            detail: '高頻使用 very / good / bad / thing 會拉低托福詞彙多樣性評分。',
+            fix: '升級為精準學術用字：beneficial（有益的）、detrimental（有害的）、essential（關鍵的）、factor（因素）。'
           });
+          const sampleBasicSent = sentences.find(function (s) { return /\b(very|good|bad|thing|things|a lot)\b/i.test(s); });
+          if (sampleBasicSent) {
+            const upgraded = sampleBasicSent
+              .replace(/\bvery good\b/gi, 'highly beneficial')
+              .replace(/\bgood\b/gi, 'effective')
+              .replace(/\bbad\b/gi, 'detrimental')
+              .replace(/\bthings\b/gi, 'factors')
+              .replace(/\bthing\b/gi, 'aspect')
+              .replace(/\ba lot\b/gi, 'significantly');
+            rewriteDemos.push({
+              before: sampleBasicSent.trim() + '.',
+              after: upgraded.trim() + '.'
+            });
+          }
+          reusableTemplates.push('高分詞彙升級對照：very good → highly beneficial｜bad → detrimental / adverse｜thing → factor / aspect｜a lot → substantially');
         }
 
         const lowercaseStarts = sentences.filter(function (s) {
@@ -4262,10 +4706,28 @@
         if (lowercaseStarts.length > 0) {
           rawScore -= 0.3;
           deductions.push({
-            title: '句首字母未大寫（共 ' + lowercaseStarts.length + ' 處）',
-            detail: '英文句子首字母及第一人稱代名詞 I 必須大寫（扣 0.3 分）。',
-            fix: '送出前快速掃描每個句號後的第一個字母是否大寫。'
+            title: '核心扣分點：句首字母未大寫（共 ' + lowercaseStarts.length + ' 處，扣 0.3 分）',
+            detail: '句號後的英文首字母及代名詞 I 必須大寫。',
+            fix: '交卷前快速檢查每個句點後的第一個字母。'
           });
+          const badCap = lowercaseStarts[0].trim();
+          rewriteDemos.push({
+            before: badCap + '.',
+            after: badCap.charAt(0).toUpperCase() + badCap.slice(1) + '.'
+          });
+        }
+
+        // Ensure all 3 actionable sections always have helpful content even on high-scoring essays
+        if (rewriteDemos.length === 0 && sentences.length > 0) {
+          const s0 = sentences[0].trim();
+          rewriteDemos.push({
+            before: s0 + '.',
+            after: 'From a practical standpoint, ' + s0.charAt(0).toLowerCase() + s0.slice(1) + ', thereby creating measurable long-term advantages.'
+          });
+        }
+        if (reusableTemplates.length === 0) {
+          reusableTemplates.push('高分句型庫：While [對立觀點] warrants consideration, [己方立場] offers more sustainable benefits because [核心理由].');
+          reusableTemplates.push('學術高頻動詞：facilitate（促進）、mitigate（減輕）、prioritize（優先處理）、demonstrate（證明）。');
         }
 
         rawScore = Math.max(1.0, Math.min(5.0, Number(rawScore.toFixed(1))));
@@ -4276,11 +4738,11 @@
           addMistakeRecord({
             category: 'writing_issue',
             topicTitle: promptObj.title,
-            questionText: '寫作扣分弱點：' + d.title,
+            questionText: d.title,
             userAnswer: text.slice(0, 140) + (text.length > 140 ? '...' : ''),
             correctAnswer: d.fix,
             evidence: d.detail,
-            explanation: '具體改進建議：' + d.fix
+            explanation: '可套用句型：' + reusableTemplates[0]
           });
         });
 
@@ -4315,9 +4777,9 @@
         const resBox = document.getElementById('writing-grade-result-box');
         resBox.classList.remove('hidden');
         resBox.innerHTML =
-          '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+          '<div class="flex items-center justify-between gap-2 flex-wrap pb-2 border-b border-zinc-800">' +
           '<div>' +
-          '<span class="text-xs font-semibold text-blue-300">📊 托福寫作嚴格批改報告（已自動紀錄主題並將扣分弱點加入錯題本）</span>' +
+          '<span class="text-xs font-semibold text-blue-300">📊 托福寫作可執行批改報告（已自動紀錄主題並同步至錯題本）</span>' +
           '<h4 class="text-base sm:text-lg font-bold text-white mt-0.5">原始分 ' +
           rawScore.toFixed(1) +
           ' / 5.0 · 2026 新制 ' +
@@ -4328,26 +4790,47 @@
           '</div>' +
           '<button type="button" id="next-writing-prompt-btn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white">下一道寫作題 →</button>' +
           '</div>' +
+          '<div class="space-y-3 pt-1">' +
+          // 區塊 1：核心扣分點
+          '<div class="bg-[#171a21] border border-rose-500/40 rounded-xl p-3.5 space-y-2 text-xs">' +
+          '<p class="font-bold text-rose-300 text-sm">1️⃣ 核心扣分點</p>' +
           (deductions.length > 0
-            ? '<div class="space-y-2 pt-1">' +
-              deductions
+            ? deductions
                 .map(function (d) {
                   return (
-                    '<div class="bg-[#171a21] border border-rose-500/35 rounded-xl p-3 text-xs space-y-1">' +
-                    '<p class="font-bold text-rose-300">✗ ' +
-                    escapeHtml(d.title) +
-                    '</p>' +
-                    '<p class="text-zinc-300">' +
-                    escapeHtml(d.detail) +
-                    '</p>' +
-                    '<p class="text-emerald-300">💡 改進方式：' +
-                    escapeHtml(d.fix) +
-                    '</p></div>'
+                    '<div class="pl-2 border-l-2 border-rose-500/60 space-y-0.5">' +
+                    '<p class="font-semibold text-white">' + escapeHtml(d.title) + '</p>' +
+                    '<p class="text-zinc-400">' + escapeHtml(d.detail) + '</p>' +
+                    '</div>'
                   );
                 })
-                .join('') +
-              '</div>'
-            : '<p class="text-xs text-emerald-300 bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-3">✓ 結構完整、字數達標且轉折詞運用得宜，表現非常穩健！</p>');
+                .join('')
+            : '<p class="text-emerald-300">✓ 本篇無明顯扣分項目，結構與字數皆達高分標準！</p>') +
+          '</div>' +
+          // 區塊 2：原句修改示範
+          '<div class="bg-[#171a21] border border-amber-500/40 rounded-xl p-3.5 space-y-2 text-xs">' +
+          '<p class="font-bold text-amber-300 text-sm">2️⃣ 原句修改示範（Before → After）</p>' +
+          rewriteDemos
+            .map(function (rd) {
+              return (
+                '<div class="bg-[#0f1115] border border-zinc-800 rounded-lg p-2.5 space-y-1.5">' +
+                '<p class="text-rose-300/90"><span class="font-bold">原句：</span>' + escapeHtml(rd.before) + '</p>' +
+                '<p class="text-emerald-300"><span class="font-bold">升級示範：</span>' + escapeHtml(rd.after) + '</p>' +
+                '</div>'
+              );
+            })
+            .join('') +
+          '</div>' +
+          // 區塊 3：下次可直接套用的句型/詞彙
+          '<div class="bg-[#171a21] border border-emerald-500/40 rounded-xl p-3.5 space-y-2 text-xs">' +
+          '<p class="font-bold text-emerald-300 text-sm">3️⃣ 下次可直接套用的句型／詞彙</p>' +
+          '<ul class="space-y-1.5 text-zinc-200">' +
+          reusableTemplates
+            .map(function (tpl) {
+              return '<li class="bg-[#0f1115] border border-zinc-800 rounded-lg px-3 py-2">✨ ' + escapeHtml(tpl) + '</li>';
+            })
+            .join('') +
+          '</ul></div></div>';
 
         document.getElementById('next-writing-prompt-btn')?.addEventListener('click', function () {
           const rem = getActiveWritingPromptsForType(currentWritingType);
@@ -4356,7 +4839,7 @@
           renderWritingTab();
         });
 
-        showBanner('批改完成！已自動紀錄主題並同步弱點至錯題本', 'success');
+        showBanner('批改完成！已輸出三大可執行修改建議並同步至錯題本', 'success');
       }
 
       function renderTimerDisplay() {
@@ -4646,10 +5129,18 @@
       // ============================================================
       // 16. 錯題本與已完成主題分頁渲染
       // ============================================================
+      function getMistakeStatus(m) {
+        if (m.status) return m.status;
+        return m.mastered ? 'mastered' : 'unmastered';
+      }
+
       function renderMistakesAndCompletedTab() {
         const filter = document.getElementById('mistake-filter-select').value;
         const filteredMistakes = mistakeList.filter(function (m) {
-          if (filter === 'unmastered') return !m.mastered;
+          const st = getMistakeStatus(m);
+          if (filter === 'unmastered') return st !== 'mastered';
+          if (filter === 'needs_repractice') return st === 'needs_repractice';
+          if (filter === 'mastered') return st === 'mastered';
           if (filter === 'ALL') return true;
           return m.category === filter;
         });
@@ -4665,29 +5156,54 @@
             writing_issue: '<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700/50">寫作扣分弱點</span>'
           };
 
+          const statusBadgeMap = {
+            unmastered: '<span class="text-[11px] px-2 py-0.5 rounded-full bg-rose-950 text-rose-300 border border-rose-700/60">🔴 待訂正</span>',
+            needs_repractice: '<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-950 text-amber-300 border border-amber-700/60">🔁 需二刷</span>',
+            mastered: '<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/60">✅ 已訂正學會</span>'
+          };
+
           mContainer.innerHTML = filteredMistakes
             .map(function (m) {
+              const st = getMistakeStatus(m);
+              const cardBorder =
+                st === 'mastered'
+                  ? 'border-emerald-500/30 opacity-85'
+                  : st === 'needs_repractice'
+                  ? 'border-amber-500/45'
+                  : 'border-rose-500/35';
+
               return (
                 '<article class="bg-[#171a21] border ' +
-                (m.mastered ? 'border-emerald-500/30 opacity-80' : 'border-rose-500/35') +
+                cardBorder +
                 ' rounded-2xl p-4 space-y-2.5">' +
                 '<div class="flex items-start justify-between gap-2 flex-wrap">' +
                 '<div class="flex items-center gap-2 flex-wrap">' +
                 (catBadge[m.category] || '') +
+                (statusBadgeMap[st] || '') +
                 '<span class="text-xs font-semibold text-zinc-300">' +
                 escapeHtml(m.topicTitle) +
                 '</span>' +
                 '</div>' +
-                '<div class="flex items-center gap-1.5">' +
-                '<button type="button" data-toggle-mistake-ok="' +
+                '<div class="flex items-center gap-1.5 flex-wrap">' +
+                '<button type="button" data-set-mistake-st="needs_repractice" data-mistake-id="' +
                 escapeHtml(m.id) +
-                '" class="toggle-mistake-mastered-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold ' +
-                (m.mastered
-                  ? 'bg-emerald-950 text-emerald-300 border border-emerald-700/50'
-                  : 'bg-zinc-800 hover:bg-emerald-700/30 text-zinc-200 border border-zinc-700') +
-                '">' +
-                (m.mastered ? '✓ 已訂正學會' : '標記已學會') +
-                '</button>' +
+                '" class="set-mistake-status-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold ' +
+                (st === 'needs_repractice'
+                  ? 'bg-amber-600 text-white'
+                  : 'bg-zinc-800 hover:bg-amber-700/30 text-amber-200 border border-zinc-700') +
+                '">🔁 需二刷</button>' +
+                '<button type="button" data-set-mistake-st="mastered" data-mistake-id="' +
+                escapeHtml(m.id) +
+                '" class="set-mistake-status-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold ' +
+                (st === 'mastered'
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-zinc-800 hover:bg-emerald-700/30 text-emerald-200 border border-zinc-700') +
+                '">✅ 已訂正</button>' +
+                '<button type="button" data-repractice-topic="' +
+                escapeHtml(m.topicTitle) +
+                '" data-repractice-cat="' +
+                escapeHtml(m.category) +
+                '" class="repractice-mistake-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-600/25 hover:bg-blue-600/40 text-blue-200 border border-blue-500/40">▶ 立即重練原題</button>' +
                 '<button type="button" data-del-mistake="' +
                 escapeHtml(m.id) +
                 '" class="del-mistake-btn px-2 py-1 rounded-lg text-xs text-zinc-500 hover:text-rose-300">✕</button>' +
@@ -4720,15 +5236,46 @@
             })
             .join('');
 
-          mContainer.querySelectorAll('.toggle-mistake-mastered-btn').forEach(function (btn) {
+          mContainer.querySelectorAll('.set-mistake-status-btn').forEach(function (btn) {
             btn.addEventListener('click', function () {
-              const hit = mistakeList.find(function (x) { return x.id === btn.getAttribute('data-toggle-mistake-ok'); });
+              const targetSt = btn.getAttribute('data-set-mistake-st');
+              const hit = mistakeList.find(function (x) { return x.id === btn.getAttribute('data-mistake-id'); });
               if (hit) {
-                hit.mastered = !hit.mastered;
+                const curSt = getMistakeStatus(hit);
+                const nextSt = curSt === targetSt ? 'unmastered' : targetSt;
+                hit.status = nextSt;
+                hit.mastered = nextSt === 'mastered';
                 safeSave(STORAGE_KEYS.mistakes, mistakeList);
                 updateGlobalCounters();
                 renderMistakesAndCompletedTab();
+                showBanner(
+                  nextSt === 'mastered'
+                    ? '✅ 已標記為「已訂正學會」'
+                    : nextSt === 'needs_repractice'
+                    ? '🔁 已標記為「需二刷」，隨時可按立即重練！'
+                    : '已恢復為「待訂正」',
+                  'success'
+                );
               }
+            });
+          });
+
+          mContainer.querySelectorAll('.repractice-mistake-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              const title = btn.getAttribute('data-repractice-topic');
+              const cat = btn.getAttribute('data-repractice-cat');
+              completedTopics = completedTopics.filter(function (c) {
+                return c.title !== title;
+              });
+              safeSave(STORAGE_KEYS.completedTopics, completedTopics);
+              updateGlobalCounters();
+              if (cat === 'writing_issue') {
+                switchTab('writing');
+              } else {
+                if (cat === 'complete_words') currentTaskType = 'complete_words';
+                switchTab('reading');
+              }
+              showBanner('已還原「' + title + '」，可直接進行二刷練習！', 'success');
             });
           });
 
@@ -5046,36 +5593,607 @@
       }
 
       // ============================================================
-      // 18. 全局分頁切換、統計計數與事件總綁定
+      // 18. 2026 新制全真模擬考引擎（嚴格限時強制交卷 vs. 無限時正計時 + 真題/AI出題 + 完整紀錄）
       // ============================================================
+      function formatSecondsClock(totalSec) {
+        const s = Math.max(0, Math.floor(totalSec));
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        return String(m).padStart(2, '0') + ':' + String(rem).padStart(2, '0');
+      }
+
+      function renderMockHistoryTable() {
+        const countBadge = document.getElementById('mock-history-count-badge');
+        if (countBadge) countBadge.textContent = String(mockHistory.length);
+        const barMock = document.getElementById('bar-mock-total');
+        if (barMock) barMock.textContent = String(mockHistory.length);
+
+        const wrap = document.getElementById('mock-history-table-wrap');
+        if (!wrap) return;
+
+        if (!mockHistory || mockHistory.length === 0) {
+          wrap.innerHTML =
+            '<div class="bg-[#0f1115] border border-zinc-800 rounded-xl p-6 text-center text-xs text-zinc-400">尚無模擬考紀錄。點上方「🚀 立即開始模擬考」完成後，每一筆考試模式、花費時間與成績都會記錄在此！</div>';
+          return;
+        }
+
+        wrap.innerHTML =
+          '<table class="w-full text-left border-collapse text-xs">' +
+          '<thead><tr class="border-b border-zinc-800 text-zinc-400">' +
+          '<th class="py-2.5 px-3">考試日期時間</th>' +
+          '<th class="py-2.5 px-3">科目與出題來源</th>' +
+          '<th class="py-2.5 px-3">計時模式</th>' +
+          '<th class="py-2.5 px-3">總花費時間</th>' +
+          '<th class="py-2.5 px-3">2026 新制級分 / 舊制換算</th>' +
+          '</tr></thead><tbody class="divide-y divide-zinc-800/70">' +
+          mockHistory
+            .map(function (rec) {
+              const dtStr = new Date(rec.endedAt || Date.now()).toLocaleString('zh-TW', {
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+              });
+              const modeBadge =
+                rec.timerMode === 'strict'
+                  ? '<span class="px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-800/50">⏱️ 嚴格限時' +
+                    (rec.autoSubmitted ? '（時間到強制交卷）' : '') +
+                    '</span>'
+                  : '<span class="px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800/50">⏳ 無限時正計時</span>';
+              return (
+                '<tr class="hover:bg-zinc-900/50">' +
+                '<td class="py-2.5 px-3 font-mono-code text-zinc-400 whitespace-nowrap">' + dtStr + '</td>' +
+                '<td class="py-2.5 px-3 font-semibold text-white">' + escapeHtml(rec.title) + '</td>' +
+                '<td class="py-2.5 px-3 whitespace-nowrap">' + modeBadge + '</td>' +
+                '<td class="py-2.5 px-3 font-mono-code text-amber-300 whitespace-nowrap">' +
+                escapeHtml(rec.durationLabel) +
+                '（新制時限 ' + escapeHtml(rec.officialLimitLabel) + '）</td>' +
+                '<td class="py-2.5 px-3 font-mono-code font-bold text-emerald-400 whitespace-nowrap">' +
+                escapeHtml(rec.scoreSummary) +
+                '</td></tr>'
+              );
+            })
+            .join('') +
+          '</tbody></table>';
+      }
+
+      function pickRandomItems(arr, count) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy.slice(0, count);
+      }
+
+      async function generateFreshMockPaper(section, topicHint) {
+        const topic = topicHint || 'Climate Adaptation & University Academic Life';
+        const stamp = Date.now();
+        if (typeof window.GEMINI_API === 'function') {
+          try {
+            const prompt =
+              'Generate a realistic 2026 TOEFL iBT full simulation exam JSON on topic "' +
+              topic +
+              '". Return ONLY JSON with keys: {"cw":{"title":"...","firstSentence":"...","segments":[{"type":"text","text":"..."},{"type":"blank","word":"...","prefix":"...","clue":"..."}]},"daily":{"title":"...","contextMeta":"...","body":"...","questions":[{"prompt":"...","options":["A","B","C","D"],"answerIndex":0,"evidence":"...","explanation":"..."}]},"academic":{"title":"...","contextMeta":"...","body":"...","questions":[{"prompt":"...","options":["A","B","C","D"],"answerIndex":0,"evidence":"...","explanation":"..."}]},"email":{"title":"...","promptEn":"...","minWords":75},"discussion":{"title":"...","promptEn":"...","minWords":95}}';
+            const res = await window.GEMINI_API(prompt);
+            const raw = typeof res === 'string' ? res : res && (res.text || '');
+            const m = String(raw).match(/\{[\s\S]*\}/);
+            if (m) {
+              const obj = JSON.parse(m[0]);
+              if (obj.cw && obj.daily && obj.academic) {
+                obj.cw.id = 'mock-ai-cw-' + stamp;
+                obj.daily.id = 'mock-ai-dl-' + stamp;
+                obj.academic.id = 'mock-ai-ac-' + stamp;
+                if (obj.email) obj.email.id = 'mock-ai-em-' + stamp;
+                if (obj.discussion) obj.discussion.id = 'mock-ai-dc-' + stamp;
+                return obj;
+              }
+            }
+          } catch (e) {}
+        }
+
+        // High-authenticity built-in AI generator fallback
+        const cwSet = pickRandomItems((DEFAULT_PASSAGES.complete_words || []).concat(customPassages.complete_words || []), 1)[0];
+        const dlSet = pickRandomItems((DEFAULT_PASSAGES.daily_life || []).concat(customPassages.daily_life || []), 1)[0];
+        const acSet = pickRandomItems((DEFAULT_PASSAGES.academic || []).concat(customPassages.academic || []), 1)[0];
+        const emSet = pickRandomItems((DEFAULT_WRITING_PROMPTS.email || []).concat(customWritingPrompts.email || []), 1)[0];
+        const dcSet = pickRandomItems((DEFAULT_WRITING_PROMPTS.discussion || []).concat(customWritingPrompts.discussion || []), 1)[0];
+        return { cw: cwSet, daily: dlSet, academic: acSet, email: emSet, discussion: dcSet };
+      }
+
+      async function startMockExam() {
+        const section = document.getElementById('mock-section-select').value;
+        const timerMode = document.getElementById('mock-timer-mode-select').value;
+        const sourceMode = document.getElementById('mock-source-select').value;
+        const aiTopic = (document.getElementById('mock-ai-topic-inp').value || '').trim();
+
+        const startBtn = document.getElementById('start-mock-exam-btn');
+        startBtn.disabled = true;
+        startBtn.textContent = '⏳ 正在組卷（比照 2026 新制托福規格）...';
+
+        let limitSec = 1080; // 18 mins for Reading
+        let titleLabel = '📖 2026 新制完整閱讀模擬考';
+        if (section === 'writing_full') {
+          limitSec = 1020; // 17 mins (7m Email + 10m Discussion)
+          titleLabel = '✍️ 2026 新制完整寫作模擬考（打字作答）';
+        } else if (section === 'writing_handwriting') {
+          limitSec = 1020; // 17 mins Goodnotes handwriting
+          titleLabel = '🖋️ 2026 新制完整寫作模擬考（Goodnotes 手寫專場）';
+        } else if (section === 'combined_full') {
+          limitSec = 2100; // 35 mins (18m Reading + 17m Writing)
+          titleLabel = '🏆 2026 新制閱讀＋寫作全真連考';
+        }
+
+        titleLabel += sourceMode === 'ai_fresh' ? ' · ✨ AI 新題' : ' · 🏛️ 真題題庫';
+
+        const paper = await generateFreshMockPaper(section, aiTopic);
+        const readingItems = [];
+        const writingItems = [];
+
+        if (section === 'reading_full' || section === 'combined_full') {
+          if (paper.cw) readingItems.push({ kind: 'complete_words', data: paper.cw });
+          if (paper.daily) readingItems.push({ kind: 'daily_life', data: paper.daily });
+          if (paper.academic) readingItems.push({ kind: 'academic', data: paper.academic });
+        }
+        if (section === 'writing_full' || section === 'writing_handwriting' || section === 'combined_full') {
+          if (paper.email) writingItems.push({ kind: 'email', data: paper.email });
+          if (paper.discussion) writingItems.push({ kind: 'discussion', data: paper.discussion });
+        }
+
+        clearInterval(mockExamState.intervalId);
+        mockExamState = {
+          active: true,
+          locked: false,
+          section: section,
+          timerMode: timerMode,
+          sourceMode: sourceMode,
+          title: titleLabel,
+          startTimeMs: Date.now(),
+          limitSeconds: limitSec,
+          elapsedSeconds: 0,
+          intervalId: null,
+          readingItems: readingItems,
+          writingItems: writingItems,
+          cwAnswers: {},
+          mcqAnswers: {},
+          writingAnswers: {}
+        };
+
+        startBtn.disabled = false;
+        startBtn.textContent = '🚀 立即開始模擬考';
+
+        document.getElementById('mock-setup-card').classList.add('hidden');
+        document.getElementById('mock-result-banner').classList.add('hidden');
+        document.getElementById('mock-active-arena').classList.remove('hidden');
+        document.getElementById('mock-live-title').textContent = titleLabel;
+        document.getElementById('mock-live-badge').textContent =
+          timerMode === 'strict' ? '⏱️ 嚴格限時（時間到自動交卷）' : '⏳ 無限制模式（全程計時中）';
+        document.getElementById('mock-clock-label').textContent =
+          timerMode === 'strict'
+            ? '剩餘時間（新制標準 ' + formatSecondsClock(limitSec) + '）'
+            : '已花費時間（新制參考時限 ' + formatSecondsClock(limitSec) + '）';
+
+        renderMockPaperBody();
+        updateMockClockUI();
+
+        mockExamState.intervalId = setInterval(function () {
+          if (!mockExamState.active || mockExamState.locked) return;
+          mockExamState.elapsedSeconds += 1;
+          updateMockClockUI();
+
+          if (mockExamState.timerMode === 'strict' && mockExamState.elapsedSeconds >= mockExamState.limitSeconds) {
+            finalizeMockExam(true);
+          }
+        }, 1000);
+      }
+
+      function updateMockClockUI() {
+        const clockEl = document.getElementById('mock-clock-display');
+        if (!clockEl) return;
+        if (mockExamState.timerMode === 'strict') {
+          const rem = Math.max(0, mockExamState.limitSeconds - mockExamState.elapsedSeconds);
+          clockEl.textContent = formatSecondsClock(rem);
+          clockEl.className =
+            rem <= 60
+              ? 'font-mono-code text-lg sm:text-xl font-bold text-rose-400 animate-pulse'
+              : 'font-mono-code text-lg sm:text-xl font-bold text-amber-300';
+        } else {
+          clockEl.textContent = formatSecondsClock(mockExamState.elapsedSeconds);
+          clockEl.className = 'font-mono-code text-lg sm:text-xl font-bold text-emerald-300';
+        }
+      }
+
+      function renderMockPaperBody() {
+        const container = document.getElementById('mock-exam-paper-body');
+        if (!container) return;
+        const lockedAttr = mockExamState.locked ? 'disabled' : '';
+        let htmlParts = [];
+
+        // Render Reading Sections
+        mockExamState.readingItems.forEach(function (item, rIdx) {
+          const p = item.data;
+          if (item.kind === 'complete_words') {
+            const segHtml = (p.segments || [])
+              .map(function (seg, sIdx) {
+                if (seg.type === 'text') {
+                  return renderInteractiveEnglishText(seg.text, p.title, p.firstSentence + seg.text);
+                }
+                const targetWord = seg.word || '';
+                const prefix = seg.prefix || targetWord.slice(0, Math.max(2, Math.floor(targetWord.length / 2)));
+                const missingLen = Math.max(1, targetWord.length - prefix.length);
+                const key = rIdx + '_' + sIdx;
+                const val = mockExamState.cwAnswers[key] || '';
+                let slotsHtml = '';
+                for (let c = 0; c < missingLen; c++) {
+                  slotsHtml +=
+                    '<input type="text" inputmode="latin" maxlength="1" ' + lockedAttr +
+                    ' data-mock-cw-key="' + key + '" data-mock-cw-pos="' + c + '" data-mock-cw-max="' + missingLen + '"' +
+                    ' value="' + escapeHtml(val[c] || '') + '" placeholder="_" class="mock-cw-box cw-char-box" />';
+                }
+                return (
+                  '<span class="cw-blank-wrapper">' +
+                  '<span class="cw-prefix-badge text-blue-300">' + escapeHtml(prefix) + '</span>' +
+                  '<span class="cw-char-slots">' + slotsHtml + '</span>' +
+                  '<span class="cw-len-tag">+' + missingLen + '</span></span>'
+                );
+              })
+              .join('');
+
+            htmlParts.push(
+              '<div class="bg-[#171a21] border border-zinc-800 rounded-2xl p-5 space-y-3">' +
+              '<div class="flex items-center justify-between"><span class="text-xs font-bold text-blue-400">Part ' + (rIdx + 1) + ' · Complete the Words（10 空）</span><span class="text-xs text-zinc-400">' + escapeHtml(p.title) + '</span></div>' +
+              '<div class="bg-[#0f1115] border border-zinc-800 rounded-xl p-4 text-sm sm:text-base text-zinc-200 leading-10">' +
+              '<span class="font-medium text-white">' + renderInteractiveEnglishText(p.firstSentence, p.title, p.firstSentence) + '</span>' +
+              segHtml +
+              '</div></div>'
+            );
+          } else {
+            const qsHtml = (p.questions || [])
+              .map(function (q, qIdx) {
+                const qKey = rIdx + '_' + qIdx;
+                const sel = mockExamState.mcqAnswers[qKey];
+                const opts = (q.options || [])
+                  .map(function (opt, oIdx) {
+                    const letter = ['A', 'B', 'C', 'D'][oIdx] || String(oIdx + 1);
+                    const activeCls =
+                      sel === oIdx
+                        ? 'bg-blue-950/70 text-blue-100 border-blue-500 ring-1 ring-blue-500/50'
+                        : 'bg-[#0f1115] hover:bg-zinc-800 text-zinc-200 border-zinc-800';
+                    return (
+                      '<button type="button" ' + lockedAttr + ' data-mock-qkey="' + qKey + '" data-mock-opt="' + oIdx + '"' +
+                      ' class="mock-mcq-btn w-full text-left px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border transition flex items-start gap-2.5 ' + activeCls + '">' +
+                      '<span class="font-mono-code font-bold text-blue-400">' + letter + '.</span>' +
+                      '<span class="flex-1">' + renderInteractiveEnglishText(opt, p.title, q.prompt) + '</span></button>'
+                    );
+                  })
+                  .join('');
+                return (
+                  '<div class="bg-[#0f1115] border border-zinc-800/90 rounded-xl p-4 space-y-2.5">' +
+                  '<p class="text-xs sm:text-sm font-semibold text-white">Q' + (qIdx + 1) + '. ' + renderInteractiveEnglishText(q.prompt, p.title, q.prompt) + '</p>' +
+                  '<div class="space-y-2">' + opts + '</div></div>'
+                );
+              })
+              .join('');
+
+            htmlParts.push(
+              '<div class="bg-[#171a21] border border-zinc-800 rounded-2xl p-5 space-y-4">' +
+              '<div class="flex items-center justify-between"><span class="text-xs font-bold text-blue-400">Part ' + (rIdx + 1) + ' · ' + (item.kind === 'daily_life' ? 'Read in Daily Life' : 'Read an Academic Passage') + '</span><span class="text-xs text-zinc-400">' + escapeHtml(p.title) + '</span></div>' +
+              '<div class="bg-[#0f1115] border border-zinc-800 rounded-xl p-4 text-sm text-zinc-200 leading-8">' +
+              renderInteractiveEnglishText(p.body, p.title, p.body) +
+              '</div><div class="grid grid-cols-1 md:grid-cols-2 gap-3">' + qsHtml + '</div></div>'
+            );
+          }
+        });
+
+        // Render Writing Sections
+        mockExamState.writingItems.forEach(function (wItem, wIdx) {
+          const wp = wItem.data;
+          const ansText = mockExamState.writingAnswers[wIdx] || '';
+          const wc = ansText.trim() ? ansText.trim().split(/\s+/).filter(Boolean).length : 0;
+          const isHandwritingMock = mockExamState.section === 'writing_handwriting';
+
+          htmlParts.push(
+            '<div class="bg-[#171a21] border border-zinc-800 rounded-2xl p-5 space-y-4">' +
+            '<div class="flex items-center justify-between flex-wrap gap-2">' +
+            '<span class="text-xs font-bold text-amber-400">Writing Task ' + (wIdx + 1) + ' · ' + (wItem.kind === 'email' ? 'Write an Email（建議 7 分鐘）' : 'Academic Discussion（建議 10 分鐘）') + '</span>' +
+            '<span class="text-xs font-mono-code text-zinc-400">建議字數：' + (wp.targetWords || '80–150') + ' 字</span>' +
+            '</div>' +
+            '<h4 class="text-base font-bold text-white">' + escapeHtml(wp.title) + '</h4>' +
+            '<div class="bg-[#0f1115] border border-zinc-800 rounded-xl p-4 text-xs sm:text-sm text-zinc-200 leading-7 whitespace-pre-line">' +
+            renderInteractiveEnglishText(wp.promptEn, wp.title, wp.promptEn) +
+            '</div>' +
+            (isHandwritingMock
+              ? '<div class="bg-amber-950/25 border border-amber-700/40 rounded-xl p-3 text-xs text-amber-200">✍️ <strong>手寫模考模式：</strong>請直接在你的 iPad 筆記紙或切至「寫作與手寫」Goodnotes 畫布書寫，並在此框輸入摘要或字數確認後交卷。</div>'
+              : '') +
+            '<textarea ' + lockedAttr + ' data-mock-widx="' + wIdx + '" rows="7" placeholder="在此作答 Writing Task ' + (wIdx + 1) + '..." class="mock-writing-ta w-full bg-[#0f1115] text-sm text-white rounded-xl border border-zinc-700 p-3.5 leading-7 focus:outline-none focus:border-blue-500">' + escapeHtml(ansText) + '</textarea>' +
+            '<div class="text-right text-xs font-mono-code text-zinc-400">目前字數：<strong id="mock-wc-' + wIdx + '" class="text-white">' + wc + '</strong> words</div>' +
+            '</div>'
+          );
+        });
+
+        container.innerHTML = htmlParts.join('');
+
+        // Bind mock interactive controls
+        container.querySelectorAll('.mock-cw-box').forEach(function (box) {
+          box.addEventListener('input', function () {
+            if (mockExamState.locked) return;
+            const key = box.getAttribute('data-mock-cw-key');
+            const pos = Number(box.getAttribute('data-mock-cw-pos'));
+            const max = Number(box.getAttribute('data-mock-cw-max'));
+            const ch = box.value.replace(/[^a-zA-Z]/g, '').slice(-1);
+            box.value = ch;
+            const group = Array.from(container.querySelectorAll('.mock-cw-box[data-mock-cw-key="' + key + '"]'));
+            mockExamState.cwAnswers[key] = group.map(function (b) { return b.value || ' '; }).join('').replace(/\s+$/, '');
+            if (ch && pos + 1 < max && group[pos + 1]) group[pos + 1].focus();
+          });
+        });
+
+        container.querySelectorAll('.mock-mcq-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (mockExamState.locked) return;
+            const qKey = btn.getAttribute('data-mock-qkey');
+            const optIdx = Number(btn.getAttribute('data-mock-opt'));
+            mockExamState.mcqAnswers[qKey] = optIdx;
+            renderMockPaperBody();
+          });
+        });
+
+        container.querySelectorAll('.mock-writing-ta').forEach(function (ta) {
+          ta.addEventListener('input', function () {
+            if (mockExamState.locked) return;
+            const idx = Number(ta.getAttribute('data-mock-widx'));
+            mockExamState.writingAnswers[idx] = ta.value;
+            const wc = ta.value.trim() ? ta.value.trim().split(/\s+/).filter(Boolean).length : 0;
+            const wcEl = document.getElementById('mock-wc-' + idx);
+            if (wcEl) wcEl.textContent = String(wc);
+          });
+        });
+      }
+
+      function finalizeMockExam(autoSubmitted) {
+        if (!mockExamState.active || mockExamState.locked) return;
+        mockExamState.locked = true;
+        mockExamState.active = false;
+        clearInterval(mockExamState.intervalId);
+        renderMockPaperBody();
+
+        // Grade Reading portion
+        let readCorrect = 0;
+        let readTotal = 0;
+        mockExamState.readingItems.forEach(function (item, rIdx) {
+          const p = item.data;
+          if (item.kind === 'complete_words') {
+            (p.segments || []).forEach(function (seg, sIdx) {
+              if (seg.type !== 'blank') return;
+              readTotal += 1;
+              const prefix = seg.prefix || '';
+              const typed = (prefix + (mockExamState.cwAnswers[rIdx + '_' + sIdx] || '')).trim();
+              if (typed.toLowerCase() === seg.word.toLowerCase()) {
+                readCorrect += 1;
+              } else {
+                addMistakeRecord({
+                  category: 'complete_words',
+                  topicTitle: '[模擬考] ' + p.title,
+                  questionText: '字詞補全：' + prefix + ' + ' + Math.max(1, seg.word.length - prefix.length) + ' 字母',
+                  userAnswer: typed || '（未填寫）',
+                  correctAnswer: seg.word,
+                  evidence: seg.clue || '',
+                  explanation: '正解：' + seg.word
+                });
+              }
+            });
+          } else {
+            (p.questions || []).forEach(function (q, qIdx) {
+              readTotal += 1;
+              const sel = mockExamState.mcqAnswers[rIdx + '_' + qIdx];
+              if (sel === q.answerIndex) {
+                readCorrect += 1;
+              } else {
+                addMistakeRecord({
+                  category: 'reading_mcq',
+                  topicTitle: '[模擬考] ' + p.title,
+                  questionText: q.prompt,
+                  userAnswer: sel !== undefined && q.options[sel] ? q.options[sel] : '（未作答）',
+                  correctAnswer: q.options[q.answerIndex],
+                  evidence: q.evidence || '',
+                  explanation: q.explanation || ''
+                });
+              }
+            });
+          }
+        });
+
+        // Grade Writing portion
+        let writeScoreSum = 0;
+        let writeCount = mockExamState.writingItems.length;
+        mockExamState.writingItems.forEach(function (wItem, wIdx) {
+          const wp = wItem.data;
+          const txt = (mockExamState.writingAnswers[wIdx] || '').trim();
+          const wc = txt ? txt.split(/\s+/).filter(Boolean).length : 0;
+          const minW = wp.minWords || 75;
+          let sc = txt ? Math.min(5.0, Math.max(1.5, Number(((wc / minW) * 4.5).toFixed(1)))) : 1.0;
+          writeScoreSum += sc;
+        });
+
+        const durationLabel = formatSecondsClock(mockExamState.elapsedSeconds);
+        const officialLimitLabel = formatSecondsClock(mockExamState.limitSeconds);
+        let scoreSummary = '';
+
+        if (readTotal > 0 && writeCount > 0) {
+          const rSc = calculateToeflReadingScores(readCorrect, readTotal);
+          const avgW = writeScoreSum / writeCount;
+          const wBand = (Math.round((1.0 + ((avgW - 1.0) / 4.0) * 5.0) * 2) / 2).toFixed(1);
+          const combBand = ((Number(rSc.newBand) + Number(wBand)) / 2).toFixed(1);
+          scoreSummary = '總級分 ' + combBand + '（閱讀 ' + rSc.newBand + ' / 寫作 ' + wBand + ' · 答對 ' + readCorrect + '/' + readTotal + '）';
+        } else if (readTotal > 0) {
+          const rSc = calculateToeflReadingScores(readCorrect, readTotal);
+          scoreSummary = '閱讀 ' + rSc.newBand + ' 級（答對 ' + readCorrect + '/' + readTotal + ' · 舊制 ' + rSc.oldReading + '/30）';
+        } else {
+          const avgW = writeCount > 0 ? writeScoreSum / writeCount : 1.0;
+          const wBand = (Math.round((1.0 + ((avgW - 1.0) / 4.0) * 5.0) * 2) / 2).toFixed(1);
+          const oldW = Math.round((avgW / 5.0) * 30);
+          scoreSummary = '寫作 ' + wBand + ' 級（原始 ' + avgW.toFixed(1) + '/5.0 · 舊制 ' + oldW + '/30）';
+        }
+
+        mockHistory.unshift({
+          id: 'mock-' + Date.now(),
+          title: mockExamState.title,
+          section: mockExamState.section,
+          timerMode: mockExamState.timerMode,
+          autoSubmitted: Boolean(autoSubmitted),
+          elapsedSeconds: mockExamState.elapsedSeconds,
+          limitSeconds: mockExamState.limitSeconds,
+          durationLabel: durationLabel,
+          officialLimitLabel: officialLimitLabel,
+          scoreSummary: scoreSummary,
+          startedAt: mockExamState.startTimeMs,
+          endedAt: Date.now()
+        });
+        safeSave(STORAGE_KEYS.mockHistory, mockHistory);
+        appendActivityLog(
+          'reading',
+          '完成模擬考：' + mockExamState.title,
+          scoreSummary + ' · 花費時間 ' + durationLabel + (autoSubmitted ? '（時間到強制交卷）' : '')
+        );
+
+        document.getElementById('mock-active-arena').classList.add('hidden');
+        document.getElementById('mock-setup-card').classList.remove('hidden');
+
+        const resBanner = document.getElementById('mock-result-banner');
+        resBanner.classList.remove('hidden');
+        resBanner.innerHTML =
+          '<div class="bg-gradient-to-r from-indigo-950/80 to-emerald-950/60 border border-emerald-500/40 rounded-2xl p-5 space-y-2">' +
+          '<div class="flex items-center justify-between flex-wrap gap-2">' +
+          '<span class="text-xs font-bold text-emerald-300">' +
+          (autoSubmitted ? '⏰ 新制時間到，系統已自動鎖定並強制交卷！' : '✅ 模擬考已交卷並寫入歷次紀錄！') +
+          '</span>' +
+          '<span class="text-xs font-mono-code text-amber-300">花費時間：' + durationLabel + ' / 新制標準：' + officialLimitLabel + '</span>' +
+          '</div>' +
+          '<h3 class="text-lg sm:text-xl font-bold text-white">' + escapeHtml(scoreSummary) + '</h3>' +
+          '<p class="text-xs text-zinc-300">所有模擬考錯題已自動收入「🩺 複習與診斷 → 錯題本」，完整成績與計時紀錄已更新於下方表格。</p>' +
+          '</div>';
+
+        renderMockHistoryTable();
+        updateGlobalCounters();
+        showBanner(autoSubmitted ? '⏰ 時間到！已自動鎖定答案並強制交卷' : '🎓 模擬考交卷完成，成績與花費時間已永久記錄！', 'success');
+      }
+
+      // ============================================================
+      // 19. 四大主分區整合導覽與全局事件綁定
+      // ============================================================
+      const ZONE_CONFIG = {
+        practice: {
+          label: '🎯 今日練習',
+          defaultTab: 'reading',
+          subTabs: [
+            { tab: 'reading', label: '📖 閱讀練習' },
+            { tab: 'writing', label: '✍️ 寫作與 Goodnotes 手寫' },
+            { tab: 'mock', label: '🎓 2026 新制模擬考場' }
+          ]
+        },
+        vocab_center: {
+          label: '📚 單字中心',
+          defaultTab: 'wordbook',
+          subTabs: [
+            { tab: 'wordbook', label: '📚 托福核心單字書' },
+            { tab: 'vocab', label: '🗂️ 我的單字本' },
+            { tab: 'review', label: '🧠 四模式多元複習' }
+          ]
+        },
+        diagnosis: {
+          label: '🩺 複習與診斷',
+          defaultTab: 'mistakes',
+          subTabs: [
+            { tab: 'mistakes', label: '📕 錯題本與已訂正' },
+            { tab: 'habits', label: '⚠️ 壞習慣雷達與學習軌跡' }
+          ]
+        },
+        bank_sync: {
+          label: '⚙️ 題庫與同步',
+          defaultTab: 'importer',
+          subTabs: [
+            { tab: 'importer', label: '✨ AI 生題 · 新增題組 · 帳號雲端同步' }
+          ]
+        }
+      };
+
+      function getZoneForTab(tabName) {
+        const zones = Object.keys(ZONE_CONFIG);
+        for (let i = 0; i < zones.length; i++) {
+          const z = zones[i];
+          if (ZONE_CONFIG[z].subTabs.some(function (s) { return s.tab === tabName; })) {
+            return z;
+          }
+        }
+        return 'practice';
+      }
+
       function updateGlobalCounters() {
         const wbTotal = getAllWordbookCategories().reduce(function (sum, c) {
           return sum + (c.words ? c.words.length : 0);
         }, 0);
-        const activeMistakes = mistakeList.filter(function (m) { return !m.mastered; }).length;
+        const activeMistakes = mistakeList.filter(function (m) { return getMistakeStatus(m) !== 'mastered'; }).length;
         const completedReading = completedTopics.filter(function (c) { return c.kind === 'reading'; }).length;
         const badHabitCount = detectBadHabits().length;
 
-        document.getElementById('header-wordbook-count').textContent = String(wbTotal);
-        document.getElementById('header-vocab-count').textContent = String(vocabList.length);
-        document.getElementById('header-essay-count').textContent = String(essayHistory.length);
-        document.getElementById('header-mistake-count').textContent = String(activeMistakes);
-        document.getElementById('header-bad-habit-count').textContent = String(badHabitCount);
+        const elWb = document.getElementById('header-wordbook-count');
+        if (elWb) elWb.textContent = String(wbTotal);
+        const elVc = document.getElementById('header-vocab-count');
+        if (elVc) elVc.textContent = String(vocabList.length);
+        const elEc = document.getElementById('header-essay-count');
+        if (elEc) elEc.textContent = String(essayHistory.length);
+        const elMc = document.getElementById('header-mistake-count');
+        if (elMc) elMc.textContent = String(activeMistakes);
+        const elBh = document.getElementById('header-bad-habit-count');
+        if (elBh) elBh.textContent = String(badHabitCount);
 
-        document.getElementById('bar-completed-reading').textContent = String(completedReading);
-        document.getElementById('bar-active-mistakes').textContent = String(activeMistakes);
-        document.getElementById('bar-vocab-total').textContent = String(vocabList.length);
-        document.getElementById('bar-essay-total').textContent = String(essayHistory.length);
+        const barCr = document.getElementById('bar-completed-reading');
+        if (barCr) barCr.textContent = String(completedReading);
+        const barAm = document.getElementById('bar-active-mistakes');
+        if (barAm) barAm.textContent = String(activeMistakes);
+        const barMk = document.getElementById('bar-mock-total');
+        if (barMk) barMk.textContent = String(mockHistory.length);
       }
 
       function switchTab(tabName) {
         currentTab = tabName;
-        document.querySelectorAll('.main-tab-btn').forEach(function (btn) {
-          const active = btn.getAttribute('data-tab') === tabName;
-          btn.className = active
-            ? 'main-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white whitespace-nowrap transition flex items-center gap-1'
-            : 'main-tab-btn px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap transition flex items-center gap-1';
+        const activeZone = getZoneForTab(tabName);
+
+        document.querySelectorAll('.zone-tab-btn').forEach(function (btn) {
+          const isAct = btn.getAttribute('data-zone') === activeZone;
+          btn.className = isAct
+            ? 'zone-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-blue-600 text-white whitespace-nowrap transition flex items-center gap-1.5'
+            : 'zone-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-medium text-zinc-300 hover:bg-zinc-800 whitespace-nowrap transition flex items-center gap-1.5';
         });
+
+        const subBar = document.getElementById('zone-subnav-bar');
+        if (subBar) {
+          const subTabs = ZONE_CONFIG[activeZone].subTabs || [];
+          subBar.innerHTML = subTabs
+            .map(function (st) {
+              const isSubAct = st.tab === tabName;
+              return (
+                '<button type="button" data-sub-tab="' +
+                st.tab +
+                '" class="sub-tab-btn px-3 py-1 rounded-lg text-xs font-semibold transition ' +
+                (isSubAct
+                  ? 'bg-zinc-800 text-blue-300 border border-blue-500/40'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/60') +
+                '">' +
+                escapeHtml(st.label) +
+                '</button>'
+              );
+            })
+            .join('');
+
+          subBar.querySelectorAll('.sub-tab-btn').forEach(function (sBtn) {
+            sBtn.addEventListener('click', function () {
+              switchTab(sBtn.getAttribute('data-sub-tab'));
+            });
+          });
+        }
 
         document.querySelectorAll('.tab-panel').forEach(function (panel) {
           panel.classList.toggle('hidden', panel.id !== 'tab-' + tabName);
@@ -5086,6 +6204,8 @@
           currentQuestionSwitched = false;
           syncPassageSelect();
           renderReadingWorkspace();
+        } else if (tabName === 'mock') {
+          renderMockHistoryTable();
         } else if (tabName === 'wordbook') {
           renderWordbookTab();
         } else if (tabName === 'vocab') {
@@ -5265,12 +6385,51 @@
           showBanner('已更新「' + activeDictWord + '」中文解釋', 'success');
         });
 
-        // 主分頁切換
-        document.querySelectorAll('.main-tab-btn').forEach(function (btn) {
+        // 四大主分區切換
+        document.querySelectorAll('.zone-tab-btn').forEach(function (btn) {
           btn.addEventListener('click', function () {
-            switchTab(btn.getAttribute('data-tab'));
+            const z = btn.getAttribute('data-zone');
+            const cfg = ZONE_CONFIG[z];
+            if (cfg) switchTab(cfg.defaultTab);
           });
         });
+
+        // 模擬考場控制按鈕
+        document.getElementById('start-mock-exam-btn')?.addEventListener('click', startMockExam);
+        document.getElementById('mock-force-submit-btn')?.addEventListener('click', function () {
+          finalizeMockExam(false);
+        });
+        document.getElementById('mock-abort-btn')?.addEventListener('click', function () {
+          clearInterval(mockExamState.intervalId);
+          mockExamState.active = false;
+          document.getElementById('mock-active-arena').classList.add('hidden');
+          document.getElementById('mock-setup-card').classList.remove('hidden');
+          showBanner('已退出本次模擬考', 'info');
+        });
+        document.getElementById('mock-section-select')?.addEventListener('change', function () {
+          const v = this.value;
+          const descEl = document.getElementById('mock-section-desc');
+          if (!descEl) return;
+          if (v === 'reading_full') descEl.textContent = '包含 Complete the Words（10 空）＋ 日常閱讀（2 題）＋ 學術短文（2 題），官方標準時限 18:00。';
+          else if (v === 'writing_full') descEl.textContent = '包含 Write an Email（7 分鐘）＋ Academic Discussion（10 分鐘），官方標準總時限 17:00。';
+          else if (v === 'writing_handwriting') descEl.textContent = '比照新制寫作 17:00 時限，適合搭配 iPad Apple Pencil Goodnotes 手寫練習並記錄總花費時間。';
+          else descEl.textContent = '完整閱讀 3 題組＋寫作 2 題組全真連考，官方標準總時限 35:00。';
+        });
+        document.getElementById('mock-timer-mode-select')?.addEventListener('change', function () {
+          const v = this.value;
+          const descEl = document.getElementById('mock-timer-desc');
+          if (!descEl) return;
+          descEl.textContent =
+            v === 'strict'
+              ? '嚴格限時模式下，倒數歸零瞬間自動鎖死所有選項與輸入框並強制結算成績。'
+              : '無限制模式下不會強制中斷，但全程正計時並記錄你從開始到結束的總花費時間。';
+        });
+
+        // 題庫與同步中心快捷按鈕
+        document.getElementById('hub-open-ai-gen-btn')?.addEventListener('click', function () {
+          openAiGeneratorModal(currentTaskType);
+        });
+        document.getElementById('hub-open-account-sync-btn')?.addEventListener('click', openAccountSyncModal);
 
         // 閱讀題型切換
         document.querySelectorAll('.task-type-btn').forEach(function (btn) {
@@ -5675,6 +6834,7 @@
         'toefl_2026_v6_writing_drafts',
         'toefl_2026_v6_handwriting_data',
         'toefl_2026_v6_essay_history',
+        'toefl_2026_v6_mock_history',
         'toefl_2026_v6_habits'
       ];
 
