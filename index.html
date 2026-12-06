@@ -8,6 +8,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+    <!-- Firebase Compat SDK for Google Auth & Realtime Database Auto-Sync -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <style>
     body {
       font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -158,8 +162,23 @@
         </button>
       </nav>
 
-      <!-- 帳號與跨裝置同步按鈕 -->
-      <div class="flex items-center gap-2 shrink-0">
+      <!-- Google 帳號登入與跨裝置同步按鈕 -->
+      <div class="flex items-center gap-2 shrink-0 flex-wrap">
+        <button
+          type="button"
+          id="google-signin-header-btn"
+          class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow"
+        >
+          <span>G</span>
+          <span id="google-signin-header-text">Google 帳號登入</span>
+        </button>
+        <button
+          type="button"
+          id="google-signout-header-btn"
+          class="hidden px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-700/60 transition"
+        >
+          登出
+        </button>
         <button
           type="button"
           id="account-sync-trigger-btn"
@@ -315,6 +334,32 @@
           </p>
         </div>
         <button type="button" id="account-modal-close-btn" class="text-zinc-400 hover:text-white px-2 py-1 rounded-lg">✕</button>
+      </div>
+
+      <!-- 0. Google 帳號一鍵登入（自動連線 Firebase 雲端資料庫） -->
+      <div class="bg-[#0f1115] border border-emerald-500/40 rounded-xl p-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <span class="text-xs font-bold text-emerald-300">✨ Google 帳號一鍵雲端同步（已綁定你的專屬 Firebase）</span>
+            <p id="modal-google-user-status" class="text-[11px] text-zinc-400 mt-0.5">尚未登入 Google 帳號 · 登入後所有手機與平板自動即時同步</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="modal-google-login-btn"
+              class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition"
+            >
+              使用 Google 帳號登入
+            </button>
+            <button
+              type="button"
+              id="modal-google-logout-btn"
+              class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-950/80 hover:bg-rose-900 text-rose-200 border border-rose-700/60"
+            >
+              登出
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- 1. 帳號識別設定 -->
@@ -1809,11 +1854,12 @@
         habits: 'toefl_2026_v6_habits'
       };
 
+      const DEFAULT_FIREBASE_DB_URL = 'https://toefl-trainer-923a3-default-rtdb.asia-southeast1.firebasedatabase.app';
       let currentAccount = {
         uid: 'guest_default',
         name: '訪客學習帳號',
         accountId: 'guest.learner@gmail.com',
-        firebaseUrl: ''
+        firebaseUrl: DEFAULT_FIREBASE_DB_URL
       };
 
       let vocabList = [];
@@ -5572,6 +5618,9 @@
             const parsedAcc = JSON.parse(rawAcc);
             if (parsedAcc && parsedAcc.accountId) {
               currentAccount = parsedAcc;
+              if (!currentAccount.firebaseUrl) {
+                currentAccount.firebaseUrl = DEFAULT_FIREBASE_DB_URL;
+              }
             }
           }
         } catch (err) {}
@@ -5586,6 +5635,206 @@
 
         if (currentAccount.firebaseUrl) {
           pullSnapshotFromFirebase(true);
+        }
+      });
+    })();
+  </script>
+
+  <script>
+    (function initFirebaseGoogleCloudSync() {
+      if (typeof firebase === 'undefined') return;
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyB7R3fVtwdkeiUghIc1NyPhMM1RI8NUQH8",
+        authDomain: "toefl-trainer-923a3.firebaseapp.com",
+        databaseURL: "https://toefl-trainer-923a3-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "toefl-trainer-923a3",
+        storageBucket: "toefl-trainer-923a3.firebasestorage.app",
+        messagingSenderId: "799212965241",
+        appId: "1:799212965241:web:a6561c4d23a5228024b3a8",
+        measurementId: "G-Z7LR15Z7G1"
+      };
+
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      const auth = firebase.auth();
+      const rtdb = firebase.database();
+
+      let activeGoogleUser = null;
+      let isApplyingCloudData = false;
+      let cloudSyncTimer = null;
+
+      const SCOPED_KEYS = [
+        'toefl_2026_v6_vocab',
+        'toefl_2026_v6_wb_extra',
+        'toefl_2026_v6_custom_passages',
+        'toefl_2026_v6_custom_writing',
+        'toefl_2026_v6_completed_topics',
+        'toefl_2026_v6_mistakes',
+        'toefl_2026_v6_writing_drafts',
+        'toefl_2026_v6_handwriting_data',
+        'toefl_2026_v6_essay_history',
+        'toefl_2026_v6_habits'
+      ];
+
+      function collectAllLocalDataForUid(uid) {
+        const suffix = '__' + String(uid || 'guest_default').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const payload = {};
+        SCOPED_KEYS.forEach(function (k) {
+          try {
+            const raw = localStorage.getItem(k + suffix);
+            if (raw !== null) {
+              payload[k] = JSON.parse(raw);
+            }
+          } catch (e) {}
+        });
+        return payload;
+      }
+
+      function writeAllLocalDataForUid(uid, payload) {
+        if (!payload || typeof payload !== 'object') return;
+        const suffix = '__' + String(uid || 'guest_default').replace(/[^a-zA-Z0-9_-]/g, '_');
+        SCOPED_KEYS.forEach(function (k) {
+          if (payload[k] !== undefined) {
+            try {
+              localStorage.setItem(k + suffix, JSON.stringify(payload[k]));
+            } catch (e) {}
+          }
+        });
+      }
+
+      async function pushGoogleUserToCloud() {
+        if (!activeGoogleUser || isApplyingCloudData) return;
+        const badge = document.getElementById('cloud-sync-badge');
+        try {
+          if (badge) badge.textContent = '☁️ 正在同步至 Google 雲端...';
+          const uid = 'google_' + activeGoogleUser.uid;
+          const dataMap = collectAllLocalDataForUid(uid);
+          await rtdb.ref('google_users/' + activeGoogleUser.uid).set({
+            profile: {
+              uid: uid,
+              name: activeGoogleUser.displayName || activeGoogleUser.email || 'Google 學習者',
+              email: activeGoogleUser.email || '',
+              updatedAt: Date.now()
+            },
+            data: dataMap
+          });
+          const t = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+          if (badge) badge.textContent = '☁️ Google 雲端已同步 ✓（' + t + '）';
+        } catch (err) {
+          console.error('Firebase sync error:', err);
+          if (badge) badge.textContent = '⚠️ 雲端同步暫時異常（本機已安全保存）';
+        }
+      }
+
+      // Hook localStorage.setItem so every change auto-syncs to Google account in Firebase
+      const origSetItem = localStorage.setItem.bind(localStorage);
+      localStorage.setItem = function (key, value) {
+        origSetItem(key, value);
+        if (activeGoogleUser && !isApplyingCloudData && String(key).startsWith('toefl_2026_v6_')) {
+          clearTimeout(cloudSyncTimer);
+          cloudSyncTimer = setTimeout(pushGoogleUserToCloud, 900);
+        }
+      };
+
+      async function triggerGoogleLogin() {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        try {
+          await auth.signInWithPopup(provider);
+        } catch (err) {
+          if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+            await auth.signInWithRedirect(provider);
+          } else {
+            alert('Google 登入發生錯誤：' + (err.message || err.code));
+          }
+        }
+      }
+
+      async function triggerGoogleLogout() {
+        await auth.signOut();
+      }
+
+      document.getElementById('google-signin-header-btn')?.addEventListener('click', triggerGoogleLogin);
+      document.getElementById('modal-google-login-btn')?.addEventListener('click', triggerGoogleLogin);
+      document.getElementById('google-signout-header-btn')?.addEventListener('click', triggerGoogleLogout);
+      document.getElementById('modal-google-logout-btn')?.addEventListener('click', triggerGoogleLogout);
+
+      auth.onAuthStateChanged(async function (user) {
+        activeGoogleUser = user;
+        const hBtn = document.getElementById('google-signin-header-btn');
+        const hText = document.getElementById('google-signin-header-text');
+        const hOut = document.getElementById('google-signout-header-btn');
+        const mIn = document.getElementById('modal-google-login-btn');
+        const mOut = document.getElementById('modal-google-logout-btn');
+        const mStatus = document.getElementById('modal-google-user-status');
+        const badge = document.getElementById('cloud-sync-badge');
+
+        if (user) {
+          const displayName = user.displayName || (user.email ? user.email.split('@')[0] : 'Google 帳號');
+          const scopedUid = 'google_' + user.uid;
+
+          if (hText) hText.textContent = '✓ ' + displayName;
+          if (hBtn) {
+            hBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-950 text-emerald-300 border border-emerald-500/50 flex items-center gap-1.5';
+          }
+          if (hOut) hOut.classList.remove('hidden');
+          if (mIn) mIn.textContent = '切換 Google 帳號';
+          if (mOut) mOut.classList.remove('hidden');
+          if (mStatus) mStatus.textContent = '✓ 已登入：' + displayName + '（' + (user.email || '') + '）';
+
+          // Switch active account profile to this Google account
+          const accObj = {
+            uid: scopedUid,
+            name: displayName,
+            accountId: user.email || scopedUid,
+            firebaseUrl: 'https://toefl-trainer-923a3-default-rtdb.asia-southeast1.firebasedatabase.app'
+          };
+          origSetItem('toefl_2026_active_account_v6', JSON.stringify(accObj));
+
+          // Check if cloud already has saved progress for this Google user
+          const userRef = rtdb.ref('google_users/' + user.uid);
+          const snap = await userRef.get();
+          if (snap.exists() && snap.val().data) {
+            isApplyingCloudData = true;
+            writeAllLocalDataForUid(scopedUid, snap.val().data);
+            isApplyingCloudData = false;
+            if (badge) badge.textContent = '☁️ 已從 Google 帳號載入雲端紀錄 ✓';
+            // Reload once cleanly if not already loaded for this user
+            if (sessionStorage.getItem('toefl_google_loaded_uid') !== user.uid) {
+              sessionStorage.setItem('toefl_google_loaded_uid', user.uid);
+              window.location.reload();
+              return;
+            }
+          } else {
+            // Migrate guest local data if google scoped data is empty
+            const existingGoogleLocal = collectAllLocalDataForUid(scopedUid);
+            if (Object.keys(existingGoogleLocal).length === 0) {
+              const guestLocal = collectAllLocalDataForUid('guest_default');
+              if (Object.keys(guestLocal).length > 0) {
+                isApplyingCloudData = true;
+                writeAllLocalDataForUid(scopedUid, guestLocal);
+                isApplyingCloudData = false;
+              }
+            }
+            await pushGoogleUserToCloud();
+            if (sessionStorage.getItem('toefl_google_loaded_uid') !== user.uid) {
+              sessionStorage.setItem('toefl_google_loaded_uid', user.uid);
+              window.location.reload();
+              return;
+            }
+          }
+        } else {
+          sessionStorage.removeItem('toefl_google_loaded_uid');
+          if (hText) hText.textContent = 'Google 帳號登入';
+          if (hBtn) {
+            hBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5 shadow';
+          }
+          if (hOut) hOut.classList.add('hidden');
+          if (mIn) mIn.textContent = '使用 Google 帳號登入';
+          if (mOut) mOut.classList.add('hidden');
+          if (mStatus) mStatus.textContent = '尚未登入 Google 帳號 · 登入後所有手機與平板自動即時同步';
         }
       });
     })();
