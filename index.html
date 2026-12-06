@@ -2706,18 +2706,32 @@
         const hourEntries = Object.entries(habitTelemetry.studyHours || {}).sort(function (a, b) { return b[1] - a[1]; });
         const peakHour = hourEntries.length > 0 ? hourEntries[0][0] + '（' + hourEntries[0][1] + ' 次操作）' : '尚無統計';
 
+        const goodHabits = [];
+        if ((habitTelemetry.handwritingSessionCount || 0) >= 1) {
+          goodHabits.push('✍️ 持續使用 Goodnotes 手寫練習（累計 ' + habitTelemetry.handwritingSessionCount + ' 次），有助強化拼字與考場實戰專注度。');
+        }
+        if ((habitTelemetry.typingSessionCount || 0) >= 1) {
+          goodHabits.push('⌨️ 完成打字寫作與批改訂正（累計 ' + habitTelemetry.typingSessionCount + ' 篇），穩定累積正式機考手感。');
+        }
+        if (masteredWordsCount >= 1) {
+          goodHabits.push('🗂️ 已熟記 ' + masteredWordsCount + ' 個核心單字，且善用雙擊即時查義建立個人語料庫。');
+        }
+        if (totalAnswered >= 1 && habitTelemetry.rushWrongCount === 0) {
+          goodHabits.push('🎯 審題節奏穩健，目前零秒答衝動錯題（<8秒答錯為 0 次）。');
+        }
+        if (goodHabits.length === 0) {
+          goodHabits.push('🌱 開始完成閱讀、寫作或手寫練習後，系統會自動記錄你的優勢好習慣！');
+        }
+
         document.getElementById('habit-pattern-breakdown').innerHTML =
-          '<div class="bg-[#0f1115] border border-emerald-500/25 rounded-xl p-3 space-y-1">' +
-          '<p class="font-semibold text-emerald-300">• 優勢與穩定學習指標</p>' +
-          '<p class="text-zinc-300">已完成主題 <span class="text-emerald-300 font-mono-code">' +
+          '<div class="bg-[#0f1115] border border-emerald-500/35 rounded-xl p-3.5 space-y-1.5">' +
+          '<p class="font-bold text-emerald-300">✅ 已記錄的好習慣（優勢學習模式）</p>' +
+          goodHabits.map(function (gh) { return '<p class="text-zinc-200 leading-relaxed">' + escapeHtml(gh) + '</p>'; }).join('') +
+          '<p class="text-[11px] text-zinc-400 pt-1 border-t border-zinc-800/80">已完成主題 <span class="text-emerald-300 font-mono-code">' +
           completedTopics.length +
           '</span> 個 · 模擬考 <span class="text-indigo-300 font-mono-code">' +
           mockHistory.length +
-          '</span> 次 · 已熟記單字 <span class="text-emerald-300 font-mono-code">' +
-          masteredWordsCount +
-          '</span> / ' +
-          vocabList.length +
-          ' 字 · 最活躍時段：<span class="text-blue-300 font-mono-code">' +
+          '</span> 次 · 最活躍時段：<span class="text-blue-300 font-mono-code">' +
           peakHour +
           '</span></p>' +
           '</div>' +
@@ -6257,7 +6271,14 @@
             localStorage.setItem('toefl_2026_active_account_v6', JSON.stringify(currentAccount));
           } catch (err) {}
 
-          loadAccountScopedState();
+          try {
+          const savedTheme = localStorage.getItem('toefl_2026_ui_theme') || 'midnight';
+          document.body.setAttribute('data-theme', savedTheme);
+          const lblMap = { midnight: '深夜專注黑', nord: '北歐霧藍灰', forest: '森林護眼綠', warm_sand: '羊皮紙暖沙', latte: '晨光拿鐵白', dusk_purple: '暮光星夜紫' };
+          const tLbl = document.getElementById('header-theme-name');
+          if (tLbl && lblMap[savedTheme]) tLbl.textContent = lblMap[savedTheme];
+        } catch (e) {}
+        loadAccountScopedState();
           updateAccountHeaderUI();
           updateGlobalCounters();
           switchTab(currentTab);
@@ -6383,6 +6404,51 @@
           }
           document.getElementById('dict-modal-meaning').textContent = customMeaning || '已儲存';
           showBanner('已更新「' + activeDictWord + '」中文解釋', 'success');
+        });
+
+        // 全站護眼主題配色切換器
+        const THEME_LABELS = {
+          midnight: '深夜專注黑',
+          nord: '北歐霧藍灰',
+          forest: '森林護眼綠',
+          warm_sand: '羊皮紙暖沙',
+          latte: '晨光拿鐵白',
+          dusk_purple: '暮光星夜紫'
+        };
+
+        function applyAppTheme(themeKey) {
+          const validKey = THEME_LABELS[themeKey] ? themeKey : 'midnight';
+          document.body.setAttribute('data-theme', validKey);
+          const lbl = document.getElementById('header-theme-name');
+          if (lbl) lbl.textContent = THEME_LABELS[validKey];
+          document.querySelectorAll('.theme-choice-card').forEach(function (card) {
+            const isMatch = card.getAttribute('data-select-theme') === validKey;
+            card.style.outline = isMatch ? '2px solid #3b82f6' : 'none';
+          });
+          try {
+            localStorage.setItem('toefl_2026_ui_theme', validKey);
+          } catch (e) {}
+          if (currentTab === 'writing' && currentAnswerMode === 'handwriting') {
+            resizeAndRedrawGoodnotesCanvas();
+          }
+        }
+
+        document.getElementById('open-theme-picker-btn')?.addEventListener('click', function () {
+          document.getElementById('theme-picker-modal').classList.remove('hidden');
+          document.getElementById('theme-picker-modal').classList.add('flex');
+        });
+        document.getElementById('theme-modal-close-btn')?.addEventListener('click', function () {
+          document.getElementById('theme-picker-modal').classList.add('hidden');
+          document.getElementById('theme-picker-modal').classList.remove('flex');
+        });
+        document.querySelectorAll('.theme-choice-card').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const tKey = btn.getAttribute('data-select-theme');
+            applyAppTheme(tKey);
+            document.getElementById('theme-picker-modal').classList.add('hidden');
+            document.getElementById('theme-picker-modal').classList.remove('flex');
+            showBanner('🎨 已切換為「' + THEME_LABELS[tKey] + '」主題配色', 'success');
+          });
         });
 
         // 四大主分區切換
