@@ -1011,19 +1011,33 @@ ROUTES.words = (v, tab) => {
   .boxes button{border:0;border-radius:8px;padding:16px 6px 14px;display:grid;gap:1px;text-align:center;--press:1.05;font:inherit}
   .b1{background:var(--peach);color:var(--peach-ink)}.b2{background:var(--amber);color:var(--amber-ink)}.b3{background:var(--mint);color:var(--mint-ink)}
   .boxes b{font-size:clamp(30px,8.4vw,42px);font-weight:800;line-height:1.05;letter-spacing:-.02em}.boxes .k{font-weight:700;font-size:15px}.boxes span{font-size:13px;opacity:.85}
+  .boxes.sm{gap:8px;margin-bottom:12px}.boxes.sm button{padding:9px 4px 8px;grid-template-columns:auto auto;justify-content:center;align-items:baseline;column-gap:8px}.boxes.sm b{font-size:clamp(22px,6vw,30px);grid-row:span 2}.boxes.sm .k{font-size:13px;text-align:left}.boxes.sm span{font-size:12px;text-align:left}
+  .wr-card{display:flex;flex-direction:column}.wr-body{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}#wr-flip{flex:1}
   .boxes button[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px currentColor}
   .bx{display:inline-block;border-radius:6px;padding:2px 10px;font-size:12px;font-weight:700;line-height:18px}.bx1{background:var(--peach);color:var(--peach-ink)}.bx2{background:var(--amber);color:var(--amber-ink)}.bx3{background:var(--mint);color:var(--mint-ink)}
+  .flip3d{flex:1;min-height:170px;margin:10px 0 14px;perspective:1400px;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+  .flip3d.tap:hover{box-shadow:none}
+  .flip3d .inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .62s cubic-bezier(.3,.7,.25,1)}
+  .flip3d.on .inner{transform:rotateY(180deg)}
+  .flip3d .face{transition:box-shadow .31s ease}.flip3d.moving .face{box-shadow:0 16px 30px -10px rgba(20,30,40,.22)}
+  .flip3d .face{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;border-radius:8px;display:grid;place-items:center;align-content:center;gap:10px;padding:24px;text-align:center;color:var(--ink)}
+  .flip3d .front{background:var(--surface2)}.flip3d .back{background:var(--peach);transform:rotateY(180deg)}
+  .flip3d:focus-visible .face{box-shadow:0 0 0 2px var(--ink)}
+  .flipact{display:grid}.flipact>*{grid-area:1/1;transition:opacity .28s ease,transform .32s var(--ease);margin:0}
+  .flipact .hint{align-self:center;text-align:center;pointer-events:none}.flipact .acts{opacity:0;transform:translateY(8px);pointer-events:none;justify-content:center}
+  .flipact.on .hint{opacity:0}.flipact.on .acts{opacity:1;transform:none;pointer-events:auto;transition-delay:.18s}
+  @media(prefers-reduced-motion:reduce){.flip3d .inner{transition:none}.flip3d .face{transition:opacity .2s}.flip3d .back{transform:none;opacity:0}.flip3d.on .back{opacity:1}.flip3d.on .front{opacity:0}.flip3d.on .inner{transform:none}}
   @keyframes flipin{from{transform:perspective(900px) rotateY(70deg);opacity:.2}}.flipin{animation:flipin .4s var(--ease)}
   @keyframes popin{from{transform:scale(.92);opacity:0}}.popin{animation:popin .38s var(--spring)}
   </style>
-  <h1 class="lt" style="margin-top:8px">單字書</h1>
+  ${tab === 'review' ? '' : '<h1 class="lt" style="margin-top:8px">單字書</h1>'}
   <button class="chip" id="wdeck" style="margin:12px 0 4px">${ICON.cards}<b style="font-weight:600">${esc(D.name)}</b><span class="note">${cs.length} 字</span>${ICON.down}</button>
-  <p class="sub">新字從格 1 開始：格 1 翻卡、格 2 拼字、格 3 自我判斷。答對升一格，答錯退回格 1；格 2 隔半天、格 3 隔 3 天才會再出現。</p>
-  <div class="seg" style="display:flex;margin:16px 0 14px">${[['add', '加入'], ['review', '複習'], ['stats', '統計']].map(([k, l]) => `<button data-wt="${k}" aria-pressed="${tab === k}" style="flex:1;min-height:40px">${l}</button>`).join('')}</div>
-  ${tab === 'add' ? '' : `<div class="boxes" id="boxes">${[1, 2, 3].map(b => `<button class="b${b}" data-b="${b}" aria-pressed="${tab === 'review' && WR.only === b}"><b>${cnt(b)}</b><span class="k">格 ${b}</span><span>${BOXN[b]}</span></button>`).join('')}</div>`}
+  ${tab === 'review' ? '' : `<p class="sub">新字從格 1 開始：格 1 翻卡、格 2 拼字、格 3 自我判斷。答對升一格，答錯退回格 1；格 2 隔半天、格 3 隔 3 天才會再出現。</p>`}
+  <div class="seg" style="display:flex;margin:${tab === 'review' ? '10px 0 12px' : '16px 0 14px'}">${[['add', '加入'], ['review', '複習'], ['stats', '統計']].map(([k, l]) => `<button data-wt="${k}" aria-pressed="${tab === k}" style="flex:1;min-height:40px">${l}</button>`).join('')}</div>
+  ${tab === 'add' ? '' : `<div class="boxes ${tab === 'review' ? 'sm' : ''}" id="boxes">${[1, 2, 3].map(b => `<button class="b${b}" data-b="${b}" aria-pressed="${tab === 'review' && WR.only === b}"><b>${cnt(b)}</b><span class="k">格 ${b}</span><span>${BOXN[b]}</span></button>`).join('')}</div>`}
   <div id="wbody"></div>`;
   if (tab === 'add') wordsAdd($('#wbody'), deck);
-  else if (tab === 'review') { wordsReview($('#wbody'), deck); setTimeout(() => { if (parseHash().h === 'words-review') fitCard($('#wbody')); }, 420); }
+  else if (tab === 'review') { WR_H.h = 0; wordsReview($('#wbody'), deck); }
   else wordsStats($('#wbody'), deck);
   $('#wdeck').onclick = () => pickDeckDialog();
   $$('[data-wt]', v).forEach(b => b.onclick = () => { if (b.dataset.wt !== tab) location.replace('#words-' + b.dataset.wt); });
@@ -1032,29 +1046,29 @@ ROUTES.words = (v, tab) => {
 };
 
 // ---------- 複習 ----------
-// 答題／下一題只換掉卡片本身：不重畫整頁、不讓頁面高度忽長忽短，卡片和按鈕永遠留在畫面裡
-const EMBEDDED = (() => { try { return window.self !== window.top; } catch { return true; } })();
+// 複習卡片：高度一次算好（剛好放到導覽列上方），翻面／答題／下一題都用同一個高度
+// → 畫面不捲動、不跳動，按鈕永遠在固定位置
 function reviewStep(el, deck) {
   const y = window.scrollY;
-  el.style.minHeight = Math.max(el.offsetHeight, parseFloat(el.style.minHeight) || 0) + 'px';
   wordsReview(el, deck);
   const cs = deckCards(deck);
   $$('#boxes [data-b]').forEach(b => { const n = +b.dataset.b; b.querySelector('b').textContent = cs.filter(c => boxOf(c.id) === n).length; });
   updateBadges();
   if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
-  requestAnimationFrame(() => fitCard(el));
 }
-function fitCard(el) {
-  // 被嵌在別的頁面裡（例如 Claude 預覽）時，iOS 會連外框一起捲，底下露出黑底；這時不自動捲
-  if (EMBEDDED) return;
+const WR_H = { h: 0, w: 0, vh: 0 };
+function sizeCard(el) {
   const card = el.querySelector('.card'); if (!card) return;
-  const r = card.getBoundingClientRect();
-  const top = ($('#topbar')?.getBoundingClientRect().bottom || 0) + 10;
-  const tb = $('.tabbar'); const bot = (tb && getComputedStyle(tb).display !== 'none' ? tb.getBoundingClientRect().top : innerHeight) - 10;
-  if (r.top >= top && r.bottom <= bot) return;          // 已經整張看得到
-  const dy = r.height <= bot - top ? r.top - top : (r.bottom > bot ? Math.min(r.bottom - bot, r.top - top) : r.top - top);
-  window.scrollTo({ top: window.scrollY + dy, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (WR_H.h && WR_H.w === innerWidth && Math.abs(WR_H.vh - innerHeight) < 80) { card.style.minHeight = WR_H.h + 'px'; return; }
+  card.style.minHeight = '';
+  const top = card.getBoundingClientRect().top + window.scrollY;
+  const tb = $('.tabbar');
+  const reserve = tb && getComputedStyle(tb).display !== 'none' ? innerHeight - tb.getBoundingClientRect().top + 14 : 20;
+  const h = Math.floor(innerHeight - top - reserve);
+  WR_H.h = Math.max(h, 400); WR_H.w = innerWidth; WR_H.vh = innerHeight;   // 太矮的螢幕至少 400px，可以往下滑一點
+  card.style.minHeight = WR_H.h + 'px';
 }
+addEventListener('resize', () => { WR_H.h = 0; const el = $('#wbody'); if (el && parseHash().h === 'words-review') sizeCard(el); });
 const WR = { only: 0, cur: null, state: 'q', recent: [], starOnly: false, res: null };
 const GAP = { 1: 0, 2: 12 * 3600e3, 3: 3 * 86400e3 };
 const isDue = c => { const r = revOf(c.id); const b = boxOf(c.id); return !r || !r.at || Date.now() - r.at >= GAP[b]; };
@@ -1092,10 +1106,13 @@ function wordsReview(el, deck) {
       <button class="btn solid" id="wr-next" style="min-width:160px">下一題</button></div>`;
   } else if (b === 1) {
     const flipped = WR.state === 'flip';
-    body = `<button id="wr-flip" class="tap ${WR.anim ? 'flipin' : ''}" style="--press:1.02;width:100%;min-height:250px;margin:10px 0 14px;border:0;border-radius:8px;background:${flipped ? 'var(--peach)' : 'var(--surface2)'};color:var(--ink);display:grid;place-items:center;align-content:center;gap:10px;padding:24px">
-      ${flipped ? `<span class="note" style="font-family:var(--serif);font-size:18px">${esc(c.en)}</span><span style="font-size:clamp(28px,6vw,44px);font-weight:700;line-height:1.2">${esc(c.zh)}</span><span class="note">點一下翻回正面</span>`
-        : `<span style="font-family:var(--serif);font-size:clamp(38px,8vw,64px);font-weight:600;line-height:1.05;overflow-wrap:anywhere">${esc(c.en)}</span>${c.pos ? `<span class="note">${esc(c.pos)}</span>` : ''}<span class="note">點一下翻到背面</span>`}</button>
-      ${flipped ? `<div class="row" style="justify-content:center"><button class="btn ok" data-ok="1" style="flex:1">${ICON.check} 正確</button><button class="btn no" data-ok="0" style="flex:1">${ICON.x} 錯誤</button></div>` : '<p class="note" style="text-align:center">先想想中文意思，再翻面</p>'}`;
+    // 真正的 3D 翻卡：正反兩面同時存在，只轉動卡片本身，不重畫
+    body = `<div id="wr-flip" class="flip3d tap ${flipped ? 'on' : ''}" role="button" tabindex="0" aria-label="翻面" style="--press:1.015">
+        <div class="inner">
+          <div class="face front"><span style="font-family:var(--serif);font-size:clamp(38px,8vw,64px);font-weight:600;line-height:1.05;overflow-wrap:anywhere">${esc(c.en)}</span>${c.pos ? `<span class="note">${esc(c.pos)}</span>` : ''}<span class="note">點一下翻到背面</span></div>
+          <div class="face back"><span class="note" style="font-family:var(--serif);font-size:18px">${esc(c.en)}</span><span style="font-size:clamp(28px,6vw,44px);font-weight:700;line-height:1.2">${esc(c.zh)}</span><span class="note">點一下翻回正面</span></div>
+        </div></div>
+      <div class="flipact ${flipped ? 'on' : ''}"><p class="note hint">先想想中文意思，再翻面</p><div class="row acts"><button class="btn ok" data-ok="1" style="flex:1" ${flipped ? '' : 'tabindex="-1"'}>${ICON.check} 正確</button><button class="btn no" data-ok="0" style="flex:1" ${flipped ? '' : 'tabindex="-1"'}>${ICON.x} 錯誤</button></div></div>`;
   } else if (b === 2) {
     body = `<div style="text-align:center;padding:22px 0 8px"><div style="font-size:clamp(32px,7vw,52px);font-weight:700;line-height:1.15">${esc(c.zh)}</div>${c.pos ? `<div class="note">${esc(c.pos)}</div>` : ''}<p class="note">拼出對應的英文單字${WR.hint ? `・開頭是 <b>${esc(c.en[0])}</b>，共 ${c.en.length} 個字母` : ''}</p></div>
       <form id="wr-spell" class="row" style="flex-wrap:nowrap"><input type="text" id="wr-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="輸入英文…" lang="en" style="flex:1;min-height:52px;font-size:18px"><button class="btn solid">確認</button></form>
@@ -1107,15 +1124,27 @@ function wordsReview(el, deck) {
       <div class="row" style="justify-content:center"><button class="btn ok" data-ok="1" style="flex:1">${ICON.check} 記得</button><button class="btn no" data-ok="0" style="flex:1">${ICON.x} 不記得</button></div>`
         : '<div style="text-align:center"><button class="btn solid" id="wr-show" style="min-width:180px">顯示答案</button></div>'}`;
   }
-  el.innerHTML = scope + `<div class="card ${WR.state === 'q' && !WR.anim ? 'popin' : ''}" style="max-width:760px;margin:0 auto">${head}${body}</div>`;
+  el.innerHTML = scope + `<div class="card wr-card ${WR.state === 'q' && !WR.anim ? 'popin' : ''}" style="max-width:760px;margin:0 auto">${head}<div class="wr-body">${body}</div></div>`;
+  sizeCard(el);
   bindScope();
   const card = el.querySelector('.card');
   card.querySelector('[data-star]').onclick = () => { toggleStar(c); save(); wordsReview(el, deck); };
   card.querySelector('[data-del]').onclick = async () => { if (!await ask(`刪除「${c.en}」？`, '刪除')) return; deleteCard(c); save(); WR.cur = null; route(); };
   const fin = ok => { WR.res = answerCard(c, ok); WR.state = 'done'; WR.recent = [c.id, ...WR.recent].slice(0, 4); reviewStep(el, deck); };
   $$('[data-ok]', card).forEach(x => x.onclick = () => fin(x.dataset.ok === '1'));
-  const flip = $('#wr-flip'); if (flip) flip.onclick = () => { WR.state = WR.state === 'flip' ? 'q' : 'flip'; WR.anim = true; wordsReview(el, deck); WR.anim = false; requestAnimationFrame(() => fitCard(el)); };
-  const show = $('#wr-show'); if (show) show.onclick = () => { WR.state = 'show'; wordsReview(el, deck); requestAnimationFrame(() => fitCard(el)); };
+  const flip = $('#wr-flip'); if (flip) {
+    const act = card.querySelector('.flipact');
+    const toggle = () => {
+      const on = !flip.classList.contains('on');
+      WR.state = on ? 'flip' : 'q';
+      flip.classList.add('moving'); flip.classList.toggle('on', on); act.classList.toggle('on', on);
+      $$('[data-ok]', act).forEach(x => on ? x.removeAttribute('tabindex') : x.setAttribute('tabindex', '-1'));
+      clearTimeout(flip._t); flip._t = setTimeout(() => flip.classList.remove('moving'), 650);
+    };
+    flip.onclick = toggle;
+    flip.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); } };
+  }
+  const show = $('#wr-show'); if (show) show.onclick = () => { WR.state = 'show'; wordsReview(el, deck); };
   const hint = $('#wr-hint'); if (hint) hint.onclick = () => { WR.hint = true; wordsReview(el, deck); setTimeout(() => $('#wr-in')?.focus(), 0); };
   const sp = $('#wr-spell'); if (sp) { sp.onsubmit = e => { e.preventDefault(); const t = $('#wr-in').value; if (!t.trim()) return; const n = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); const ok = n(t) === n(c.en); WR.typedWrong = ok ? '' : t; fin(ok); }; }
   const nx = $('#wr-next'); if (nx) { nx.onclick = () => { WR.cur = null; WR.hint = false; WR.typedWrong = ''; reviewStep(el, deck); }; nx.focus({ preventScroll: true }); }
