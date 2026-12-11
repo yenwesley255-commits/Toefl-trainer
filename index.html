@@ -343,7 +343,8 @@ function save(silent) {
   updateBadges();
 }
 const aiCfg = () => {
-  const c = Object.assign({ key: '', proxy: '', model: 'gemini-2.5-flash' }, lsGet(AI_KEY, {}));
+  const c = Object.assign({ key: '', proxy: '', model: '' }, lsGet(AI_KEY, {}));
+  c.model = String(c.model || '').trim(); if (c.model === 'gemini-2.5-flash') c.model = '';   // 舊版預設值 → 改成自動選
   c.key = String(c.key || '').trim(); c.proxy = String(c.proxy || '').trim();
   // 把 key 貼進代理欄、或貼了網頁網址（AI Studio、GitHub 等）都自動修正
   if (/^AIza[\w-]{20,}$/.test(c.proxy)) { if (!c.key) c.key = c.proxy; c.proxy = ''; }
@@ -387,43 +388,77 @@ function mergeState(a, b) {
 }
 
 // ===================== AI（Gemini） =====================
+// 模型會被 Google 陸續停用：依序嘗試，遇到「模型不存在」就換下一個，並記住能用的那個
+const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+const MODEL_OK = 'tt17_model_ok';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function geminiErr(status, msg) {
+  const m = String(msg || '');
+  if (status === 400 && /api key not valid|API_KEY_INVALID/i.test(m)) return 'API key 無效。回 Google AI Studio 用複製按鈕重新複製一次，再貼到「我」→ Gemini。';
+  if (status === 401) return 'API key 無效（401）。回 Google AI Studio 用複製按鈕重新複製一次。';
+  if (status === 403) return '這組 key 沒有使用 Gemini 的權限（403）。到 AI Studio 重新建一組 key。';
+  if (status === 429) return 'AI 使用次數暫時用完了（429），等一分鐘再試。免費額度每天也有上限。';
+  if (status >= 500) return `Gemini 暫時忙線（${status}），稍後再試。`;
+  return `Gemini 回應 ${status}${m ? '：' + m.slice(0, 140) : ''}`;
+}
 // parts: [{text}] / [{inline_data:{mime_type,data}}] / [{file_data:{file_uri}}]
 async function gemini(parts, { json = true, temp = .4, schema = null } = {}) {
   const c = aiCfg();
-  if (!c.key.trim() && !c.proxy.trim()) throw { code: 'no_ai', message: '還沒設定 Gemini。到「設定」貼上 API key 或代理網址。' };
+  if (!c.key && !c.proxy) throw { code: 'no_ai', message: '還沒設定 Gemini。到「我」→ Gemini 貼上 API key。' };
   const body = { contents: [{ role: 'user', parts }] };
   if (json) { body.generationConfig = { responseMimeType: 'application/json', temperature: temp }; if (schema) body.generationConfig.responseSchema = schema; }
   let data;
-  try {
-    if (c.proxy.trim()) {
+  if (c.proxy) {
+    try {
       const img = parts.find(p => p.inline_data);
-      const r = await fetch(c.proxy.trim(), {
+      const r = await fetch(c.proxy, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(Object.assign({}, body, {
           prompt: parts.filter(p => p.text).map(p => p.text).join('\n'),
           imageDataUrl: img ? `data:${img.inline_data.mime_type};base64,${img.inline_data.data}` : null,
-          model: c.model
+          model: c.model || GEMINI_MODELS[0]
         }))
       });
       if (!r.ok) throw { code: 'http', message: r.status === 405 || r.status === 404 ? `代理網址不能用（${r.status}）。到「我」→ Gemini，把代理欄清空，只貼 API key。` : '代理伺服器回應 ' + r.status };
       data = await r.json();
       if (typeof data.text === 'string') return json ? parseJSON(data.text) : data.text;
-    } else {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(c.model || 'gemini-2.5-flash')}:generateContent?key=${encodeURIComponent(c.key.trim())}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-      });
-      if (!r.ok) {
-        let m = ''; try { m = (await r.json()).error.message; } catch { }
-        throw { code: 'http', message: `Gemini 回應 ${r.status}${m ? '：' + m.slice(0, 140) : ''}` };
+    } catch (e) { if (e && e.code) throw e; throw { code: 'net', message: '連不到代理伺服器。' }; }
+  } else {
+    const list = [...new Set([c.model, lsGet(MODEL_OK, ''), ...GEMINI_MODELS].filter(Boolean))];
+    let lastErr = null, withSchema = !!schema;
+    for (let mi = 0; mi < list.length && !data; mi++) {
+      const model = list[mi];
+      for (let attempt = 0; attempt < 3; attempt++) {
+        let r;
+        const b = withSchema ? body : Object.assign({}, body, { generationConfig: body.generationConfig && Object.fromEntries(Object.entries(body.generationConfig).filter(([k]) => k !== 'responseSchema')) });
+        try {
+          r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(c.key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+        } catch { if (attempt < 1) { await sleep(1500); continue; } throw { code: 'net', message: '連不到 Gemini（網路或瀏覽器擋住了）。' }; }
+        if (r.ok) { data = await r.json(); if (lsGet(MODEL_OK, '') !== model) lsSet(MODEL_OK, model); break; }
+        let err = {}; try { err = (await r.json()).error || {}; } catch { }
+        const msg = String(err.message || '');
+        // 模型不存在／已停用 → 換下一個模型
+        if (r.status === 404 || (r.status === 400 && /not found|not supported|no longer available|is not available|unknown model/i.test(msg) && !/api key/i.test(msg))) {
+          if (lsGet(MODEL_OK, '') === model) localStorage.removeItem(MODEL_OK);
+          lastErr = { code: 'model', message: `找不到可用的 Gemini 模型（最後試的是 ${model}）。到「我」→ Gemini 的「模型」欄留空讓它自動選。` }; break;
+        }
+        // 這個模型不支援指定格式 → 拿掉格式要求再試一次
+        if (r.status === 400 && withSchema && /schema|response_schema|responseSchema/i.test(msg)) { withSchema = false; attempt--; continue; }
+        // 太頻繁或忙線 → 等一下自動重試（最多 2 次）
+        if ((r.status === 429 || r.status === 503 || r.status === 500) && attempt < 2) {
+          const d = (err.details || []).find(x => x.retryDelay); const sec = Math.min(20, Math.max(2, parseFloat(d?.retryDelay) || (attempt + 1) * 4));
+          if (/per.?day|daily|PerDay/i.test(msg)) throw { code: 'http', message: '今天的免費 AI 額度用完了（429），明天會重置。' };
+          toast(`AI 忙線中，${Math.round(sec)} 秒後自動重試…`, Math.min(4000, sec * 1000));
+          await sleep(sec * 1000); continue;
+        }
+        throw { code: 'http', message: geminiErr(r.status, msg) };
       }
-      data = await r.json();
     }
-  } catch (e) {
-    if (e && e.code) throw e;
-    throw { code: 'net', message: '連不到 Gemini（網路或瀏覽器擋住了）。' };
+    if (!data) throw lastErr || { code: 'http', message: 'Gemini 沒有回應，再試一次。' };
   }
-  const text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
-  if (!text) throw { code: 'empty', message: 'Gemini 沒有回覆內容，再試一次。' };
+  const cand = data?.candidates?.[0];
+  const text = (cand?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+  if (!text) throw { code: 'empty', message: cand?.finishReason === 'SAFETY' ? 'Gemini 擋下了這次的內容，換個主題再試。' : 'Gemini 沒有回覆內容，再試一次。' };
   return json ? parseJSON(text) : text;
 }
 function parseJSON(t) {
@@ -450,6 +485,7 @@ function logAttempt(kind, itemId, title, correct, total) {
   const id = uid('a');
   S.attempts[id] = { id, ts: Date.now(), exam: KINDS[kind]?.exam || S.exam, kind, itemId, title, correct, total };
   if (itemId) S.done[safeKey(itemId)] = { ts: Date.now(), correct, total };
+  const all = Object.values(S.attempts); if (all.length > 600) all.sort((a, b) => b.ts - a.ts).slice(600).forEach(a => delete S.attempts[a.id]);
   toast(total ? `${correct} / ${total}${correct === total ? '　全對' : ''}` : '已完成，記下來了');
 }
 function addMistake(m) {
@@ -496,7 +532,7 @@ function render() {
   try { fn(v, arg); requestAnimationFrame(() => typeof liveCount === 'function' && liveCount()); } catch (e) { console.error(e); v.innerHTML = `<div class="empty">這一頁出錯了：${esc(errText(e))}<br><a href="#home">回首頁</a></div>`; }
 }
 // 頁面內重新整理：保留捲動位置，不播動畫
-function route() { const y = window.scrollY; render(); window.scrollTo(0, y); updateTopbar(); }
+function route() { const y = window.scrollY; render(); if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); updateTopbar(); }
 function navigate() {
   const { h, name, arg } = parseHash(); const d = DEPTH(name), t = TABOF(name);
   const dir = NAV.h == null ? 'none' : d > NAV.depth ? 'push' : d < NAV.depth ? 'pop' : h === NAV.h ? 'none' : d >= 1 ? 'push' : 'tab';
@@ -517,7 +553,7 @@ function navigate() {
   if (document.startViewTransition) {
     vtOn = true; heroOld(dir);
     const html = document.documentElement; html.dataset.nav = mode;
-    try { const vt = document.startViewTransition(run); CUR_VT = vt; vt.finished.finally(() => { delete html.dataset.nav; clearHero(); if (CUR_VT === vt) CUR_VT = null; }); }
+    try { const vt = document.startViewTransition(run); CUR_VT = vt; vt.ready.catch(() => { }); vt.updateCallbackDone.catch(() => { }); vt.finished.catch(() => { }).finally(() => { delete html.dataset.nav; clearHero(); if (CUR_VT === vt) CUR_VT = null; }); }
     catch { vtOn = false; run(); delete html.dataset.nav; clearHero(); }
   } else { run(); const v = $('#view'); v.classList.remove('a-push', 'a-pop', 'a-tab'); void v.offsetWidth; v.classList.add('a-' + (dir.startsWith('tab') ? 'tab' : dir)); }
 }
@@ -881,6 +917,25 @@ function scrub(W, d, s) {
   if (!hit.length) return false;
   d.strokes = d.strokes.filter(t => t !== s && !hit.includes(t)); return true;
 }
+// 手寫筆跡只存在這台裝置（iPhone／iPad 每個網站約 5MB）：舊回合的中譯英、已刪題目的作文筆跡自動清掉
+function pruneInk(cur, hard) {
+  const round = S.hw?.round || 0;
+  const live = new Set(Object.values(S.items || {}).filter(x => x && !x.del && x.item).map(x => safeKey(x.id)));
+  const w = [];
+  for (const [k, v] of Object.entries(INK)) {
+    if (v === cur) continue;
+    if (hard) { delete INK[k]; continue; }
+    const m = k.match(/^hw:(\d+):/);
+    if (m) { if (+m[1] < round - 1) delete INK[k]; continue; }
+    if (k.startsWith('w:')) { if (!live.has(k.slice(2))) delete INK[k]; else w.push([k, v.ts || 0]); }
+  }
+  w.sort((a, b) => b[1] - a[1]).slice(12).forEach(([k]) => delete INK[k]);
+}
+function saveInk(cur) {
+  if (cur) cur.ts = Date.now();
+  pruneInk(cur);
+  if (!lsSet(INK_KEY, INK)) { pruneInk(cur, true); if (!lsSet(INK_KEY, INK)) toast('這台裝置的儲存空間滿了，筆跡可能沒存到'); }
+}
 function strokesToBlob(strokes) {
   return new Promise((res, rej) => {
     const W = 1000; let ymax = 0;
@@ -937,7 +992,7 @@ const wlogToday = () => { const k = dayKey(Date.now()); S.wlog = S.wlog || {}; r
 function answerCard(c, ok) {
   const b = boxOf(c.id), r = revOf(c.id) || {};
   const nb = ok ? Math.min(3, b + 1) : 1;
-  setRev(c.id, { box: nb, right: (r.right || 0) + (ok ? 1 : 0), wrong: (r.wrong || 0) + (ok ? 0 : 1) });
+  setRev(c.id, { box: nb, at: Date.now(), right: (r.right || 0) + (ok ? 1 : 0), wrong: (r.wrong || 0) + (ok ? 0 : 1) });
   const t = wlogToday(); t.n++; if (ok) t.c++;
   save();
   return { from: b, to: nb };
@@ -963,12 +1018,12 @@ ROUTES.words = (v, tab) => {
   </style>
   <h1 class="lt" style="margin-top:8px">單字書</h1>
   <button class="chip" id="wdeck" style="margin:12px 0 4px">${ICON.cards}<b style="font-weight:600">${esc(D.name)}</b><span class="note">${cs.length} 字</span>${ICON.down}</button>
-  <p class="sub">新字從格 1 開始：格 1 翻卡、格 2 拼字、格 3 自我判斷。答對升一格，答錯退回格 1。</p>
+  <p class="sub">新字從格 1 開始：格 1 翻卡、格 2 拼字、格 3 自我判斷。答對升一格，答錯退回格 1；格 2 隔半天、格 3 隔 3 天才會再出現。</p>
   <div class="seg" style="display:flex;margin:16px 0 14px">${[['add', '加入'], ['review', '複習'], ['stats', '統計']].map(([k, l]) => `<button data-wt="${k}" aria-pressed="${tab === k}" style="flex:1;min-height:40px">${l}</button>`).join('')}</div>
   ${tab === 'add' ? '' : `<div class="boxes" id="boxes">${[1, 2, 3].map(b => `<button class="b${b}" data-b="${b}" aria-pressed="${tab === 'review' && WR.only === b}"><b>${cnt(b)}</b><span class="k">格 ${b}</span><span>${BOXN[b]}</span></button>`).join('')}</div>`}
   <div id="wbody"></div>`;
   if (tab === 'add') wordsAdd($('#wbody'), deck);
-  else if (tab === 'review') wordsReview($('#wbody'), deck);
+  else if (tab === 'review') { wordsReview($('#wbody'), deck); setTimeout(() => { if (parseHash().h === 'words-review') fitCard($('#wbody')); }, 420); }
   else wordsStats($('#wbody'), deck);
   $('#wdeck').onclick = () => pickDeckDialog();
   $$('[data-wt]', v).forEach(b => b.onclick = () => { if (b.dataset.wt !== tab) location.replace('#words-' + b.dataset.wt); });
@@ -977,12 +1032,39 @@ ROUTES.words = (v, tab) => {
 };
 
 // ---------- 複習 ----------
+// 答題／下一題只換掉卡片本身：不重畫整頁、不讓頁面高度忽長忽短，卡片和按鈕永遠留在畫面裡
+const EMBEDDED = (() => { try { return window.self !== window.top; } catch { return true; } })();
+function reviewStep(el, deck) {
+  const y = window.scrollY;
+  el.style.minHeight = Math.max(el.offsetHeight, parseFloat(el.style.minHeight) || 0) + 'px';
+  wordsReview(el, deck);
+  const cs = deckCards(deck);
+  $$('#boxes [data-b]').forEach(b => { const n = +b.dataset.b; b.querySelector('b').textContent = cs.filter(c => boxOf(c.id) === n).length; });
+  updateBadges();
+  if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y);
+  requestAnimationFrame(() => fitCard(el));
+}
+function fitCard(el) {
+  // 被嵌在別的頁面裡（例如 Claude 預覽）時，iOS 會連外框一起捲，底下露出黑底；這時不自動捲
+  if (EMBEDDED) return;
+  const card = el.querySelector('.card'); if (!card) return;
+  const r = card.getBoundingClientRect();
+  const top = ($('#topbar')?.getBoundingClientRect().bottom || 0) + 10;
+  const tb = $('.tabbar'); const bot = (tb && getComputedStyle(tb).display !== 'none' ? tb.getBoundingClientRect().top : innerHeight) - 10;
+  if (r.top >= top && r.bottom <= bot) return;          // 已經整張看得到
+  const dy = r.height <= bot - top ? r.top - top : (r.bottom > bot ? Math.min(r.bottom - bot, r.top - top) : r.top - top);
+  window.scrollTo({ top: window.scrollY + dy, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
 const WR = { only: 0, cur: null, state: 'q', recent: [], starOnly: false, res: null };
+const GAP = { 1: 0, 2: 12 * 3600e3, 3: 3 * 86400e3 };
+const isDue = c => { const r = revOf(c.id); const b = boxOf(c.id); return !r || !r.at || Date.now() - r.at >= GAP[b]; };
 function pickCard(deck) {
   let pool = deckCards(deck).filter(c => c.zh);
   if (WR.starOnly) pool = pool.filter(c => revOf(c.id)?.star);
   if (WR.only) pool = pool.filter(c => boxOf(c.id) === WR.only);
   if (!pool.length) return null;
+  // 間隔：格 2 答對後隔半天、格 3 隔 3 天再出；都還沒到時間就照常全部出（不會沒字可練）
+  if (!WR.only) { const due = pool.filter(c => isDue(c)); if (due.length) pool = due; }
   const fresh = pool.filter(c => !WR.recent.includes(c.id));
   const p = fresh.length ? fresh : pool;
   const W = { 1: 6, 2: 3, 3: 1 };
@@ -1030,13 +1112,13 @@ function wordsReview(el, deck) {
   const card = el.querySelector('.card');
   card.querySelector('[data-star]').onclick = () => { toggleStar(c); save(); wordsReview(el, deck); };
   card.querySelector('[data-del]').onclick = async () => { if (!await ask(`刪除「${c.en}」？`, '刪除')) return; deleteCard(c); save(); WR.cur = null; route(); };
-  const fin = ok => { WR.res = answerCard(c, ok); WR.state = 'done'; WR.recent = [c.id, ...WR.recent].slice(0, 4); route(); };
+  const fin = ok => { WR.res = answerCard(c, ok); WR.state = 'done'; WR.recent = [c.id, ...WR.recent].slice(0, 4); reviewStep(el, deck); };
   $$('[data-ok]', card).forEach(x => x.onclick = () => fin(x.dataset.ok === '1'));
-  const flip = $('#wr-flip'); if (flip) flip.onclick = () => { WR.state = WR.state === 'flip' ? 'q' : 'flip'; WR.anim = true; wordsReview(el, deck); WR.anim = false; };
-  const show = $('#wr-show'); if (show) show.onclick = () => { WR.state = 'show'; wordsReview(el, deck); };
+  const flip = $('#wr-flip'); if (flip) flip.onclick = () => { WR.state = WR.state === 'flip' ? 'q' : 'flip'; WR.anim = true; wordsReview(el, deck); WR.anim = false; requestAnimationFrame(() => fitCard(el)); };
+  const show = $('#wr-show'); if (show) show.onclick = () => { WR.state = 'show'; wordsReview(el, deck); requestAnimationFrame(() => fitCard(el)); };
   const hint = $('#wr-hint'); if (hint) hint.onclick = () => { WR.hint = true; wordsReview(el, deck); setTimeout(() => $('#wr-in')?.focus(), 0); };
   const sp = $('#wr-spell'); if (sp) { sp.onsubmit = e => { e.preventDefault(); const t = $('#wr-in').value; if (!t.trim()) return; const n = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); const ok = n(t) === n(c.en); WR.typedWrong = ok ? '' : t; fin(ok); }; }
-  const nx = $('#wr-next'); if (nx) { nx.onclick = () => { WR.cur = null; WR.hint = false; WR.typedWrong = ''; route(); }; nx.focus(); }
+  const nx = $('#wr-next'); if (nx) { nx.onclick = () => { WR.cur = null; WR.hint = false; WR.typedWrong = ''; reviewStep(el, deck); }; nx.focus({ preventScroll: true }); }
   if (WR.state === 'q' && b === 2) setTimeout(() => $('#wr-in')?.focus({ preventScroll: true }), 0);
   function bindScope() {
     $('#wr-star').onchange = e => { WR.starOnly = e.target.checked; WR.cur = null; route(); };
@@ -1262,12 +1344,19 @@ ROUTES.k = (v, k) => {
   <div class="panel" style="margin:16px 0 14px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;background:var(--sand);color:var(--sand-ink);box-shadow:none"><span style="margin-top:1px">${ICON.sparkle}</span><span style="font-size:15px;line-height:1.55">${esc(K.tip || '')}</span></div>
   <button class="btn solid" id="gen" style="width:100%;min-height:54px" ${GEN.busy[k] ? 'disabled' : ''}>${GEN.busy[k] ? 'Gemini 出題中…' : ICON.sparkle + ' 用 AI 出一份' + (K.multi ? '（一次多題）' : '')}</button>
   <div class="sec"><h2>我的題目 ${items.length ? `<span class="note" style="font-weight:500">${items.length} 份</span>` : ''}</h2>${items.length ? `<button class="link" id="mg">${manage ? '完成' : '管理'}</button>` : ''}</div>
+  ${manage && items.some(it => doneOf(it.id)) ? `<button class="btn" id="deldone" style="width:100%;margin:0 0 10px;color:var(--red)">刪除已做過的 ${items.filter(it => doneOf(it.id)).length} 份</button>` : ''}
   ${items.length ? `<div class="list">${items.slice().reverse().map(it => {
     const d = doneOf(it.id); const full = d && d.total && d.correct === d.total; const meta = S.items[it.id] || {};
     return `<div class="li" style="padding:0;gap:0"><a class="li" href="#i-${esc(it.id)}" style="flex:1"><span class="ic ${d ? (full || !d.total ? 'ok' : 'sand') : ''}">${d ? ICON.check : ICON.doc}</span><span class="tx"><b style="font-family:var(--serif);font-weight:600">${esc(it.title)}</b><span>${itemCount(it)} 題・${LEVELS[meta.level]?.[0] || ''}${meta.topic ? '・' + esc(meta.topic) : ''}・${d ? (d.total ? `上次 ${d.correct} / ${d.total}` : '完成') : '還沒做'}</span></span>${manage ? '' : `<span class="rt">${ICON.right}</span>`}</a>${manage ? `<button class="iconbtn" data-del="${esc(it.id)}" aria-label="刪除" style="color:var(--red);margin-right:8px">${ICON.x}</button>` : ''}</div>`;
   }).join('')}</div>` : `<div class="empty">${GEN.busy[k] ? '第一份題目出好就會出現在這裡。' : '還沒有題目。按上面的按鈕，Gemini 會照你要的主題和難度出一份。'}</div>`}`;
   $('#gen').onclick = () => genSheet(k);
   const mg = $('#mg'); if (mg) mg.onclick = () => { ROUTES.k.manage = manage ? null : k; route(); };
+  const dd = $('#deldone'); if (dd) dd.onclick = async () => {
+    const done = items.filter(it => doneOf(it.id));
+    if (!await ask(`刪除 ${done.length} 份已經做過的題目？分數和錯題紀錄都會保留。`, '刪除')) return;
+    for (const it of done) { const x = S.items[it.id]; if (x) { x.del = true; x.ts = Date.now(); delete x.item; } }
+    save(); toast(`已刪除 ${done.length} 份`); route();
+  };
   $$('[data-del]', v).forEach(b => b.onclick = async () => { const it = S.items[b.dataset.del]; if (!await ask(`刪除「${it.item.title}」？作答紀錄會保留。`, '刪除')) return; it.del = true; it.ts = Date.now(); delete it.item; save(); route(); });
 };
 
@@ -1760,9 +1849,21 @@ ${words.length ? `請自然地用到這些學生正在背的單字（可以變�
 規則：題目必須原創，不可照抄真實考題；答案唯一且正確；選項長度相近，干擾選項要合理；中文一律用繁體中文（台灣用語）；所有欄位都要填。
 ${SPEC[k](count)}
 只回 JSON，不要其他文字。`;
-  const r = await gemini([{ text: prompt }], { temp: .9 });
-  const items = normalize(k, r);
-  if (!items.length) throw { message: 'AI 出的題目不完整，再試一次。' };
+  // AI 偶爾會回錯格式：先試著拆開外層包裝，還是不行就帶著錯誤原因自動重出一次
+  const unwrap = r => {
+    if (Array.isArray(r)) return r.length === 1 && r[0] && typeof r[0] === 'object' && !Array.isArray(r[0]) ? r[0] : { items: r };
+    if (r && typeof r === 'object') { const ks = Object.keys(r); if (ks.length === 1 && r[ks[0]] && typeof r[ks[0]] === 'object' && !Array.isArray(r[ks[0]])) return r[ks[0]]; }
+    return r;
+  };
+  const tryNorm = r => { try { const a = normalize(k, r); if (a.length) return a; } catch { } const a = normalize(k, unwrap(r)); if (!a.length) throw { message: '題目不完整' }; return a; };
+  let items;
+  try { items = tryNorm(await gemini([{ text: prompt }], { temp: .9 })); }
+  catch (e) {
+    if (e && ['no_ai', 'http', 'net', 'model'].includes(e.code)) throw e;
+    toast('AI 出的格式不對，自動重出一次…', 2500);
+    try { items = tryNorm(await gemini([{ text: prompt + `\n\n（上一次的回覆有問題：${errText(e)}。這次請嚴格照上面的 JSON 欄位回覆，每個欄位都要有內容。）` }], { temp: .6 })); }
+    catch (e2) { if (e2 && ['no_ai', 'http', 'net', 'model'].includes(e2.code)) throw e2; throw { message: 'AI 連續兩次出的題目都不完整，換個主題或難度再試。' }; }
+  }
   const ids = [];
   for (const it of items) { const id = uid('g'); it.id = id; S.items[id] = { id, kind: k, ts: Date.now() + ids.length, item: it, level, topic, words: words.map(c => c.en) }; ids.push(id); }
   save();
@@ -1836,7 +1937,7 @@ RENDER.write = (v, k, it) => {
     $('#mode').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; dr.mode = b.dataset.m; save(true); draw(); };
     const ta = $('#ta'); if (ta) ta.oninput = () => { dr.t = ta.value; dr.ts = Date.now(); $('#wc').textContent = countWords(dr.t) + ' 字'; const st = $('#st'); if (st && aiReady()) st.textContent = `已寫 ${countWords(dr.t)} 字・目標 ${it.targetWords}`; clearTimeout(draw.sv); draw.sv = setTimeout(() => save(), 800); };
     if (dr.mode === 'hand') {
-      pad = createPad($('#pad'), ink, () => { lsSet(INK_KEY, INK); });
+      pad = createPad($('#pad'), ink, () => saveInk(ink));
       $$('[data-p]', v).forEach(b => b.onclick = () => ({ row: pad.addRow, undo: pad.undo, clear: pad.clear })[b.dataset.p]());
       $('#pen').onclick = e => { const b = e.target.closest('[data-pen]'); if (!b) return; if (b.dataset.pen === 'finger') Pen.finger = !Pen.finger; else Pen.mode = b.dataset.pen; $$('#pen button').forEach(x => x.setAttribute('aria-pressed', x.dataset.pen === 'finger' ? Pen.finger : x.dataset.pen === Pen.mode)); };
     }
@@ -1939,7 +2040,7 @@ ROUTES.hw = v => {
     <div class="row" style="justify-content:space-between;margin:18px 0"><button class="btn" id="prev" ${H.page === 0 ? 'disabled' : ''}>上一組</button><button class="btn" id="next" ${H.page >= pages() - 1 ? 'disabled' : ''}>下一組</button></div>
     <div class="hwbar">${mode === 'hand' ? `<div class="seg" id="pen"><button data-pen="pen" aria-pressed="${Pen.mode === 'pen'}">筆</button><button data-pen="erase" aria-pressed="${Pen.mode === 'erase'}">擦</button><button data-pen="finger" aria-pressed="${Pen.finger}" aria-label="手指也能寫">手指</button></div>` : ''}
       <span class="note" id="st"></span><button class="btn solid" id="grade" ${busy ? 'disabled' : ''}>${busy ? '批改中…' : '批改這 3 題'}</button></div></div>`;
-    if (mode === 'hand') ids().forEach(i => pads[i] = createPad($(`[data-pad="${i}"]`), hwInk(i), () => lsSet(INK_KEY, INK)));
+    if (mode === 'hand') ids().forEach(i => pads[i] = createPad($(`[data-pad="${i}"]`), hwInk(i), () => saveInk(hwInk(i))));
     $$('[data-ty]', v).forEach(t => t.oninput = () => { H.typed[t.dataset.ty] = t.value; H.ts = Date.now(); clearTimeout(draw.sv); draw.sv = setTimeout(() => save(), 800); });
     $$('[data-a]', v).forEach(b => b.onclick = () => { const p = pads[b.dataset.i]; ({ row: p.addRow, undo: p.undo, clear: p.clear })[b.dataset.a](); });
     const pen = $('#pen'); if (pen) pen.onclick = e => { const b = e.target.closest('[data-pen]'); if (!b) return; if (b.dataset.pen === 'finger') Pen.finger = !Pen.finger; else Pen.mode = b.dataset.pen; $$('button', pen).forEach(x => x.setAttribute('aria-pressed', x.dataset.pen === 'finger' ? Pen.finger : x.dataset.pen === Pen.mode)); };
@@ -2075,6 +2176,7 @@ ROUTES.home = v => {
   const nx = nextItem(ex), due = dueCards().length, mis = liveMistakes().filter(m => !m.mastered);
   const recent = Object.values(S.attempts).sort((a, b) => b.ts - a.ts);
   const rows = [];
+  if (!Cloud.user && !Cloud.failed && (Object.keys(S.cards || {}).length || Object.keys(S.attempts || {}).length)) rows.push(`<a class="li" href="#me"><span class="ic warn">${ICON.clock}</span><span class="tx"><b>資料還沒備份</b><span>現在只存在這台裝置。登入 Google 後，每次練習完都會自動存到雲端</span></span><span class="rt">登入 ${ICON.right}</span></a>`);
   if (nx) rows.push(`<a class="li" href="#i-${esc(nx.it.id)}"><span class="ic">${ICON.doc}</span><span class="tx"><b>${esc(nx.it.title)}</b><span>${esc(KINDS[nx.kind].group)}・${esc(kindName(nx.kind))}</span></span><span class="rt">Up next ${ICON.right}</span></a>`);
   else rows.push(`<a class="li" href="#practice"><span class="ic sand">${ICON.sparkle}</span><span class="tx"><b>${pr.tot ? '題目都做完了，再出一份' : '用 AI 出第一份題目'}</b><span>挑一個題型，Gemini 依你的主題和難度出題</span></span><span class="rt">Start ${ICON.right}</span></a>`);
   if (due) rows.push(`<a class="li" href="#words-review"><span class="ic sand">${ICON.cards}</span><span class="tx"><b>單字書：格 1 還有 ${due} 個</b><span>${esc(allDecks()[activeDeck()].name)}・翻卡複習</span></span><span class="rt">Review ${ICON.right}</span></a>`);
@@ -2195,11 +2297,11 @@ ROUTES.me = v => {
   const go2 = $('#gout'); if (go2) go2.onclick = () => Cloud.auth.signOut();
   $('#r-exam').onclick = () => examSheet();
   $('#r-date').onclick = () => dateSheet();
-  $('#r-ai').onclick = () => dialog(`<h2>Gemini</h2><label class="f">API key<input type="password" id="ak" value="${esc(c.key)}" autocomplete="off" placeholder="AIza…"></label><label class="f">或代理網址（選填）<input type="url" id="ap" value="${esc(c.proxy)}" placeholder="https://…"></label><label class="f">模型<input type="text" id="am" value="${esc(c.model)}"></label>
+  $('#r-ai').onclick = () => dialog(`<h2>Gemini</h2><label class="f">API key<input type="password" id="ak" value="${esc(c.key)}" autocomplete="off" placeholder="AIza…"></label><label class="f">或代理網址（選填）<input type="url" id="ap" value="${esc(c.proxy)}" placeholder="https://…"></label><label class="f">模型（留空＝自動選目前可用的）<input type="text" id="am" value="${esc(c.model)}" placeholder="自動（建議）" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
     <div class="row"><button class="btn solid" id="asave" style="flex:1">儲存</button><button class="btn" id="atest">測試連線</button></div><span class="note" id="ast">到 <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a> 可以免費申請 key。</span>`, (el, close) => {
-    const saveAI = () => lsSet(AI_KEY, { key: ($('#ak').value.trim() || ($('#ap').value.trim().startsWith('AIza') ? $('#ap').value.trim() : '')), proxy: $('#ap').value.trim().startsWith('AIza') ? '' : $('#ap').value.trim(), model: $('#am').value.trim() || 'gemini-2.5-flash' });
+    const saveAI = () => lsSet(AI_KEY, { key: ($('#ak').value.trim() || ($('#ap').value.trim().startsWith('AIza') ? $('#ap').value.trim() : '')), proxy: $('#ap').value.trim().startsWith('AIza') ? '' : $('#ap').value.trim(), model: $('#am').value.trim() });
     $('#asave').onclick = () => { saveAI(); close(); toast('已儲存'); route(); };
-    $('#atest').onclick = async () => { saveAI(); $('#ast').textContent = '測試中…'; try { const r = await gemini([{ text: '回 JSON：{"ok":true}' }]); $('#ast').textContent = r && r.ok ? '連線成功' : '有回應，但格式怪怪的'; } catch (e) { $('#ast').textContent = errText(e); } };
+    $('#atest').onclick = async () => { saveAI(); $('#ast').textContent = '測試中…'; try { const r = await gemini([{ text: '回 JSON：{"ok":true}' }]); $('#ast').textContent = r && r.ok ? `連線成功（使用 ${lsGet('tt17_model_ok', '') || '預設模型'}）` : '有回應，但格式怪怪的'; } catch (e) { $('#ast').textContent = errText(e); } };
   });
   $('#r-exp').onclick = async () => { const t = JSON.stringify(S); try { await navigator.clipboard.writeText(t); toast('已複製備份'); } catch { dialog(`<h2>複製備份</h2><textarea rows="6" readonly>${esc(t)}</textarea><p class="note" style="margin:0">全選上面的文字自己複製。</p>`); } };
   $('#r-imp').onclick = () => dialog(`<h2>貼上還原</h2><textarea id="dt" rows="6" placeholder="把備份文字貼在這裡"></textarea><button class="btn solid" id="dok">合併還原</button>`, (el, close) => { $('#dok').onclick = () => { try { const o = JSON.parse($('#dt').value); if (!o || typeof o !== 'object' || !o.v) throw 0; S = mergeState(S, o); save(); close(); toast('已合併還原'); route(); } catch { toast('這段文字不是訓練本的備份'); } }; });
@@ -2308,20 +2410,40 @@ const FB_CONFIG = {
   messagingSenderId: '799212965241',
   appId: '1:799212965241:web:a6561c4d23a5228024b3a8'
 };
+const STANDALONE = !!(navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches));
 const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
 let SYNC_TEXT = '只存在這台裝置';
 const setSync = t => { SYNC_TEXT = t; const el = $('#me-sync'); if (el) el.textContent = t; };
+// 雲端資料分成幾塊存（google_users/{uid}/v18/{塊}），每次只上傳有變動的那幾塊，不再整份重傳
+const SECTIONS = { cards: ['cards'], rev: ['rev'], decks: ['decks', 'folders'], mis: ['mistakes'], att: ['attempts'], items: ['items'], work: ['done', 'drafts', 'hw', 'hwLog'] };
+const SEC_KEYS = new Set(Object.values(SECTIONS).flat());
+function splitState(s) {
+  const out = {};
+  for (const [sec, keys] of Object.entries(SECTIONS)) { const o = {}; for (const k of keys) o[k] = s[k]; out[sec] = stable(o); }
+  const meta = {}; for (const k of Object.keys(s)) if (!SEC_KEYS.has(k)) meta[k] = s[k]; out.meta = stable(meta);
+  return out;
+}
+function joinState(val) {
+  if (!val || typeof val !== 'object') return null;
+  const s = {}; let any = false;
+  for (const sec of [...Object.keys(SECTIONS), 'meta']) if (typeof val[sec] === 'string') { try { Object.assign(s, JSON.parse(val[sec])); any = true; } catch { } }
+  return any ? Object.assign(blank(), s) : null;
+}
 const Cloud = {
-  user: null, ref: null, auth: null, db: null, timer: null, failed: false, lastPush: '', loading: false,
+  user: null, ref: null, auth: null, db: null, timer: null, failed: false, sent: {}, loading: false, pending: false, online: null, tries: 0, retry: null,
   async init() {
     if (this.auth || this.loading) return;
     this.loading = true;
     try {
       for (const f of ['app', 'auth', 'database']) await loadScript(`https://www.gstatic.com/firebasejs/10.14.1/firebase-${f}-compat.js`);
       if (!firebase.apps.length) firebase.initializeApp(FB_CONFIG);
-      this.auth = firebase.auth(); this.db = firebase.database();
+      this.auth = firebase.auth(); this.db = firebase.database(); this.watchConnection();
       this.auth.onAuthStateChanged(u => this.onUser(u));
-      this.auth.getRedirectResult().catch(e => toast('登入失敗：' + (e.message || e.code)));
+      this.auth.getRedirectResult().then(r => {
+        const t = lsGet('tt17_redirect', 0); localStorage.removeItem('tt17_redirect');
+        // 剛跳轉回來卻沒有登入成功（主畫面 App 常見）→ 說明怎麼辦
+        if (t && Date.now() - t < 10 * 60e3 && !(r && r.user)) setTimeout(() => { if (!this.user) this.loginHelp('redirect-no-result'); }, 1500);
+      }).catch(e => { localStorage.removeItem('tt17_redirect'); this.loginHelp(e.code || e.message); });
     } catch { this.failed = true; setSync('只存在這台裝置'); }
     this.loading = false; this.refreshUI();
   },
@@ -2335,19 +2457,36 @@ const Cloud = {
     const i = $('#gin'); if (i) i.onclick = () => this.signIn();
     const o = $('#gout'); if (o) o.onclick = () => { this.auth.signOut(); };
   },
-  refreshUI() { if (parseHash().name === 'me' || parseHash().name === 'settings') route(); },
+  refreshUI() { if (['me', 'settings', 'home', 'today'].includes(parseHash().name)) route(); },
   async signIn() {
-    if (!this.auth) { toast('雲端同步還沒載入'); return; }
-    const p = new firebase.auth.GoogleAuthProvider();
+    if (!this.auth) { toast('雲端同步還沒載入，確認網路後再試'); return; }
+    const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
     try { await this.auth.signInWithPopup(p); }
     catch (e) {
-      if (/popup-blocked|operation-not-supported|popup-closed-by-browser/.test(e.code || '')) { try { await this.auth.signInWithRedirect(p); } catch (e2) { toast('登入失敗：' + (e2.message || e2.code)); } }
-      else if (!/popup-closed-by-user|cancelled-popup/.test(e.code || '')) toast('登入失敗：' + (e.message || e.code));
+      const code = e.code || '';
+      if (/popup-closed-by-user|cancelled-popup/.test(code)) return;
+      if (/popup-blocked|operation-not-supported|popup-closed-by-browser|web-storage-unsupported/.test(code)) {
+        // 主畫面 App 常擋掉彈出視窗：改用整頁跳轉，並記下時間，回來沒登入成功就說明怎麼辦
+        lsSet('tt17_redirect', Date.now());
+        try { await this.auth.signInWithRedirect(p); } catch (e2) { this.loginHelp(e2.code || e2.message); }
+        return;
+      }
+      this.loginHelp(code || e.message);
     }
+  },
+  loginHelp(code) {
+    code = String(code || '');
+    const host = location.host || '這個網址';
+    let why = '';
+    if (/unauthorized-domain/.test(code)) why = `<p>這個網址（${esc(host)}）還沒加到 Firebase 的授權網域。請原作者到 Firebase Console → Authentication → Settings → Authorized domains 加入 <b>${esc(host)}</b>。</p>`;
+    else if (/network-request-failed/.test(code)) why = '<p>網路連不上 Google，換個網路再試。</p>';
+    else if (STANDALONE) why = '<p>從主畫面打開的 App，iPhone／iPad 有時候不讓 Google 登入視窗傳回結果。</p><p><b>解決方法：</b>改用 Safari 打開同一個網址並登入，之後都從 Safari 使用，資料一樣會自動備份到雲端。</p>';
+    else why = '<p>瀏覽器擋住了登入視窗。到「設定 → Safari」關掉「阻擋彈出式視窗」後再試一次。</p>';
+    dialog(`<h2>Google 登入沒有完成</h2>${why}<p class="note">錯誤代碼：${esc(code || '未知')}</p><div class="row"><button class="btn solid" data-c>知道了</button></div>`, (el, close) => { el.querySelector('[data-c]').onclick = close; });
   },
   onUser(u) {
     if (this.ref) this.ref.off();
-    const prev = this.user; this.user = u; this.ref = null; this.lastPush = '';
+    const prev = this.user; this.user = u; this.ref = null; this.sent = {};
     // 每個帳號的資料各自獨立：換帳號時先把目前的資料收起來，再載入這個帳號自己的
     if (!u) {
       if (prev && S.owner) { lsSet(KEY + '_' + S.owner, S); S = blank(); INK = {}; lsSet(KEY, S); lsSet(INK_KEY, INK); route(); updateBadges(); }
@@ -2361,8 +2500,14 @@ const Cloud = {
     if (!S.owner) { S.owner = u.uid; save(true); }
     this.refreshUI();
     setSync('同步中…');
-    this.ref = this.db.ref('google_users/' + u.uid + '/v17');
+    this.ref = this.db.ref('google_users/' + u.uid + '/v18');
     this.ref.on('value', snap => this.onRemote(snap.val()), () => setSync('雲端讀取失敗，先存在這台裝置'));
+    // 舊格式（v17 整份一個字串）搬過來一次
+    if (!S.legacy.v17) this.db.ref('google_users/' + u.uid + '/v17').get().then(s => {
+      const v = s.val(); let old = null; try { old = v && v.state ? JSON.parse(v.state) : null; } catch { }
+      if (old) { const ex = S.exam; S = mergeState(S, old); S.exam = ex; }
+      S.legacy.v17 = true; save(); route(); updateBadges();
+    }).catch(() => { });
     if (!S.legacy.cloud) this.db.ref('google_users/' + u.uid + '/snapshot').get().then(s => {
       const o = s.val(); S.legacy.cloud = true;
       if (o) { const n = convertLegacy(o.vocabList, o.mistakeList); if (n.words || n.mis) toast(`從舊版雲端搬來 ${n.words} 個單字、${n.mis} 題錯題`); }
@@ -2370,8 +2515,8 @@ const Cloud = {
     }).catch(() => { });
   },
   onRemote(val) {
-    let remote = null;
-    try { remote = val && val.state ? JSON.parse(val.state) : null; } catch { }
+    const remote = joinState(val);
+    this.sent = {}; if (val && typeof val === 'object') for (const [k, x] of Object.entries(val)) if (typeof x === 'string') this.sent[k] = x;   // 雲端現在的樣子
     if (remote) {
       const before = stable(S);
       const merged = mergeState(S, remote);
@@ -2379,21 +2524,41 @@ const Cloud = {
       if (stable(merged) !== before) {
         S = merged; lsSet(KEY, S); updateBadges(); applyTheme();
         const h = location.hash.slice(1).split('-')[0] || 'today';
-        if (['home', 'today', 'practice', 'k', 'words', 'progress', 'review', 'me'].includes(h)) route();
+        if (['home', 'today', 'practice', 'k', 'progress', 'review', 'me'].includes(h) || (h === 'words' && !location.hash.includes('review'))) route();
       }
     }
-    if (!remote || stable(S) !== stable(Object.assign({}, remote, { exam: S.exam }))) this.push(); else this.ok();
+    this.push();
   },
   ok() { const d = new Date(); setSync(`已同步 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`); },
+  // 每次存檔後 0.6 秒內上傳；失敗會自動重試，離線時記住「還沒上傳」，連上網路或下次打開就補傳
   push() {
     if (!this.ref) return;
-    const state = stable(S);
-    if (state === this.lastPush) return;
-    this.lastPush = state;
-    setSync('同步中…');
-    this.ref.set({ state, updatedAt: firebase.database.ServerValue.TIMESTAMP, device: navigator.userAgent.slice(0, 80) }).then(() => this.ok()).catch(() => setSync('雲端寫入失敗，先存在這台裝置'));
+    clearTimeout(this.timer);
+    const parts = splitState(S), diff = {};
+    for (const [k, x] of Object.entries(parts)) if (this.sent[k] !== x) diff[k] = x;
+    if (!Object.keys(diff).length) { if (!this.pending) { this.markClean(); this.ok(); } return; }
+    Object.assign(this.sent, diff); this.pending = true;
+    setSync(this.online === false ? '離線中，先存在這台裝置，連上網路會自動補傳' : '同步中…');
+    const at = S.updatedAt;
+    this.ref.update(Object.assign({}, diff, { updatedAt: firebase.database.ServerValue.TIMESTAMP, device: navigator.userAgent.slice(0, 80) }))
+      .then(() => { this.pending = false; this.tries = 0; if ((S.updatedAt || 0) <= (at || 0)) this.markClean(); this.ok(); })
+      .catch(() => {
+        this.pending = false; for (const k of Object.keys(diff)) if (this.sent[k] === diff[k]) delete this.sent[k];
+        this.tries = (this.tries || 0) + 1;
+        setSync('還沒上傳成功，稍後自動重試');
+        clearTimeout(this.retry); this.retry = setTimeout(() => this.push(), Math.min(60000, 3000 * 2 ** (this.tries - 1)));
+      });
   },
-  schedule() { if (!this.ref) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.push(), 1500); }
+  markClean() { try { localStorage.removeItem('tt17_dirty'); } catch { } },
+  flush() { if (this.ref) this.push(); },
+  watchConnection() {
+    this.db.ref('.info/connected').on('value', s => {
+      const was = this.online; this.online = !!s.val();
+      if (this.online && was === false) this.flush();
+      if (!this.online && this.ref) setSync('離線中，先存在這台裝置，連上網路會自動補傳');
+    });
+  },
+  schedule() { try { localStorage.setItem('tt17_dirty', String(Date.now())); } catch { } if (!this.ref) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.push(), 600); }
 };
 
 // ===================== 啟動 =====================
@@ -2413,7 +2578,10 @@ const Cloud = {
   setTimeout(() => Paper.draw(), 60);
   if (n) toast(`已把舊版的 ${n.words} 個單字、${n.mis} 題錯題搬過來`, 4000);
   Cloud.init();
-  window.addEventListener('pagehide', () => { studyLeave(); if (Cloud.ref) Cloud.push(); });
+  window.addEventListener('pagehide', () => { studyLeave(); Cloud.flush(); });
+  // iPhone／iPad 切到別的 App 時不一定會觸發 pagehide，所以一離開畫面就立刻上傳
+  document.addEventListener('visibilitychange', () => { if (document.hidden) Cloud.flush(); else if (lsGet('tt17_dirty', null)) Cloud.flush(); });
+  window.addEventListener('online', () => Cloud.flush());
 })();
 
 })();
