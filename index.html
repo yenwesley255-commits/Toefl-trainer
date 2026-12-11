@@ -342,7 +342,16 @@ function save(silent) {
   if (!silent) Cloud.schedule();
   updateBadges();
 }
-const aiCfg = () => Object.assign({ key: '', proxy: '', model: 'gemini-2.5-flash' }, lsGet(AI_KEY, {}));
+const aiCfg = () => {
+  const c = Object.assign({ key: '', proxy: '', model: 'gemini-2.5-flash' }, lsGet(AI_KEY, {}));
+  c.key = String(c.key || '').trim(); c.proxy = String(c.proxy || '').trim();
+  // 把 key 貼進代理欄、或貼了網頁網址（AI Studio、GitHub 等）都自動修正
+  if (/^AIza[\w-]{20,}$/.test(c.proxy)) { if (!c.key) c.key = c.proxy; c.proxy = ''; }
+  if (c.proxy && !/^https?:\/\//i.test(c.proxy)) c.proxy = '';
+  if (/aistudio\.google|makersuite|console\.cloud|github\.(com|io)|claude\.ai/i.test(c.proxy)) c.proxy = '';
+  if (c.key) c.proxy = '';   // 有 key 就直接連 Gemini，不經代理
+  return c;
+};
 const aiReady = () => { const c = aiCfg(); return !!(c.key.trim() || c.proxy.trim()); };
 
 // 雲端合併：所有集合以 id 聯集，較新的覆蓋較舊的
@@ -379,11 +388,11 @@ function mergeState(a, b) {
 
 // ===================== AI（Gemini） =====================
 // parts: [{text}] / [{inline_data:{mime_type,data}}] / [{file_data:{file_uri}}]
-async function gemini(parts, { json = true, temp = .4 } = {}) {
+async function gemini(parts, { json = true, temp = .4, schema = null } = {}) {
   const c = aiCfg();
   if (!c.key.trim() && !c.proxy.trim()) throw { code: 'no_ai', message: '還沒設定 Gemini。到「設定」貼上 API key 或代理網址。' };
   const body = { contents: [{ role: 'user', parts }] };
-  if (json) body.generationConfig = { responseMimeType: 'application/json', temperature: temp };
+  if (json) { body.generationConfig = { responseMimeType: 'application/json', temperature: temp }; if (schema) body.generationConfig.responseSchema = schema; }
   let data;
   try {
     if (c.proxy.trim()) {
@@ -396,7 +405,7 @@ async function gemini(parts, { json = true, temp = .4 } = {}) {
           model: c.model
         }))
       });
-      if (!r.ok) throw { code: 'http', message: '代理伺服器回應 ' + r.status };
+      if (!r.ok) throw { code: 'http', message: r.status === 405 || r.status === 404 ? `代理網址不能用（${r.status}）。到「我」→ Gemini，把代理欄清空，只貼 API key。` : '代理伺服器回應 ' + r.status };
       data = await r.json();
       if (typeof data.text === 'string') return json ? parseJSON(data.text) : data.text;
     } else {
@@ -858,8 +867,17 @@ function scrub(W, d, s) {
     if (Math.abs(ext - start) >= span * .45) n++; return n;
   };
   if (Math.max(legs(0, bw), legs(1, bh)) < 5 || len < 2.5 * Math.max(bw, bh)) return false;
+  // 關鍵：塗抹一定是「蓋在既有筆跡上」。寫 m、w、nn 這類來回的字母時，筆是落在空白處，
+  // 所以要有足夠比例的塗抹點貼著別的筆畫，才當成擦除。
+  const others = d.strokes.filter(t => t !== s && t.pts.length);
+  if (!others.length) return false;
+  const G = 12, grid = new Map(), key = (x, y) => (Math.floor(x / G)) + ',' + (Math.floor(y / G));
+  for (const t of others) for (const q of t.pts) { const x = q[0] * W, y = q[1] * W; if (x < x0 - 20 || x > x1 + 20 || y < y0 - 20 || y > y1 + 20) continue; const k = key(x, y); (grid.get(k) || grid.set(k, []).get(k)).push([x, y]); }
+  const near = (x, y, r) => { const gx = Math.floor(x / G), gy = Math.floor(y / G); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of grid.get((gx + i) + ',' + (gy + j)) || []) if (Math.hypot(p[0] - x, p[1] - y) <= r) return true; return false; };
+  const onInk = a.filter(q => near(q[0], q[1], 9)).length / a.length;
+  if (onInk < .35) return false;
   const m = 6, inBox = q => q[0] * W >= x0 - m && q[0] * W <= x1 + m && q[1] * W >= y0 - m && q[1] * W <= y1 + m;
-  const hit = d.strokes.filter(t => t !== s && t.pts.length && t.pts.filter(inBox).length / t.pts.length >= .4);
+  const hit = others.filter(t => t.pts.filter(inBox).length / t.pts.length >= .6);
   if (!hit.length) return false;
   d.strokes = d.strokes.filter(t => t !== s && !hit.includes(t)); return true;
 }
@@ -1846,7 +1864,9 @@ ${hand ? '學生的作答是附上的手寫圖片，先把它逐字辨識成文�
 issues 最多 8 條，挑最影響分數的。`;
     try {
       const parts = [{ text: prompt }]; if (hand) parts.push(await blobToPart(await strokesToBlob(ink.strokes)));
-      const r = await gemini(parts);
+      let r = await gemini(parts, { schema: { type: 'OBJECT', properties: { read: { type: 'STRING' }, score: { type: 'NUMBER' }, max: { type: 'NUMBER' }, summary: { type: 'STRING' }, strengths: { type: 'ARRAY', items: { type: 'STRING' } }, issues: { type: 'ARRAY', items: { type: 'OBJECT', properties: { quote: { type: 'STRING' }, fix: { type: 'STRING' }, why: { type: 'STRING' } } } }, revised: { type: 'STRING' } }, required: ['score', 'summary', 'issues', 'revised'] } });
+      if (Array.isArray(r)) r = r[0]; if (r && !('score' in r)) r = hwList(r)[0] || r;
+      if (!r || !isFinite(Number(r.score))) throw { code: 'empty', message: 'Gemini 回了內容，但讀不到分數。再按一次批改。' };
       dr.res = { score: Number(r.score) || 0, max: Number(r.max) || (gsat ? 20 : 5), summary: String(r.summary || ''), strengths: (r.strengths || []).map(String), issues: (r.issues || []).map(x => ({ quote: String(x.quote || ''), fix: String(x.fix || ''), why: String(x.why || '') })), revised: String(r.revised || ''), read: String(r.read || ''), ts: Date.now() };
       if (hand && dr.res.read) dr.t = dr.t || dr.res.read;
       logAttempt(k, it.id, it.title, dr.res.score, dr.res.max); save();
@@ -1872,6 +1892,16 @@ function hwState() {
   return S.hw;
 }
 const hwInk = i => { const k = 'hw:' + S.hw.round + ':' + i; return INK[k] = INK[k] || { strokes: [], rows: 4 }; };
+function hwList(v) {
+  if (Array.isArray(v)) return v.filter(x => x && typeof x === 'object');
+  if (v && typeof v === 'object') {
+    for (const x of Object.values(v)) if (Array.isArray(x) && x.some(y => y && typeof y === 'object')) return x.filter(y => y && typeof y === 'object');
+    if ('score' in v) return [v];
+    const vals = Object.entries(v).filter(([, x]) => x && typeof x === 'object' && 'score' in x).map(([k, x]) => Object.assign({ q: parseInt(k.replace(/\D/g, '')) || undefined }, x));
+    if (vals.length) return vals;
+  }
+  return [];
+}
 const HW_RULES = `你是台灣高中英文老師，批改學測中翻英。評分比照學測翻譯：每題滿分 4 分，0.5 分為單位。拼字或小文法錯誤每個扣 0.5，漏掉或譯錯主要語意扣 1 到 2。同義改寫只要正確自然就給滿分，不必和參考答案一樣。辨識不出的字寫成 [?]，不要因字跡猜測扣分。
 只回一個 JSON 陣列，每題一個物件，順序與題目相同：
 [{"q":題號,"read":"學生寫的原句","score":3.5,"issues":["繁體中文，一點一句，指出錯誤並給正確寫法"],"better":"保留學生用字、修正後的自然句子"}]
@@ -1939,18 +1969,28 @@ ROUTES.hw = v => {
       const list = todo.map((i, k) => `${mode === 'hand' ? `第 ${k + 1} 張圖 = ` : ''}第 ${i + 1} 題\n中文：${H.Q[i][0]}\n參考答案：${H.Q[i][2]}${(H.Q[i][3] || []).length ? '\n目標單字：' + H.Q[i][3].join(', ') + '（沒用目標單字但句子正確時不扣分，在 issues 提醒怎麼用）' : ''}${mode === 'type' ? '\n學生答案：' + H.typed[i] : ''}`).join('\n\n');
       const parts = [{ text: HW_RULES + (mode === 'hand' ? '\n附上的圖片是學生用 Apple Pencil 寫的英文答案（白底黑字），圖片順序對應題目順序。' : '') + '\n\n' + list }];
       if (mode === 'hand') for (const i of todo) parts.push(await blobToPart(await strokesToBlob(hwInk(i).strokes)));
-      let arr = await gemini(parts); if (!Array.isArray(arr)) arr = arr.items || [arr];
+      const schema = { type: 'ARRAY', items: { type: 'OBJECT', properties: { q: { type: 'INTEGER' }, read: { type: 'STRING' }, score: { type: 'NUMBER' }, issues: { type: 'ARRAY', items: { type: 'STRING' } }, better: { type: 'STRING' } }, required: ['q', 'read', 'score', 'issues', 'better'] } };
+      const arr = hwList(await gemini(parts, { schema }));
+      // 等待期間雲端同步可能換掉 S.hw，結果寫回目前這一回
+      const tgt = S.hw && S.hw.round === H.round ? S.hw : H; tgt.res = tgt.res || {};
+      let miss = 0;
       todo.forEach((i, k) => {
-        const r = arr.find(x => Number(x?.q) === i + 1) || arr[k]; if (!r) return;
-        H.res[i] = { read: String(r.read ?? ''), score: Math.round(Math.max(0, Math.min(4, Number(r.score) || 0)) * 2) / 2, issues: Array.isArray(r.issues) ? r.issues.map(String) : [], better: String(r.better ?? '') };
+        const r = arr.find(x => Number(x.q) === i + 1) || arr.find(x => Number(x.q) === k + 1) || arr[k];
+        if (!r) { miss++; return; }
+        const sc = Number(r.score ?? r.points ?? r['分數']);
+        H.res[i] = tgt.res[i] = { read: String(r.read ?? r.student ?? r.answer ?? ''), score: Math.round(Math.max(0, Math.min(4, isFinite(sc) ? sc : 0)) * 2) / 2, issues: (Array.isArray(r.issues) ? r.issues : Array.isArray(r.errors) ? r.errors : r.comment ? [r.comment] : []).map(x => typeof x === 'string' ? x : [x.quote, x.fix, x.why].filter(Boolean).join(' → ')), better: String(r.better ?? r.revised ?? r.correction ?? '') };
         if (H.res[i].score < 4) addMistake({ itemId: 'hw' + H.round, q: i, kind: 'tr', title: `中譯英第 ${H.round} 回`, prompt: H.Q[i][0], options: null, answer: H.Q[i][2], chosen: H.res[i].read, explanation: H.res[i].issues.join('；') });
       });
+      if (miss === todo.length) throw { code: 'empty', message: 'Gemini 回了內容，但讀不到分數。再按一次批改。' };
       const got = todo.reduce((a, i) => a + (H.res[i]?.score || 0), 0);
       logAttempt('tr', 'hw' + H.round + '-' + H.page, `中譯英第 ${H.round} 回 ${todo[0] + 1}–${todo[todo.length - 1] + 1} 題`, got, todo.length * 4);
-      H.ts = Date.now(); save(); st.textContent = '';
-    } catch (e) { st.textContent = errText(e); }
-    busy = false; draw();
-    if ($('#st') && !$('#st').textContent && H.page < pages() - 1) $('#st').textContent = '批改完成，按「下一組」繼續。';
+      H.ts = tgt.ts = Date.now(); save(); st.textContent = '';
+      busy = false; draw();
+      if (miss) $('#st').textContent = `有 ${miss} 題沒收到批改，再按一次批改補上。`;
+      else if (H.page < pages() - 1) $('#st').textContent = '批改完成，按「下一組」繼續。';
+      $('[data-res] .why')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    } catch (e) { busy = false; draw(); if ($('#st')) $('#st').textContent = errText(e); return; }
   }
   function history() {
     const log = Object.values(S.hwLog || {}).sort((a, b) => b.round - a.round);
@@ -2157,7 +2197,7 @@ ROUTES.me = v => {
   $('#r-date').onclick = () => dateSheet();
   $('#r-ai').onclick = () => dialog(`<h2>Gemini</h2><label class="f">API key<input type="password" id="ak" value="${esc(c.key)}" autocomplete="off" placeholder="AIza…"></label><label class="f">或代理網址（選填）<input type="url" id="ap" value="${esc(c.proxy)}" placeholder="https://…"></label><label class="f">模型<input type="text" id="am" value="${esc(c.model)}"></label>
     <div class="row"><button class="btn solid" id="asave" style="flex:1">儲存</button><button class="btn" id="atest">測試連線</button></div><span class="note" id="ast">到 <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a> 可以免費申請 key。</span>`, (el, close) => {
-    const saveAI = () => lsSet(AI_KEY, { key: $('#ak').value.trim(), proxy: $('#ap').value.trim(), model: $('#am').value.trim() || 'gemini-2.5-flash' });
+    const saveAI = () => lsSet(AI_KEY, { key: ($('#ak').value.trim() || ($('#ap').value.trim().startsWith('AIza') ? $('#ap').value.trim() : '')), proxy: $('#ap').value.trim().startsWith('AIza') ? '' : $('#ap').value.trim(), model: $('#am').value.trim() || 'gemini-2.5-flash' });
     $('#asave').onclick = () => { saveAI(); close(); toast('已儲存'); route(); };
     $('#atest').onclick = async () => { saveAI(); $('#ast').textContent = '測試中…'; try { const r = await gemini([{ text: '回 JSON：{"ok":true}' }]); $('#ast').textContent = r && r.ok ? '連線成功' : '有回應，但格式怪怪的'; } catch (e) { $('#ast').textContent = errText(e); } };
   });
