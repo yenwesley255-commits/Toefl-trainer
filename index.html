@@ -403,11 +403,13 @@ function save(silent) {
 const aiCfg = () => {
   const c = Object.assign({ key: '', proxy: '', model: '' }, lsGet(AI_KEY, {}));
   c.model = String(c.model || '').trim(); if (c.model === 'gemini-2.5-flash') c.model = '';   // 舊版預設值 → 改成自動選
-  c.key = String(c.key || '').trim(); c.proxy = String(c.proxy || '').trim();
+  c.key = String(c.key || '').trim(); c.key2 = String(c.key2 || '').trim(); c.proxy = String(c.proxy || '').trim();
   // 把 key 貼進代理欄、或貼了網頁網址（AI Studio、GitHub 等）都自動修正
   if (/^AIza[\w-]{20,}$/.test(c.proxy)) { if (!c.key) c.key = c.proxy; c.proxy = ''; }
   if (c.proxy && !/^https?:\/\//i.test(c.proxy)) c.proxy = '';
   if (/aistudio\.google|makersuite|console\.cloud|github\.(com|io)|claude\.ai/i.test(c.proxy)) c.proxy = '';
+  if (!c.key && c.key2) { c.key = c.key2; c.key2 = ''; }
+  c.keys = [...new Set([c.key, c.key2].filter(Boolean))];
   if (c.key) c.proxy = '';   // 有 key 就直接連 Gemini，不經代理
   return c;
 };
@@ -460,7 +462,7 @@ function geminiErr(status, msg) {
   return `Gemini 回應 ${status}${m ? '：' + m.slice(0, 140) : ''}`;
 }
 // parts: [{text}] / [{inline_data:{mime_type,data}}] / [{file_data:{file_uri}}]
-async function gemini(parts, { json = true, temp = .4, schema = null } = {}) {
+async function gemini(parts, { json = true, temp = .4, schema = null, keyIndex = null } = {}) {
   const c = aiCfg();
   if (!c.key && !c.proxy) throw { code: 'no_ai', message: '還沒設定 Gemini。到「我」→ Gemini 貼上 API key。' };
   const body = { contents: [{ role: 'user', parts }] };
@@ -483,36 +485,65 @@ async function gemini(parts, { json = true, temp = .4, schema = null } = {}) {
     } catch (e) { if (e && e.code) throw e; throw { code: 'net', message: '連不到代理伺服器。' }; }
   } else {
     const list = [...new Set([c.model, lsGet(MODEL_OK, ''), ...GEMINI_MODELS].filter(Boolean))];
-    let lastErr = null, withSchema = !!schema;
-    for (let mi = 0; mi < list.length && !data; mi++) {
-      const model = list[mi];
-      for (let attempt = 0; attempt < 3; attempt++) {
-        let r;
-        const b = withSchema ? body : Object.assign({}, body, { generationConfig: body.generationConfig && Object.fromEntries(Object.entries(body.generationConfig).filter(([k]) => k !== 'responseSchema')) });
-        try {
-          r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(c.key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
-        } catch { if (attempt < 1) { await sleep(1500); continue; } throw { code: 'net', message: '連不到 Gemini（網路或瀏覽器擋住了）。' }; }
-        if (r.ok) { data = await r.json(); if (lsGet(MODEL_OK, '') !== model) lsSet(MODEL_OK, model); break; }
-        let err = {}; try { err = (await r.json()).error || {}; } catch { }
-        const msg = String(err.message || '');
-        // 模型不存在／已停用 → 換下一個模型
-        if (r.status === 404 || (r.status === 400 && /not found|not supported|no longer available|is not available|unknown model/i.test(msg) && !/api key/i.test(msg))) {
-          if (lsGet(MODEL_OK, '') === model) localStorage.removeItem(MODEL_OK);
-          lastErr = { code: 'model', message: `找不到可用的 Gemini 模型（最後試的是 ${model}）。到「我」→ Gemini 的「模型」欄留空讓它自動選。` }; break;
+    let lastErr = null, withSchema = !!schema, withThink = true;
+    const callKey = async (key, hasMore) => {
+      let data = null;
+      for (let mi = 0; mi < list.length && !data; mi++) {
+        const model = list[mi];
+        for (let attempt = 0; attempt < 3; attempt++) {
+          let r;
+          const gc = Object.assign({}, body.generationConfig || {});
+          if (!withSchema) delete gc.responseSchema;
+          // 新的 Gemini 3.x 預設會「先思考」（中等），批改要多等很多秒：出題、批改用低度思考就夠了
+          if (withThink && !lsGet('tt17_nothink', {})[model]) { if (/^gemini-3/.test(model)) gc.thinkingConfig = { thinkingLevel: 'low' }; else if (/^gemini-2\.5-flash/.test(model)) gc.thinkingConfig = { thinkingBudget: 0 }; }
+          const b = Object.assign({}, body, Object.keys(gc).length ? { generationConfig: gc } : {});
+          try {
+            r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+          } catch { if (attempt < 1) { await sleep(1500); continue; } throw { code: 'net', message: '連不到 Gemini（網路或瀏覽器擋住了）。' }; }
+          if (r.ok) { data = await r.json(); if (lsGet(MODEL_OK, '') !== model) lsSet(MODEL_OK, model); break; }
+          let err = {}; try { err = (await r.json()).error || {}; } catch { }
+          const msg = String(err.message || '');
+          // 這個模型不支援指定格式 → 拿掉格式要求再試一次
+          if (r.status === 400 && withSchema && /schema|response_schema|responseSchema/i.test(msg)) { withSchema = false; attempt--; continue; }
+          // 這個模型不接受思考設定 → 拿掉再試
+          if (r.status === 400 && withThink && /thinking/i.test(msg)) { withThink = false; const nt = lsGet('tt17_nothink', {}); nt[model] = 1; lsSet('tt17_nothink', nt); attempt--; continue; }
+          // 模型不存在／已停用 → 換下一個模型
+          if (r.status === 404 || (r.status === 400 && /not found|not supported|no longer available|is not available|unknown model/i.test(msg) && !/api key/i.test(msg))) {
+            if (lsGet(MODEL_OK, '') === model) localStorage.removeItem(MODEL_OK);
+            lastErr = { code: 'model', message: `找不到可用的 Gemini 模型（最後試的是 ${model}）。到「我」→ Gemini 的「模型」欄留空讓它自動選。` }; break;
+          }
+          // 太頻繁或忙線 → 等一下自動重試（最多 2 次）
+          // 有備用 key：這組額度用完或失效就直接換下一組，不用等
+          const keyBad = r.status === 401 || r.status === 403 || r.status === 429 || (r.status === 400 && /api key|API_KEY/i.test(msg));
+          if (keyBad && hasMore) throw { code: 'http', keyLevel: true, short: r.status === 429 ? '額度用完了' : '不能用', message: geminiErr(r.status, msg) };
+          if ((r.status === 429 || r.status === 503 || r.status === 500) && attempt < 2) {
+            const d = (err.details || []).find(x => x.retryDelay); const sec = Math.min(20, Math.max(2, parseFloat(d?.retryDelay) || (attempt + 1) * 4));
+            if (/per.?day|daily|PerDay/i.test(msg)) throw { code: 'http', message: '今天的免費 AI 額度用完了（429），明天會重置。' };
+            toast(`AI 忙線中，${Math.round(sec)} 秒後自動重試…`, Math.min(4000, sec * 1000));
+            await sleep(sec * 1000); continue;
+          }
+          throw { code: 'http', message: geminiErr(r.status, msg) };
         }
-        // 這個模型不支援指定格式 → 拿掉格式要求再試一次
-        if (r.status === 400 && withSchema && /schema|response_schema|responseSchema/i.test(msg)) { withSchema = false; attempt--; continue; }
-        // 太頻繁或忙線 → 等一下自動重試（最多 2 次）
-        if ((r.status === 429 || r.status === 503 || r.status === 500) && attempt < 2) {
-          const d = (err.details || []).find(x => x.retryDelay); const sec = Math.min(20, Math.max(2, parseFloat(d?.retryDelay) || (attempt + 1) * 4));
-          if (/per.?day|daily|PerDay/i.test(msg)) throw { code: 'http', message: '今天的免費 AI 額度用完了（429），明天會重置。' };
-          toast(`AI 忙線中，${Math.round(sec)} 秒後自動重試…`, Math.min(4000, sec * 1000));
-          await sleep(sec * 1000); continue;
-        }
-        throw { code: 'http', message: geminiErr(r.status, msg) };
+      }
+
+      if (!data) throw lastErr || { code: 'http', message: 'Gemini 沒有回應，再試一次。' };
+      return data;
+    };
+    // 依序試每一組 key；記住今天能用的那組（每日額度在太平洋時間午夜重置，換日就從第一組重新開始）
+    const keys = keyIndex != null ? [c.keys[keyIndex]].filter(Boolean) : c.keys;
+    const day = new Date(Date.now() - 8 * 3600e3).toISOString().slice(0, 10);
+    const ks = lsGet('tt17_keyidx', {}); const start = keyIndex == null && ks.day === day ? (ks.i || 0) % keys.length : 0;
+    for (let ki = 0; ki < keys.length && !data; ki++) {
+      const idx = (start + ki) % keys.length;
+      try {
+        data = await callKey(keys[idx], ki < keys.length - 1);
+        if (keyIndex == null && (ks.i !== idx || ks.day !== day)) lsSet('tt17_keyidx', { i: idx, day });
+      } catch (e) {
+        if (e && e.keyLevel && ki < keys.length - 1) { toast(`第 ${idx + 1} 組 key ${e.short}，改用第 ${(idx + 1) % keys.length + 1} 組`, 2500); continue; }
+        throw e;
       }
     }
-    if (!data) throw lastErr || { code: 'http', message: 'Gemini 沒有回應，再試一次。' };
+
   }
   const cand = data?.candidates?.[0];
   const text = (cand?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
@@ -2435,11 +2466,21 @@ ROUTES.me = v => {
   const go2 = $('#gout'); if (go2) go2.onclick = () => Cloud.auth.signOut();
   $('#r-exam').onclick = () => examSheet();
   $('#r-date').onclick = () => dateSheet();
-  $('#r-ai').onclick = () => dialog(`<h2>Gemini</h2><label class="f">API key<input type="password" id="ak" value="${esc(c.key)}" autocomplete="off" placeholder="AIza…"></label><label class="f">或代理網址（選填）<input type="url" id="ap" value="${esc(c.proxy)}" placeholder="https://…"></label><label class="f">模型（留空＝自動選目前可用的）<input type="text" id="am" value="${esc(c.model)}" placeholder="自動（建議）" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+  $('#r-ai').onclick = () => dialog(`<h2>Gemini</h2><label class="f">API key<input type="password" id="ak" value="${esc(c.key)}" autocomplete="off" placeholder="AIza…"></label><label class="f">備用 API key（選填）<input type="password" id="ak2" value="${esc(c.key2)}" autocomplete="off" placeholder="AIza…（建在另一個專案）"></label><p class="note" style="margin:-4px 0 4px">第一組額度用完或失效時，會自動改用備用 key。要建在<b>另一個專案</b>才有額外額度。</p><label class="f">或代理網址（選填）<input type="url" id="ap" value="${esc(c.proxy)}" placeholder="https://…"></label><label class="f">模型（留空＝自動選目前可用的）<input type="text" id="am" value="${esc(c.model)}" placeholder="自動（建議）" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
     <div class="row"><button class="btn solid" id="asave" style="flex:1">儲存</button><button class="btn" id="atest">測試連線</button></div><span class="note" id="ast">到 <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a> 可以免費申請 key。</span>`, (el, close) => {
-    const saveAI = () => lsSet(AI_KEY, { key: ($('#ak').value.trim() || ($('#ap').value.trim().startsWith('AIza') ? $('#ap').value.trim() : '')), proxy: $('#ap').value.trim().startsWith('AIza') ? '' : $('#ap').value.trim(), model: $('#am').value.trim() });
+    const saveAI = () => lsSet(AI_KEY, { key2: $('#ak2').value.trim() === $('#ak').value.trim() ? '' : $('#ak2').value.trim(), key: ($('#ak').value.trim() || ($('#ap').value.trim().startsWith('AIza') ? $('#ap').value.trim() : '')), proxy: $('#ap').value.trim().startsWith('AIza') ? '' : $('#ap').value.trim(), model: $('#am').value.trim() });
     $('#asave').onclick = () => { saveAI(); close(); toast('已儲存'); route(); };
-    $('#atest').onclick = async () => { saveAI(); $('#ast').textContent = '測試中…'; try { const r = await gemini([{ text: '回 JSON：{"ok":true}' }]); $('#ast').textContent = r && r.ok ? `連線成功（使用 ${lsGet('tt17_model_ok', '') || '預設模型'}）` : '有回應，但格式怪怪的'; } catch (e) { $('#ast').textContent = errText(e); } };
+    $('#atest').onclick = async () => {
+      saveAI(); const cfg = aiCfg(); const st = $('#ast'); st.textContent = '測試中…';
+      if (!cfg.keys.length) { try { const r = await gemini([{ text: '回 JSON：{"ok":true}' }]); st.textContent = r && r.ok ? '代理連線成功' : '有回應，但格式怪怪的'; } catch (e) { st.textContent = errText(e); } return; }
+      const out = [];
+      for (let i = 0; i < cfg.keys.length; i++) {
+        const name = cfg.keys.length > 1 ? (i ? '備用 key' : '第一組 key') + '：' : '';
+        try { const r = await gemini([{ text: '回 JSON：{"ok":true}' }], { keyIndex: i }); out.push(name + (r && r.ok ? `連線成功（${lsGet('tt17_model_ok', '') || '預設模型'}）` : '有回應，但格式怪怪的')); }
+        catch (e) { out.push(name + errText(e)); }
+        st.innerHTML = out.map(esc).join('<br>');
+      }
+    };
   });
   storageUse().then(u => { const e = $('#st-use'); if (e) e.textContent = u.lsOld > 50e3 ? `舊版佔 ${fmtB(u.lsOld)}` : u.quota ? `已用 ${fmtB(u.usage)}` : fmtB(u.lsMine + u.inkB); });
   $('#r-store').onclick = storageSheet;
