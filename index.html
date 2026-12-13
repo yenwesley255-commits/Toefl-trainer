@@ -1065,7 +1065,9 @@ ROUTES.words = (v, tab) => {
   .flip3d.tap:hover{box-shadow:none}
   .flip3d .inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .62s cubic-bezier(.3,.7,.25,1)}
   .flip3d.on .inner{transform:rotateY(180deg)}
-  .flip3d .face{transition:box-shadow .31s ease}.flip3d.moving .face{box-shadow:0 16px 30px -10px rgba(20,30,40,.22)}
+  .flip3d .face{transition:box-shadow .31s ease,visibility 0s linear .125s}.flip3d.moving .face{box-shadow:0 16px 30px -10px rgba(20,30,40,.22)}
+  /* 不只靠 backface-visibility：iPad 在轉場、淡入時會把 3D 壓平，背面會反著透出來，所以轉到 90 度（這條曲線約 0.125 秒）才切換哪一面看得到 */
+  .flip3d .back,.flip3d.on .front{visibility:hidden}.flip3d.on .back{visibility:visible}
   .flip3d .face{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;border-radius:8px;display:grid;place-items:center;align-content:center;gap:10px;padding:24px;text-align:center;color:var(--ink)}
   .flip3d .front{background:var(--surface2)}.flip3d .back{background:var(--peach);transform:rotateY(180deg)}
   .flip3d:focus-visible .face{box-shadow:0 0 0 2px var(--ink)}
