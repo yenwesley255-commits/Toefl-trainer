@@ -60,6 +60,7 @@ svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .posrow button{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer}
 .posrow button span{color:var(--mute);font-size:12px;margin-left:2px}
 .posrow button[aria-pressed=true]{background:var(--sand);border-color:var(--sand-ink);color:var(--sand-ink)}
+.keyin{-webkit-text-security:disc;font-family:ui-monospace,Menlo,monospace;letter-spacing:.02em}.keyin.show{-webkit-text-security:none}
 </style>
 </head>
 <body>
@@ -454,7 +455,7 @@ const MODEL_OK = 'tt17_model_ok';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function geminiErr(status, msg) {
   const m = String(msg || '');
-  if (status === 400 && /api key not valid|API_KEY_INVALID/i.test(m)) return 'API key 無效。回 Google AI Studio 用複製按鈕重新複製一次，再貼到「我」→ Gemini。';
+  if (status === 400 && /api key not valid|API_KEY_INVALID/i.test(m)) return 'API key 無效。回 Google AI Studio 用複製按鈕重新複製一次，再貼到「我」→ Gemini（貼的時候如果跳出「使用高強度密碼」，要按右上角的 ✕ 關掉）。';
   if (status === 401) return 'API key 無效（401）。回 Google AI Studio 用複製按鈕重新複製一次。';
   if (status === 403) return '這組 key 沒有使用 Gemini 的權限（403）。到 AI Studio 重新建一組 key。';
   if (status === 429) return 'AI 使用次數暫時用完了（429），等一分鐘再試。免費額度每天也有上限。';
@@ -2479,12 +2480,19 @@ ROUTES.me = v => {
   const go2 = $('#gout'); if (go2) go2.onclick = () => Cloud.auth.signOut();
   $('#r-exam').onclick = () => examSheet();
   $('#r-date').onclick = () => dateSheet();
-  $('#r-ai').onclick = () => dialog(`<h2>Gemini</h2><label class="f">API key<input type="password" id="ak" value="${esc(c.key)}" autocomplete="off" placeholder="AIza…"></label><label class="f">備用 API key（選填）<input type="password" id="ak2" value="${esc(c.key2)}" autocomplete="off" placeholder="AIza…（建在另一個專案）"></label><p class="note" style="margin:-4px 0 4px">第一組額度用完或失效時，會自動改用備用 key。要建在<b>另一個專案</b>才有額外額度。</p><label class="f">或代理網址（選填）<input type="url" id="ap" value="${esc(c.proxy)}" placeholder="https://…"></label><label class="f">模型（留空＝自動選目前可用的）<input type="text" id="am" value="${esc(c.model)}" placeholder="自動（建議）" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+  $('#r-ai').onclick = () => dialog(`<h2>Gemini</h2><label class="f">API key<input type="text" class="keyin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" data-1p-ignore data-lpignore="true" data-form-type="other" name="gemini_key_a" id="ak" value="${esc(c.key)}" placeholder="AIza…"></label><label class="f">備用 API key（選填）<input type="text" class="keyin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" data-1p-ignore data-lpignore="true" data-form-type="other" name="gemini_key_b" id="ak2" value="${esc(c.key2)}" placeholder="AIza…（建在另一個專案）"></label><label class="note" style="display:flex;align-items:center;gap:6px;margin:-2px 0 6px"><input type="checkbox" id="akshow"> 顯示 key（確認有沒有貼對）</label><p class="note" style="margin:-4px 0 4px">第一組額度用完或失效時，會自動改用備用 key。要建在<b>另一個專案</b>才有額外額度。</p><label class="f">或代理網址（選填）<input type="url" id="ap" value="${esc(c.proxy)}" placeholder="https://…"></label><label class="f">模型（留空＝自動選目前可用的）<input type="text" id="am" value="${esc(c.model)}" placeholder="自動（建議）" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
     <div class="row"><button class="btn solid" id="asave" style="flex:1">儲存</button><button class="btn" id="atest">測試連線</button></div><span class="note" id="ast">到 <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a> 可以免費申請 key。</span>`, (el, close) => {
-    const saveAI = () => lsSet(AI_KEY, { key2: $('#ak2').value.trim() === $('#ak').value.trim() ? '' : $('#ak2').value.trim(), key: ($('#ak').value.trim() || ($('#ap').value.trim().startsWith('AIza') ? $('#ap').value.trim() : '')), proxy: $('#ap').value.trim().startsWith('AIza') ? '' : $('#ap').value.trim(), model: $('#am').value.trim() });
+    // 不用 type=password：iPhone／iPad 會跳「使用高強度密碼」，按下去會把 key 換成亂碼
+    $('#akshow').onchange = e => $$('.keyin', el).forEach(x => x.classList.toggle('show', e.target.checked));
+    const clean = v => v.replace(/\s+/g, '').replace(/^["'「]|["'」]$/g, '');
+    const keyOK = v => !v || /^AIza[0-9A-Za-z_-]{30,}$/.test(v);
+    $$('.keyin', el).forEach(x => x.addEventListener('input', () => { const v = clean(x.value); $('#ast').textContent = keyOK(v) ? '' : '這看起來不像 Gemini key（應該是 AIza 開頭、約 39 個字）。如果剛剛按了 Safari 的「使用高強度密碼」，請回 AI Studio 重新複製貼上。'; }));
+    const saveAI = () => lsSet(AI_KEY, { key2: clean($('#ak2').value) === clean($('#ak').value) ? '' : clean($('#ak2').value), key: (clean($('#ak').value) || ($('#ap').value.trim().startsWith('AIza') ? $('#ap').value.trim() : '')), proxy: $('#ap').value.trim().startsWith('AIza') ? '' : $('#ap').value.trim(), model: $('#am').value.trim() });
     $('#asave').onclick = () => { saveAI(); close(); toast('已儲存'); route(); };
     $('#atest').onclick = async () => {
-      saveAI(); const cfg = aiCfg(); const st = $('#ast'); st.textContent = '測試中…';
+      saveAI(); const cfg = aiCfg(); const st = $('#ast');
+      const badK = cfg.keys.findIndex(k => !keyOK(k)); if (badK >= 0) { st.textContent = `${badK ? '備用' : '第一組'} key 格式不對（應該是 AIza 開頭、約 39 個字），可能被 Safari 換成自動產生的密碼了。請回 AI Studio 重新複製貼上。`; return; }
+      st.textContent = '測試中…';
       if (!cfg.keys.length) { try { const r = await gemini([{ text: '回 JSON：{"ok":true}' }]); st.textContent = r && r.ok ? '代理連線成功' : '有回應，但格式怪怪的'; } catch (e) { st.textContent = errText(e); } return; }
       const out = [];
       for (let i = 0; i < cfg.keys.length; i++) {
