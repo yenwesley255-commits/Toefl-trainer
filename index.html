@@ -336,9 +336,55 @@ const blank = () => ({
 let S = Object.assign(blank(), lsGet(KEY, {}));
 for (const k of Object.keys(blank())) if (S[k] == null) S[k] = blank()[k];
 let INK = lsGet(INK_KEY, {});
+// ===================== IndexedDB（大容量本機儲存） =====================
+// localStorage 只有約 5MB、而且整個 github.io 網域共用；主資料另存一份在 IndexedDB，手寫筆跡只存 IndexedDB
+const IDB = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error('no idb'));
+    const r = indexedDB.open('tt17', 1);
+    r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); if (!d.objectStoreNames.contains('ink')) d.createObjectStore('ink'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('blocked'));
+  }).catch(e => { dbp = null; throw e; }));
+  const run = async (store, mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction(store, mode); const st = t.objectStore(store); let out; const r = fn(st); if (r) r.onsuccess = () => { out = r.result; }; t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(t.error); }); };
+  return {
+    ok: null,
+    get: (s, k) => run(s, 'readonly', st => st.get(k)),
+    set: (s, k, v) => run(s, 'readwrite', st => st.put(v, k)),
+    del: (s, k) => run(s, 'readwrite', st => st.delete(k)),
+    clear: s => run(s, 'readwrite', st => st.clear()),
+    setMany: (s, obj) => run(s, 'readwrite', st => { for (const [k, v] of Object.entries(obj)) st.put(v, k); }),
+    all: async s => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction(s, 'readonly'); const out = {}; const r = t.objectStore(s).openCursor(); r.onsuccess = () => { const cur = r.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } }; t.oncomplete = () => res(out); t.onerror = () => rej(t.error); }); }
+  };
+})();
+let IDB_T = null, LS_FULL = false;
+function saveStateIDB(now) {
+  clearTimeout(IDB_T);
+  const go = () => IDB.set('kv', 'state', JSON.parse(JSON.stringify(S))).then(() => { IDB.ok = true; }).catch(() => { IDB.ok = false; if (LS_FULL) toast('這台裝置的儲存空間滿了，到「我」→ 儲存空間清一下'); });
+  if (now) go(); else IDB_T = setTimeout(go, 250);
+}
+// 開機：讀 IndexedDB（比 localStorage 新就用它）、把筆跡從 localStorage 搬過來
+async function loadLocal() {
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => { }); } catch { }
+  try {
+    const st = await IDB.get('kv', 'state'); IDB.ok = true;
+    if (st && (st.updatedAt || 0) > (S.updatedAt || 0)) { S = Object.assign(blank(), st); for (const k of Object.keys(blank())) if (S[k] == null) S[k] = blank()[k]; }
+    const ink = await IDB.all('ink');
+    const old = lsGet(INK_KEY, null);
+    if (old && Object.keys(old).length) {
+      const move = {}; for (const [k, v] of Object.entries(old)) if (!ink[k] || (v.ts || 0) > (ink[k].ts || 0)) move[k] = ink[k] = v;
+      await IDB.setMany('ink', move);
+    }
+    try { localStorage.removeItem(INK_KEY); } catch { }
+    INK = ink;
+    saveStateIDB(true);
+  } catch { IDB.ok = false; }
+}
 function save(silent) {
   S.updatedAt = Date.now();
-  if (!lsSet(KEY, S)) toast('這台裝置的儲存空間滿了');
+  LS_FULL = !lsSet(KEY, S);
+  if (LS_FULL && IDB.ok === false) toast('這台裝置的儲存空間滿了，到「我」→ 儲存空間清一下');
+  saveStateIDB();
   if (!silent) Cloud.schedule();
   updateBadges();
 }
@@ -917,25 +963,25 @@ function scrub(W, d, s) {
   if (!hit.length) return false;
   d.strokes = d.strokes.filter(t => t !== s && !hit.includes(t)); return true;
 }
-// 手寫筆跡只存在這台裝置（iPhone／iPad 每個網站約 5MB）：舊回合的中譯英、已刪題目的作文筆跡自動清掉
-function pruneInk(cur, hard) {
-  const round = S.hw?.round || 0;
+// 手寫筆跡存在 IndexedDB（容量大）；題目被刪掉時才清掉它的筆跡，正在寫的這一回永遠不會被清
+const INK_T = {};
+function inkKeyOf(cur) { return Object.keys(INK).find(k => INK[k] === cur); }
+function pruneInk() {
   const live = new Set(Object.values(S.items || {}).filter(x => x && !x.del && x.item).map(x => safeKey(x.id)));
-  const w = [];
-  for (const [k, v] of Object.entries(INK)) {
-    if (v === cur) continue;
-    if (hard) { delete INK[k]; continue; }
-    const m = k.match(/^hw:(\d+):/);
-    if (m) { if (+m[1] < round - 1) delete INK[k]; continue; }
-    if (k.startsWith('w:')) { if (!live.has(k.slice(2))) delete INK[k]; else w.push([k, v.ts || 0]); }
-  }
-  w.sort((a, b) => b[1] - a[1]).slice(12).forEach(([k]) => delete INK[k]);
+  for (const k of Object.keys(INK)) if (k.startsWith('w:') && !live.has(k.slice(2))) { delete INK[k]; if (IDB.ok !== false) IDB.del('ink', k).catch(() => { }); }
 }
 function saveInk(cur) {
   if (cur) cur.ts = Date.now();
-  pruneInk(cur);
-  if (!lsSet(INK_KEY, INK)) { pruneInk(cur, true); if (!lsSet(INK_KEY, INK)) toast('這台裝置的儲存空間滿了，筆跡可能沒存到'); }
+  const k = cur && inkKeyOf(cur);
+  if (IDB.ok !== false && k) {
+    clearTimeout(INK_T[k]);
+    INK_T[k] = setTimeout(() => IDB.set('ink', k, JSON.parse(JSON.stringify(INK[k] || cur))).catch(() => toast('這台裝置的儲存空間滿了，筆跡可能沒存到。到「我」→ 儲存空間清一下')), 150);
+    return;
+  }
+  // 沒有 IndexedDB 的舊瀏覽器：退回 localStorage（存不下就提醒，不刪任何筆跡）
+  if (!lsSet(INK_KEY, INK)) toast('這台裝置的儲存空間滿了，筆跡可能沒存到。到「我」→ 儲存空間清一下');
 }
+function flushInk() { for (const k of Object.keys(INK_T)) { clearTimeout(INK_T[k]); delete INK_T[k]; if (INK[k] && IDB.ok !== false) IDB.set('ink', k, JSON.parse(JSON.stringify(INK[k]))).catch(() => { }); } }
 function strokesToBlob(strokes) {
   return new Promise((res, rej) => {
     const W = 1000; let ymax = 0;
@@ -2321,7 +2367,7 @@ ROUTES.me = v => {
     ${row('r-exam', ICON.book, '目前考試', S.exam === 'gsat' ? '學測' : 'TOEFL', 'sand')}${row('r-date', ICON.cal, '考試日期', S.settings.examDate ? S.settings.examDate.replace(/-/g, '/') : '未設定', 'sand')}</div>
   <div class="sec"><h2>AI 批改</h2></div><div class="list">${row('r-ai', ICON.sparkle, 'Gemini', aiReady() ? '已設定' : '未設定', aiReady() ? 'ok' : 'warn')}</div>
   <p class="note" style="margin:8px 6px 0">寫作、中譯英、照片整理單字都會用到。API key 只存在這台裝置，不會同步。</p>
-  <div class="sec"><h2>資料</h2></div><div class="list">${row('r-exp', ICON.doc, '複製備份', '')}${row('r-imp', ICON.doc, '貼上還原', '')}${row('r-leg', ICON.clock, '從舊版（v16）搬資料', '')}<button class="li" id="r-wipe"><span class="ic warn">${ICON.x}</span><span class="tx"><b class="red">清除這台裝置上的資料</b></span></button></div>`;
+  <div class="sec"><h2>資料</h2></div><div class="list">${row('r-store', ICON.doc, '儲存空間', '<span id="st-use" class="note">計算中…</span>')}${row('r-exp', ICON.doc, '複製備份', '')}${row('r-imp', ICON.doc, '貼上還原', '')}${row('r-leg', ICON.clock, '從舊版（v16）搬資料', '')}<button class="li" id="r-wipe"><span class="ic warn">${ICON.x}</span><span class="tx"><b class="red">清除這台裝置上的資料</b></span></button></div>`;
   const gi = $('#gin'); if (gi) gi.onclick = () => Cloud.signIn();
   const go2 = $('#gout'); if (go2) go2.onclick = () => Cloud.auth.signOut();
   $('#r-exam').onclick = () => examSheet();
@@ -2332,10 +2378,12 @@ ROUTES.me = v => {
     $('#asave').onclick = () => { saveAI(); close(); toast('已儲存'); route(); };
     $('#atest').onclick = async () => { saveAI(); $('#ast').textContent = '測試中…'; try { const r = await gemini([{ text: '回 JSON：{"ok":true}' }]); $('#ast').textContent = r && r.ok ? `連線成功（使用 ${lsGet('tt17_model_ok', '') || '預設模型'}）` : '有回應，但格式怪怪的'; } catch (e) { $('#ast').textContent = errText(e); } };
   });
+  storageUse().then(u => { const e = $('#st-use'); if (e) e.textContent = u.lsOld > 50e3 ? `舊版佔 ${fmtB(u.lsOld)}` : u.quota ? `已用 ${fmtB(u.usage)}` : fmtB(u.lsMine + u.inkB); });
+  $('#r-store').onclick = storageSheet;
   $('#r-exp').onclick = async () => { const t = JSON.stringify(S); try { await navigator.clipboard.writeText(t); toast('已複製備份'); } catch { dialog(`<h2>複製備份</h2><textarea rows="6" readonly>${esc(t)}</textarea><p class="note" style="margin:0">全選上面的文字自己複製。</p>`); } };
   $('#r-imp').onclick = () => dialog(`<h2>貼上還原</h2><textarea id="dt" rows="6" placeholder="把備份文字貼在這裡"></textarea><button class="btn solid" id="dok">合併還原</button>`, (el, close) => { $('#dok').onclick = () => { try { const o = JSON.parse($('#dt').value); if (!o || typeof o !== 'object' || !o.v) throw 0; S = mergeState(S, o); save(); close(); toast('已合併還原'); route(); } catch { toast('這段文字不是訓練本的備份'); } }; });
   $('#r-leg').onclick = () => { const n = importLegacyLocal(true); toast(n ? `搬了 ${n.words} 個單字、${n.mis} 題錯題` : '這台裝置上沒有舊版資料'); };
-  $('#r-wipe').onclick = async () => { if (!await ask('清除這台裝置上的所有紀錄？已同步到雲端的不受影響。', '清除')) return; localStorage.removeItem(KEY); localStorage.removeItem(INK_KEY); S = blank(); INK = {}; save(true); route(); };
+  $('#r-wipe').onclick = async () => { if (!await ask('清除這台裝置上的所有紀錄？已同步到雲端的不受影響。', '清除')) return; localStorage.removeItem(KEY); localStorage.removeItem(INK_KEY); IDB.clear('ink').catch(() => { }); S = blank(); INK = {}; save(true); route(); };
 };
 ROUTES.settings = ROUTES.me;
 
@@ -2362,6 +2410,43 @@ function importLegacyLocal(force) {
   S.legacy.local = true;
   if (!vocab && !mistakes) { save(true); return null; }
   const n = convertLegacy(vocab, mistakes); save(); return n.words || n.mis ? n : null;
+}
+
+// ===================== 儲存空間 =====================
+const fmtB = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
+const isOldKey = k => /^toefl_/i.test(k);
+async function storageUse() {
+  let lsMine = 0, lsOld = 0, lsOther = 0;
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); const n = (k.length + (localStorage.getItem(k) || '').length) * 2; if (k.startsWith('tt17_')) lsMine += n; else if (isOldKey(k)) lsOld += n; else lsOther += n; } } catch { }
+  const inkB = JSON.stringify(INK).length;
+  let usage = 0, quota = 0; try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); usage = e.usage || 0; quota = e.quota || 0; } } catch { }
+  let persisted = false; try { persisted = navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : false; } catch { }
+  return { lsMine, lsOld, lsOther, inkB, inks: Object.keys(INK).length, usage, quota, persisted };
+}
+async function storageSheet() {
+  const u = await storageUse();
+  const LS = 5e6, lsAll = u.lsMine + u.lsOld + u.lsOther;
+  const bar = (v, max) => `<div style="height:8px;border-radius:4px;background:var(--surface2);overflow:hidden;margin:6px 0 2px"><div style="height:100%;width:${Math.min(100, v / max * 100).toFixed(1)}%;background:${v / max > .85 ? 'var(--red)' : 'var(--sand-ink)'}"></div></div>`;
+  dialog(`<h2>儲存空間</h2>
+    <p class="note" style="margin:0 0 12px">資料存在這台裝置的兩個地方。手寫筆跡和主要資料放在大容量的 IndexedDB${IDB.ok === false ? '（這個瀏覽器不支援，改用小空間）' : ''}；小空間（約 5MB）是整個 github.io 網址共用的。</p>
+    <div style="margin-bottom:14px"><b>大容量空間</b>${u.quota ? bar(u.usage, u.quota) + `<span class="note">已用 ${fmtB(u.usage)} ／ 可用約 ${fmtB(u.quota)}</span>` : '<p class="note">這個瀏覽器不提供用量資訊</p>'}
+      <p class="note" style="margin:4px 0 0">手寫筆跡 ${u.inks} 份，約 ${fmtB(u.inkB)}${u.persisted ? '・已設為長期保存' : ''}</p></div>
+    <div style="margin-bottom:14px"><b>小空間（約 5MB，共用）</b>${bar(lsAll, LS)}
+      <p class="note" style="margin:0">新版 ${fmtB(u.lsMine)}・舊版 ${fmtB(u.lsOld)}${u.lsOther ? `・同網址其他網頁 ${fmtB(u.lsOther)}` : ''}</p></div>
+    ${u.lsOld ? `<p class="note">舊版 App 留下的資料（字典快取、舊紀錄等）新版用不到，可以先存成檔案再清掉，空出空間。</p><button class="btn solid" id="st-old" style="width:100%">匯出並清除舊版資料（${fmtB(u.lsOld)}）</button>` : '<p class="note">沒有舊版資料要清。</p>'}
+    <div class="row" style="margin-top:10px"><button class="btn" data-c style="flex:1">關閉</button></div>`, (el, close) => {
+    el.querySelector('[data-c]').onclick = close;
+    const b = el.querySelector('#st-old'); if (b) b.onclick = async () => {
+      const dump = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (isOldKey(k)) dump[k] = localStorage.getItem(k); }
+      const blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), from: location.href, data: dump })], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `舊版資料備份-${dayKey(Date.now())}.json`; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+      close();
+      if (!await ask('檔案存好了嗎？（iPad 會存到「檔案」App 的「下載項目」）確定存好再清除，清掉後只剩這個檔案。', '清除舊版資料')) return;
+      const n = Object.keys(dump).length; for (const k of Object.keys(dump)) try { localStorage.removeItem(k); } catch { }
+      save(); toast(`清掉 ${n} 項舊版資料，空出 ${fmtB(u.lsOld)}`); route();
+    };
+  });
 }
 
 // ===================== 生成皺紙紋理 =====================
@@ -2518,12 +2603,12 @@ const Cloud = {
     const prev = this.user; this.user = u; this.ref = null; this.sent = {};
     // 每個帳號的資料各自獨立：換帳號時先把目前的資料收起來，再載入這個帳號自己的
     if (!u) {
-      if (prev && S.owner) { lsSet(KEY + '_' + S.owner, S); S = blank(); INK = {}; lsSet(KEY, S); lsSet(INK_KEY, INK); route(); updateBadges(); }
+      if (prev && S.owner) { lsSet(KEY + '_' + S.owner, S); S = blank(); INK = {}; lsSet(KEY, S); IDB.clear('ink').catch(() => { }); saveStateIDB(true); route(); updateBadges(); }
       setSync('只存在這台裝置'); this.refreshUI(); return;
     }
     if (S.owner && S.owner !== u.uid) {
       lsSet(KEY + '_' + S.owner, S);
-      S = Object.assign(blank(), lsGet(KEY + '_' + u.uid, {})); INK = {}; lsSet(INK_KEY, INK);
+      S = Object.assign(blank(), lsGet(KEY + '_' + u.uid, {})); INK = {}; IDB.clear('ink').catch(() => { }); saveStateIDB(true);
       route(); updateBadges();
     }
     if (!S.owner) { S.owner = u.uid; save(true); }
@@ -2591,7 +2676,9 @@ const Cloud = {
 };
 
 // ===================== 啟動 =====================
-(function boot() {
+(async function boot() {
+  await loadLocal();
+  pruneInk();
   applyTheme();
   setExam(S.exam);
   const dlg = $('#dlg');
@@ -2607,9 +2694,9 @@ const Cloud = {
   setTimeout(() => Paper.draw(), 60);
   if (n) toast(`已把舊版的 ${n.words} 個單字、${n.mis} 題錯題搬過來`, 4000);
   Cloud.init();
-  window.addEventListener('pagehide', () => { studyLeave(); Cloud.flush(); });
+  window.addEventListener('pagehide', () => { studyLeave(); flushInk(); saveStateIDB(true); Cloud.flush(); });
   // iPhone／iPad 切到別的 App 時不一定會觸發 pagehide，所以一離開畫面就立刻上傳
-  document.addEventListener('visibilitychange', () => { if (document.hidden) Cloud.flush(); else if (lsGet('tt17_dirty', null)) Cloud.flush(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { flushInk(); saveStateIDB(true); Cloud.flush(); } else if (lsGet('tt17_dirty', null)) Cloud.flush(); });
   window.addEventListener('online', () => Cloud.flush());
 })();
 
