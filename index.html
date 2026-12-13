@@ -60,7 +60,7 @@ svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .posrow button{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer}
 .posrow button span{color:var(--mute);font-size:12px;margin-left:2px}
 .posrow button[aria-pressed=true]{background:var(--sand);border-color:var(--sand-ink);color:var(--sand-ink)}
-.keyin{-webkit-text-security:disc;font-family:ui-monospace,Menlo,monospace;letter-spacing:.02em}.keyin.show{-webkit-text-security:none}
+#ak,#ak2{font-family:ui-monospace,Menlo,monospace;font-size:15px}.f>span{display:flex;justify-content:space-between;align-items:center}.lnk{border:0;background:none;color:var(--red);font:inherit;font-size:13px;cursor:pointer;padding:0}
 </style>
 </head>
 <body>
@@ -148,7 +148,7 @@ body.immersive main{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 input[type=text],input[type=url],input[type=password],input[type=date],input[type=number],textarea,select{border:0;background:var(--surface2);border-radius:6px;padding:12px 14px;font-size:16px;width:100%;box-shadow:inset 0 0 0 .5px var(--line2)}
 input:focus,textarea:focus,select:focus{outline:none;box-shadow:inset 0 0 0 2px var(--ink)}
 textarea{line-height:1.6;resize:vertical}
-label.f{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+label.f,div.f{display:grid;gap:6px;font-size:14px;color:var(--mute)}
 input[type=checkbox]{accent-color:var(--ink);width:20px;height:20px}
 table.t{width:100%;border-collapse:collapse;font-size:15px}
 .t th{text-align:left;font-weight:500;font-size:13px;color:var(--mute);padding:8px 10px 8px 0;border-bottom:.5px solid var(--line2)}
@@ -2480,14 +2480,17 @@ ROUTES.me = v => {
   const go2 = $('#gout'); if (go2) go2.onclick = () => Cloud.auth.signOut();
   $('#r-exam').onclick = () => examSheet();
   $('#r-date').onclick = () => dateSheet();
-  $('#r-ai').onclick = () => dialog(`<h2>Gemini</h2><label class="f">API key<input type="text" class="keyin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" data-1p-ignore data-lpignore="true" data-form-type="other" name="gemini_key_a" id="ak" value="${esc(c.key)}" placeholder="AIza…"></label><label class="f">備用 API key（選填）<input type="text" class="keyin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" data-1p-ignore data-lpignore="true" data-form-type="other" name="gemini_key_b" id="ak2" value="${esc(c.key2)}" placeholder="AIza…（建在另一個專案）"></label><label class="note" style="display:flex;align-items:center;gap:6px;margin:-2px 0 6px"><input type="checkbox" id="akshow"> 顯示 key（確認有沒有貼對）</label><p class="note" style="margin:-4px 0 4px">第一組額度用完或失效時，會自動改用備用 key。要建在<b>另一個專案</b>才有額外額度。</p><label class="f">或代理網址（選填）<input type="url" id="ap" value="${esc(c.proxy)}" placeholder="https://…"></label><label class="f">模型（留空＝自動選目前可用的）<input type="text" id="am" value="${esc(c.model)}" placeholder="自動（建議）" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+  $('#r-ai').onclick = () => dialog(`<h2>Gemini</h2><div class="f"><span>Gemini 金鑰${c.key ? ` <button class="lnk" id="akclr">清除</button>` : ''}</span><input type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" data-1p-ignore data-lpignore="true" data-form-type="other" name="gm_a" id="ak" value="" placeholder="${c.key ? '已儲存 ' + esc(maskKey(c.key)) + '（要換才重新貼上）' : 'AIza…'}"></div><div class="f"><span>備用金鑰（選填）${c.key2 ? ` <button class="lnk" id="akclr2">清除</button>` : ''}</span><input type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" data-1p-ignore data-lpignore="true" data-form-type="other" name="gm_b" id="ak2" value="" placeholder="${c.key2 ? '已儲存 ' + esc(maskKey(c.key2)) + '（要換才重新貼上）' : 'AIza…（建在另一個專案）'}"></div><p class="note" style="margin:-4px 0 4px">第一組額度用完或失效時，會自動改用備用 key。要建在<b>另一個專案</b>才有額外額度。</p><label class="f">或代理網址（選填）<input type="url" id="ap" value="${esc(c.proxy)}" placeholder="https://…"></label><label class="f">模型（留空＝自動選目前可用的）<input type="text" id="am" value="${esc(c.model)}" placeholder="自動（建議）" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
     <div class="row"><button class="btn solid" id="asave" style="flex:1">儲存</button><button class="btn" id="atest">測試連線</button></div><span class="note" id="ast">到 <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a> 可以免費申請 key。</span>`, (el, close) => {
     // 不用 type=password：iPhone／iPad 會跳「使用高強度密碼」，按下去會把 key 換成亂碼
-    $('#akshow').onchange = e => $$('.keyin', el).forEach(x => x.classList.toggle('show', e.target.checked));
+    // 欄位一律用一般文字、不遮成圓點：iPhone／iPad 看到「密碼欄」或圓點就會跳「使用高強度密碼」，按下去會把 key 換掉
+    let clr1 = false, clr2 = false;
+    $('#akclr') && ($('#akclr').onclick = e => { e.preventDefault(); clr1 = true; $('#ak').placeholder = 'AIza…（已清除，按儲存生效）'; });
+    $('#akclr2') && ($('#akclr2').onclick = e => { e.preventDefault(); clr2 = true; $('#ak2').placeholder = 'AIza…（已清除，按儲存生效）'; });
     const clean = v => v.replace(/\s+/g, '').replace(/^["'「]|["'」]$/g, '');
     const keyOK = v => !v || /^AIza[0-9A-Za-z_-]{30,}$/.test(v);
-    $$('.keyin', el).forEach(x => x.addEventListener('input', () => { const v = clean(x.value); $('#ast').textContent = keyOK(v) ? '' : '這看起來不像 Gemini key（應該是 AIza 開頭、約 39 個字）。如果剛剛按了 Safari 的「使用高強度密碼」，請回 AI Studio 重新複製貼上。'; }));
-    const saveAI = () => lsSet(AI_KEY, { key2: clean($('#ak2').value) === clean($('#ak').value) ? '' : clean($('#ak2').value), key: (clean($('#ak').value) || ($('#ap').value.trim().startsWith('AIza') ? $('#ap').value.trim() : '')), proxy: $('#ap').value.trim().startsWith('AIza') ? '' : $('#ap').value.trim(), model: $('#am').value.trim() });
+    $$('#ak,#ak2', el).forEach(x => x.addEventListener('input', () => { const v = clean(x.value); $('#ast').textContent = keyOK(v) ? '' : '這看起來不像 Gemini key（應該是 AIza 開頭、約 39 個字）。如果剛剛按了 Safari 的「使用高強度密碼」，請回 AI Studio 重新複製貼上。'; }));
+    const saveAI = () => { const k1 = clean($('#ak').value) || (clr1 ? '' : c.key), k2 = clean($('#ak2').value) || (clr2 ? '' : c.key2), px = $('#ap').value.trim(); lsSet(AI_KEY, { key: k1 || (px.startsWith('AIza') ? px : ''), key2: k2 === k1 ? '' : k2, proxy: px.startsWith('AIza') ? '' : px, model: $('#am').value.trim() }); };
     $('#asave').onclick = () => { saveAI(); close(); toast('已儲存'); route(); };
     $('#atest').onclick = async () => {
       saveAI(); const cfg = aiCfg(); const st = $('#ast');
@@ -2537,6 +2540,7 @@ function importLegacyLocal(force) {
   const n = convertLegacy(vocab, mistakes); save(); return n.words || n.mis ? n : null;
 }
 
+const maskKey = k => k.length > 10 ? k.slice(0, 4) + '…' + k.slice(-4) : '••••';
 // ===================== 儲存空間 =====================
 const fmtB = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
 const isOldKey = k => /^toefl_/i.test(k);
