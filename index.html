@@ -51,6 +51,15 @@ svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .pressing{scale:var(--press,1.045);transition:scale .16s cubic-bezier(.2,.9,.3,1),background-color .1s!important}
 @media (hover:hover){.tap:hover{box-shadow:var(--shadow),0 0 0 1px var(--line)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scale:none!important}}
+[data-bank]{transition:opacity .25s ease}[data-bank].used{opacity:.38}
+.bubs button.used:not([aria-pressed=true]){opacity:.4}
+.pbank{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.pbank>div:has(.posrow){grid-column:1/-1}.pbank>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.pbank .wd{font-family:var(--serif);font-size:17px}
+.poschip{border:1px dashed var(--line);background:transparent;border-radius:4px;padding:2px 8px;font:inherit;font-size:13px;color:var(--mute);cursor:pointer}
+.poschip.on{border-style:solid;border-color:var(--sand-ink);color:var(--sand-ink);background:var(--sand)}
+.posrow{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 6px}
+.posrow button{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer}
+.posrow button span{color:var(--mute);font-size:12px;margin-left:2px}
+.posrow button[aria-pressed=true]{background:var(--sand);border-color:var(--sand-ink);color:var(--sand-ink)}
 </style>
 </head>
 <body>
@@ -376,6 +385,9 @@ async function loadLocal() {
       await IDB.setMany('ink', move);
     }
     try { localStorage.removeItem(INK_KEY); } catch { }
+    // 舊版把復原紀錄（hist）一起存，會讓筆跡檔暴增：拿掉後存回去
+    const slim = {}; for (const [k, v] of Object.entries(ink)) if (v && v.hist) { delete v.hist; slim[k] = v; }
+    if (Object.keys(slim).length) await IDB.setMany('ink', slim);
     INK = ink;
     saveStateIDB(true);
   } catch { IDB.ok = false; }
@@ -871,57 +883,82 @@ const LH = W => Math.min(68, Math.max(44, W / 13));
 function createPad(holder, d, onChange) {
   holder.innerHTML = '<canvas></canvas>';
   holder.classList.add('pad');
-  const cv = holder.querySelector('canvas'), ctx = cv.getContext('2d');
-  d.strokes = d.strokes || []; d.rows = d.rows || 4; d.hist = d.hist || [];
-  const snap = () => { d.hist.push(d.strokes.slice()); if (d.hist.length > 50) d.hist.shift(); };
-  const color = () => getComputedStyle(document.body).color;
+  const cv = holder.querySelector('canvas'), ctx = cv.getContext('2d', { desynchronized: true }) || cv.getContext('2d');
+  d.strokes = d.strokes || []; d.rows = d.rows || 4;
+  // 復原紀錄只放在記憶體：以前跟著筆跡一起存，每一筆都複製整份，資料越寫越大、存檔越來越慢 → 卡頓、漏筆
+  delete d.hist; const hist = [];
+  const snap = () => { hist.push(d.strokes.slice()); if (hist.length > 50) hist.shift(); };
+  let color = getComputedStyle(document.body).color, CW = 0, CH = 0, L0 = 0, rows0 = 0;
+  // 整張重畫：只在尺寸改變、復原、擦除時才做
   const draw = () => {
     const W = holder.clientWidth, L = LH(W);
-    holder.style.height = Math.round(L * d.rows) + 'px';
-    holder.style.backgroundSize = `100% ${L}px`;
-    const r = cv.getBoundingClientRect(), k = devicePixelRatio || 1;
-    if (cv.width !== Math.round(r.width * k) || cv.height !== Math.round(r.height * k)) { cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k); }
-    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, r.width, r.height);
-    paint(ctx, d.strokes, r.width, color());
+    if (L !== L0 || d.rows !== rows0) { holder.style.height = Math.round(L * d.rows) + 'px'; holder.style.backgroundSize = `100% ${L}px`; L0 = L; rows0 = d.rows; }
+    const r = cv.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2);
+    CW = r.width; CH = r.height;
+    if (cv.width !== Math.round(CW * k) || cv.height !== Math.round(CH * k)) { cv.width = Math.round(CW * k); cv.height = Math.round(CH * k); }
+    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, CW, CH);
+    color = getComputedStyle(document.body).color;
+    paint(ctx, d.strokes, CW, color);
   };
-  let last = null, cur = null;
+  // 寫字時只畫新增的那幾段（每一格畫面最多畫一次）
+  let raf = 0;
+  const drawNew = () => {
+    raf = 0; if (!cur) return;
+    const a = cur.s.pts, kk = Math.max(CW / 800, .6);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = color;
+    for (let i = Math.max(1, cur.drawn); i < a.length; i++) { ctx.lineWidth = (1.2 + a[i][2] * 2.2) * kk; ctx.beginPath(); ctx.moveTo(a[i - 1][0] * CW, a[i - 1][1] * CW); ctx.lineTo(a[i][0] * CW, a[i][1] * CW); ctx.stroke(); }
+    if (a.length === 1 && cur.drawn === 0) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(a[0][0] * CW, a[0][1] * CW, 1.6 * kk, 0, 7); ctx.fill(); }
+    cur.drawn = a.length;
+  };
+  const queue = () => { if (!raf) raf = requestAnimationFrame(drawNew); };
+  let last = null, cur = null, rect = null;
   for (const t of ['touchstart', 'touchmove', 'touchend']) cv.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   cv.addEventListener('contextmenu', e => e.preventDefault());
-  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.width, e.pressure || .5]; };
+  cv.addEventListener('selectstart', e => e.preventDefault());
+  const pos = e => { const r = rect || cv.getBoundingClientRect(); return [+((e.clientX - r.left) / r.width).toFixed(4), +((e.clientY - r.top) / r.width).toFixed(4), +(e.pointerType === 'pen' ? (e.pressure || .5) : .5).toFixed(2)]; };
+  const finish = () => {
+    if (!cur) return;
+    const s = cur.s; cur = null; if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    if (scrub(CW || cv.clientWidth, d, s)) { holder.animate?.([{ background: 'rgba(200,29,82,.12)' }, { background: 'transparent' }], { duration: 350 }); draw(); }
+    onChange && onChange();
+  };
   cv.addEventListener('pointerdown', e => {
     e.preventDefault();
     if (e.pointerType === 'pen') { Pen.penSeen = true; Pen.penDown = true; }
     if (e.pointerType === 'touch' && !Pen.finger) { if (Pen.penSeen || Pen.penDown || (e.width || 0) > 30) return; last = e.clientY; cv.setPointerCapture(e.pointerId); return; } // 手指預設用來捲動
     if (e.pointerType === 'touch' && Pen.finger && (Pen.penDown || (e.width || 0) > 30)) return; // 手掌
-    cv.setPointerCapture(e.pointerId);
+    if (cur) finish();   // 上一筆沒收到放開（系統吃掉了）→ 先收尾，不讓新的一筆被擋掉
+    try { cv.setPointerCapture(e.pointerId); } catch { }
+    rect = cv.getBoundingClientRect(); if (!CW) draw();
     if (Pen.mode === 'erase') { snap(); erase(pos(e)); return; }
-    snap(); cur = { id: e.pointerId, s: { pts: [pos(e)] } }; d.strokes.push(cur.s); draw();
+    snap(); cur = { id: e.pointerId, drawn: 0, s: { pts: [pos(e)] } }; d.strokes.push(cur.s); queue();
   });
   cv.addEventListener('pointermove', e => {
     if (e.pointerType === 'touch' && !Pen.finger) { if (last != null && !Pen.penDown) { window.scrollBy(0, last - e.clientY); last = e.clientY; } return; }
     if (Pen.mode === 'erase' && e.buttons && !cur) { erase(pos(e)); return; }
     if (!cur || cur.id !== e.pointerId) return;
-    const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
-    for (const x of ev) cur.s.pts.push(pos(x));
-    draw();
+    const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+    for (const x of (ev && ev.length ? ev : [e])) { const p = pos(x), q = cur.s.pts[cur.s.pts.length - 1]; if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) > .0006) cur.s.pts.push(p); }
+    queue();
   });
   const end = e => {
     if (e.pointerType === 'pen') Pen.penDown = false;
-    last = null;
-    if (cur && cur.id === e.pointerId) { const s = cur.s; cur = null; if (scrub(cv.clientWidth, d, s)) holder.animate?.([{ background: 'rgba(200,29,82,.12)' }, { background: 'transparent' }], { duration: 350 }); draw(); onChange && onChange(); }
+    last = null; rect = null;
+    if (cur && cur.id === e.pointerId) { if (e.type === 'pointerup') { const p = pos(e); const q = cur.s.pts[cur.s.pts.length - 1]; if (p[0] !== q[0] || p[1] !== q[1]) cur.s.pts.push(p); } drawNew(); finish(); }
   };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('lostpointercapture', e => { if (cur && cur.id === e.pointerId) { if (e.pointerType === 'pen') Pen.penDown = false; drawNew(); finish(); } });
   function erase(pt) {
-    const W = cv.clientWidth, n = d.strokes.length;
+    const W = CW || cv.clientWidth, n = d.strokes.length;
     d.strokes = d.strokes.filter(s => !s.pts.some(q => Math.hypot((q[0] - pt[0]) * W, (q[1] - pt[1]) * W) < 12));
     if (d.strokes.length !== n) { draw(); onChange && onChange(); }
   }
-  const ro = new ResizeObserver(draw); ro.observe(holder);
+  let rw = 0; const ro = new ResizeObserver(() => { const w = holder.clientWidth; if (w !== rw) { rw = w; if (!cur) draw(); } }); ro.observe(holder);
   onLeave(() => ro.disconnect());
   draw();
   return {
     draw,
-    undo() { d.strokes = d.hist.length ? d.hist.pop() : d.strokes.slice(0, -1); draw(); onChange && onChange(); },
+    undo() { d.strokes = hist.length ? hist.pop() : d.strokes.slice(0, -1); draw(); onChange && onChange(); },
     clear() { snap(); d.strokes = []; draw(); onChange && onChange(); },
     addRow() { d.rows++; draw(); onChange && onChange(); },
     empty: () => !d.strokes.length,
@@ -1591,20 +1628,44 @@ RENDER.cloze = (v, k, it) => {
 function bubbleTask(v, k, it, cfg) {
   // cfg: {codes:[{code,label}], targets:[{id,label,answerCode,evidence,explanation}], slotRe, slotText(code)}
   const pick = cfg.targets.map(() => null); let graded = false;
+  const posSel = {}; let posOpen = null;   // 文意選填：使用者自己猜的詞性（可複選）
+  const POS = [['n.', '名詞'], ['v.', '動詞'], ['adj.', '形容詞'], ['adv.', '副詞'], ['prep.', '介系詞'], ['conj.', '連接詞']];
+  const posOf = s => { s = String(s || '').toLowerCase(); const o = []; if (/adv|副/.test(s)) o.push('adv.'); if (/adj|形/.test(s)) o.push('adj.'); if (/(^|[^a-z])n\.?($|[^a-z])|noun|名/.test(s)) o.push('n.'); if (/(^|[^a-z])v\.?($|[^a-z])|verb|動/.test(s) && !/adv/.test(s)) o.push('v.'); if (/prep|介/.test(s)) o.push('prep.'); if (/conj|連/.test(s)) o.push('conj.'); return o; };
+  const bank = () => cfg.pos ? `<div class="bank pbank">${cfg.pos.map(w => {
+      const used = pick.includes(w.code), sel = posSel[w.code] || [], real = posOf(w.pos);
+      const ok = graded && sel.length && sel.some(x => real.includes(x));
+      return `<div data-bank="${esc(w.code)}" class="${used && !graded ? 'used' : ''}"><b>(${esc(w.code)})</b><span class="wd">${esc(w.word)}</span>
+        <button class="poschip ${sel.length ? 'on' : ''}" data-pos="${esc(w.code)}" ${graded ? 'disabled' : ''} aria-expanded="${posOpen === w.code}">${sel.length ? esc(sel.join(' ')) : '詞性？'}</button>
+        ${graded ? `<span class="note" style="white-space:nowrap">${esc(w.pos || '')}${sel.length ? (ok ? ' <b style="color:var(--green)">✓</b>' : ' <b class="red">✗</b>') : ''}</span>` : ''}
+        ${posOpen === w.code && !graded ? `<div class="posrow">${POS.map(([a, z]) => `<button data-pv="${a}" aria-pressed="${sel.includes(a)}">${a} <span>${z}</span></button>`).join('')}</div>` : ''}</div>`;
+    }).join('')}</div>` : cfg.bankHTML;
+  const dim = () => {
+    $$('[data-bank]', v).forEach(el => el.classList.toggle('used', !graded && pick.includes(el.dataset.bank)));
+    $$('.bubs[data-t]', v).forEach(row => { const t = +row.dataset.t; $$('button', row).forEach(b => b.classList.toggle('used', !graded && pick.some((x, i) => i !== t && x === b.dataset.c))); });
+  };
   const body = () => wordifyHTML(esc(it.body)).replace(cfg.slotRe, (_, n) => { const i = cfg.targets.findIndex(t => String(t.id) === n); const p = pick[i]; return `<span class="slot"><i>${cfg.slotMark(n)}</i>${p ? esc(cfg.slotText(p)) : '&nbsp;'}</span>`; });
   const draw = () => {
     const sc = cfg.targets.reduce((n, t, i) => n + (pick[i] === t.answerCode), 0);
     v.innerHTML = itemHead(k, it) + `<div class="tools"><span>${esc(it.meta || '')}</span><span>${esc(KINDS[k].tip || '')}</span></div>
     <div class="sheet"><div class="book"><div class="prose" id="prose"><p>${body()}</p></div></div>
     <div class="card"><div class="hd"><b>題目</b><span>${cfg.targets.length} 格</span>${graded ? `<span class="score">${sc} / ${cfg.targets.length}</span>` : ''}</div>
-      ${cfg.bankHTML}
+      <div id="bankbox">${bank()}</div>
       ${cfg.targets.map((t, i) => `<div class="q"><div class="p" style="font-size:15px;font-family:var(--sans)"><span class="no">${esc(t.id)}.</span><span>${esc(t.label)}${graded ? `　<b class="red">${pick[i] === t.answerCode ? '○' : '✗ 正解 ' + esc(t.answerCode)}</b>` : ''}</span></div>
         <div class="bubs" data-t="${i}">${cfg.codes.map(c => `<button data-c="${c.code}" aria-pressed="${pick[i] === c.code}" class="${graded && c.code === t.answerCode ? 'ok' : ''}" ${graded ? 'disabled' : ''} aria-label="${esc(c.code)}">${esc(c.code)}</button>`).join('')}</div>
         ${graded ? `<div class="why"><div class="ev">${esc(t.evidence || '')}</div><div>${esc(t.explanation || '')}</div></div>` : ''}</div>`).join('')}
       ${graded ? finishBar(k, it) : '<div class="foot"><span class="note live"></span><button class="btn solid" id="sub">交卷</button></div>'}</div></div>`;
     draw.clock = draw.clock || startClock(); draw.clock.tick();
     bindWords($('#prose'), it.title);
-    $$('.bubs[data-t]', v).forEach(row => row.onclick = e => { const b = e.target.closest('[data-c]'); if (!b || graded) return; pick[+row.dataset.t] = b.dataset.c; $$('button', row).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#prose').innerHTML = `<p>${body()}</p>`; });
+    $$('.bubs[data-t]', v).forEach(row => row.onclick = e => { const b = e.target.closest('[data-c]'); if (!b || graded) return; pick[+row.dataset.t] = b.dataset.c; $$('button', row).forEach(x => x.setAttribute('aria-pressed', x === b)); $('#prose').innerHTML = `<p>${body()}</p>`; bindWords($('#prose'), it.title); dim(); });
+    const bindBank = () => {
+      const bb = $('#bankbox'); if (!bb) return;
+      bb.onclick = e => {
+        const chip = e.target.closest('[data-pos]'), pv = e.target.closest('[data-pv]');
+        if (chip && !graded) { posOpen = posOpen === chip.dataset.pos ? null : chip.dataset.pos; bb.innerHTML = bank(); dim(); return; }
+        if (pv && posOpen) { const a = posSel[posOpen] = posSel[posOpen] || []; const x = pv.dataset.pv; const j = a.indexOf(x); if (j >= 0) a.splice(j, 1); else a.push(x); a.sort((m, n) => POS.findIndex(q => q[0] === m) - POS.findIndex(q => q[0] === n)); bb.innerHTML = bank(); dim(); }
+      };
+    };
+    bindBank(); dim();
     const sub = $('#sub'); if (sub) sub.onclick = () => {
       if (pick.some(x => !x)) { toast('還有空格沒劃記'); return; }
       graded = true;
@@ -1620,14 +1681,14 @@ RENDER.wordchoice = (v, k, it) => bubbleTask(v, k, it, {
   targets: it.slots.map(s => ({ id: s.slotId, label: s.label, answerCode: s.answerCode, evidence: s.evidence, explanation: s.explanation })),
   slotRe: /__\((\d+)\)__/g, slotMark: n => `(${n})`,
   slotText: c => it.wordBank.find(w => w.code === c)?.word || c,
-  bankHTML: `<div class="bank">${it.wordBank.map(w => `<div><b>(${esc(w.code)})</b>${esc(w.word)} <span class="note">${esc(w.pos)}</span></div>`).join('')}</div>`
+  pos: it.wordBank.map(w => ({ code: w.code, word: w.word, pos: w.pos }))
 });
 RENDER.structure = (v, k, it) => bubbleTask(v, k, it, {
   codes: it.missingSentences.map(m => ({ code: m.code })),
   targets: it.targets.map(t => ({ id: t.targetId, label: t.label, answerCode: t.answerCode, evidence: t.evidence, explanation: t.explanation })),
   slotRe: /__\[(\d+)\]__/g, slotMark: n => `[${n}]`,
   slotText: c => { const s = it.missingSentences.find(m => m.code === c)?.text || c; return '(' + c + ') ' + s.split(' ').slice(0, 5).join(' ') + '…'; },
-  bankHTML: `<div style="display:grid;gap:0;margin:6px 0">${it.missingSentences.map(m => `<div style="padding:8px 0;border-bottom:1px solid var(--line2);font-family:var(--serif);font-size:16px;line-height:1.5"><b class="red" style="font-family:var(--sans);font-size:14px">(${esc(m.code)})</b> ${esc(m.text)}</div>`).join('')}</div>`
+  bankHTML: `<div style="display:grid;gap:0;margin:6px 0">${it.missingSentences.map(m => `<div data-bank="${esc(m.code)}" style="padding:8px 0;border-bottom:1px solid var(--line2);font-family:var(--serif);font-size:16px;line-height:1.5"><b class="red" style="font-family:var(--sans);font-size:14px">(${esc(m.code)})</b> ${esc(m.text)}</div>`).join('')}</div>`
 });
 
 // ---------- 學測：混合題 ----------
