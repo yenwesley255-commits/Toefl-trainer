@@ -61,6 +61,21 @@ svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .posrow button span{color:var(--mute);font-size:12px;margin-left:2px}
 .posrow button[aria-pressed=true]{background:var(--sand);border-color:var(--sand-ink);color:var(--sand-ink)}
 #ak,#ak2{font-family:ui-monospace,Menlo,monospace;font-size:15px}.f>span{display:flex;justify-content:space-between;align-items:center}.lnk{border:0;background:none;color:var(--red);font:inherit;font-size:13px;cursor:pointer;padding:0}
+b.tw{font-weight:800;color:var(--ink)}
+.twin{display:grid;gap:18px}.twin>div{border-top:1px solid var(--line);padding-top:8px}.twin h4,.prose h4{margin:4px 0 6px;font-family:var(--sans);font-size:14px;letter-spacing:.04em;color:var(--sand-ink)}
+@media(min-width:900px){.twin{grid-template-columns:1fr 1fr}}
+.chat{display:grid;gap:10px}.chat .msg{border-left:2px solid var(--sand-ink);padding:4px 0 4px 12px}.chat .msg b{font-family:var(--sans);font-size:13px;color:var(--sand-ink)}.chat .msg p{margin:2px 0}
+.mxq .lead{font-family:var(--serif);font-size:17px;line-height:2.2;padding:6px 0}
+.fillb{display:inline-flex;align-items:baseline;gap:4px;margin:0 2px}.fillb .no{font-family:var(--sans);font-size:12px;color:var(--mute)}
+.fillb input{-webkit-appearance:none;appearance:none;width:8.5em;border:0;box-shadow:none;border-bottom:1.5px solid var(--ink);background:transparent;font:inherit;font-size:16px;padding:0 4px;border-radius:0;text-align:center}
+.fillb input.ok{border-color:var(--green);color:var(--green)}.fillb input.no{border-color:var(--red);color:var(--red);text-decoration:line-through}.fillb .fix{font-family:var(--sans);font-size:14px;color:var(--green);font-weight:700}
+.mxq #sa{width:100%;margin-top:8px}
+.bub.sq{border-radius:3px}
+.pics{display:grid;gap:12px;margin:14px 0 4px}@media(min-width:600px){.pics.n2{grid-template-columns:1fr 1fr}}
+.pics figure{margin:0;position:relative}.pics img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;filter:grayscale(1) contrast(1.06);border:1px solid var(--ink);border-radius:2px;background:var(--surface2)}
+.pics .pl{position:absolute;left:0;top:0;background:#fff;border:1px solid var(--ink);font:700 14px var(--sans);padding:1px 8px;z-index:1}
+.pics figcaption{font-size:11px;color:var(--mute);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pics figcaption a{color:inherit}
+.pics .nopic{aspect-ratio:4/3;border:1px dashed var(--line);display:grid;place-items:center;text-align:center;padding:16px;font-size:14px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -1507,7 +1522,7 @@ const KINDS = {
   wc: { exam: 'gsat', group: '選擇題', zh: '文意選填', type: 'wordchoice', tip: '先判斷詞性（名／動／形／副）與單複數，再配對文意。' },
   st: { exam: 'gsat', group: '選擇題', zh: '篇章結構', type: 'structure', tip: '抓代名詞（this, they, such）與轉折詞邏輯。' },
   rd: { exam: 'gsat', group: '選擇題', zh: '閱讀測驗', type: 'read', tip: '先看題幹抓關鍵字，再回原文定位不腦補。' },
-  mx: { exam: 'gsat', group: '混合題', zh: '混合題', type: 'mixed', tip: '選擇＋簡答，依要求精準作答不亂抄。' },
+  mx: { exam: 'gsat', group: '混合題', zh: '混合題', type: 'mixed', tip: '填充要從文章挑字並改字形；多選錯一個也會扣分；簡答直接用文章裡的字。' },
   tr: { exam: 'gsat', group: '非選擇題', zh: '中譯英（手寫）', type: 'translate', tip: '用 Apple Pencil 寫，Gemini 辨識字跡後照學測標準批改。' },
   gw: { exam: 'gsat', group: '非選擇題', zh: '英文作文', type: 'write', tip: '兩段式，分段要清楚。' }
 };
@@ -1586,16 +1601,16 @@ function siblingNext(k, id) {
 const DRAFTS = {};
 function makeQuiz(qs, offset = 0, key) {
   if (key && DRAFTS[key] && DRAFTS[key].qs.length === qs.length && !DRAFTS[key].graded) return DRAFTS[key];
-  const Q = { qs, perm: qs.map(q => shuffle(q.options.map((_, i) => i))), pick: qs.map(() => null), graded: false };
+  const Q = { qs, perm: qs.map(q => shuffle(q.options.map((_, i) => i))), pick: qs.map(() => null), graded: false, tw: quotedWords(qs) };
   if (key) DRAFTS[key] = Q;
   Q.html = () => qs.map((q, i) => {
     const pm = Q.perm[i];
     const opts = pm.map((oi, j) => {
       let cls = '', mark = '';
       if (Q.graded) { if (oi === q.answerIndex) { cls = 'right'; mark = '✓'; } if (Q.pick[i] === oi && oi !== q.answerIndex) { cls = 'wrong'; mark = '✕'; } }
-      return `<button class="opt ${cls}" data-q="${i}" data-o="${oi}" aria-pressed="${Q.pick[i] === oi}" ${Q.graded ? 'disabled' : ''}><span class="bub">${LETTERS[j]}</span><span class="txt">${esc(q.options[oi])}</span><span class="mark">${mark}</span></button>`;
+      return `<button class="opt ${cls}" data-q="${i}" data-o="${oi}" aria-pressed="${Q.pick[i] === oi}" ${Q.graded ? 'disabled' : ''}><span class="bub">${LETTERS[j]}</span><span class="txt">${boldTargets(esc(q.options[oi]), Q.tw)}</span><span class="mark">${mark}</span></button>`;
     }).join('');
-    return `<div class="q"><div class="p"><span class="no">Q${i + 1 + offset}</span><span>${esc(q.prompt)}</span></div><div class="opts">${opts}</div>
+    return `<div class="q"><div class="p"><span class="no">Q${i + 1 + offset}</span><span>${boldTargets(esc(q.prompt), Q.tw)}</span></div><div class="opts">${opts}</div>
       ${Q.graded ? `<div class="why">${q.evidence ? `<div class="ev">依據：${esc(q.evidence)}</div>` : ''}${q.explanation ? `<div>${esc(q.explanation)}</div>` : ''}</div>` : ''}</div>`;
   }).join('');
   Q.bind = (root, onPick) => root.addEventListener('click', e => {
@@ -1613,9 +1628,26 @@ function recordQuiz(k, it, Q, ctxText) {
   logAttempt(k, it.id, it.title, c, Q.qs.length); save();
   return c;
 }
+// 題目在問文章裡某個字（What does the word "comparable" mean…）→ 文章、題幹、選項裡的那個字都變粗體
+function targetWords(it) { return quotedWords([...(it.questions || []), it.mcqQuestion].filter(Boolean), String(it.body || '')); }
+function quotedWords(qs, bodyText) {
+  const out = new Set(), body = bodyText == null ? null : bodyText.toLowerCase();
+  for (const q of qs) {
+    const p = String(q.prompt || '');
+    if (!/word|phrase|term|expression|refer|mean|closest|underlined|bold|單字|字/i.test(p)) continue;
+    for (const m of p.matchAll(/["“”'‘’「]([A-Za-z][A-Za-z '’-]{0,40}?)["“”'’」]/g)) { const w = m[1].trim(); if (w && w.split(/\s+/).length <= 4 && (body == null || body.includes(w.toLowerCase()))) out.add(w); }
+  }
+  return [...out];
+}
+function boldTargets(html, words) {
+  if (!words || !words.length) return html;
+  const re = new RegExp('(<[^>]*>)|\\b(' + words.map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')).join('|') + ')\\b', 'gi');
+  return html.replace(re, (m, tag, w) => tag ? m : `<b class="tw">${w}</b>`);
+}
 function proseHTML(it, zh) {
-  if (zh && it.bilingual?.length) return it.bilingual.map(b => `<p class="zhpair">${wordify(b.en)}<span class="zh">${esc(b.zh)}</span></p>`).join('');
-  return String(it.body || '').split(/\n+/).map(p => `<p>${wordify(p)}</p>`).join('');
+  const tw = targetWords(it), W = t => wordifyHTML(boldTargets(esc(t), tw));
+  if (zh && it.bilingual?.length) return it.bilingual.map(b => `<p class="zhpair">${W(b.en)}<span class="zh">${esc(b.zh)}</span></p>`).join('');
+  return String(it.body || '').split(/\n+/).map(p => `<p>${W(p)}</p>`).join('');
 }
 function finishBar(k, it, again) {
   const nx = siblingNext(k, it.id);
@@ -1628,7 +1660,8 @@ function liveCount() {
   const el = $('.foot .live'); if (!el) return; const v = $('#view'); let n = 0, t = 0;
   const qs = new Set($$('.opt[data-q]', v).map(b => b.dataset.q)); if (qs.size) { t += qs.size; n += new Set($$('.opt[data-q][aria-pressed=true]', v).map(b => b.dataset.q)).size; }
   const rows = $$('.bubs[data-t]', v); if (rows.length) { t += rows.length; n += rows.filter(r => r.querySelector('[aria-pressed=true]')).length; }
-  const ins = $$('input[data-b]', v); if (ins.length) { t += ins.length; n += ins.filter(i => i.value.trim()).length; }
+  const ins = $$('input[data-b], input[data-f]', v); if (ins.length) { t += ins.length; n += ins.filter(i => i.value.trim()).length; }
+  const ms = $$('.opt[data-m]', v); if (ms.length) { t++; if (ms.some(b => b.getAttribute('aria-pressed') === 'true')) n++; }
   for (const id of ['#sa', '#da']) { const a = $(id); if (a) { t++; if (a.value.trim()) n++; } }
   const placed = $$('#ln [data-out]').length, pool = $$('#pool [data-in]').length; if (placed + pool) { t += placed + pool; n += placed; }
   el.innerHTML = t ? `<span class="row" style="gap:10px;flex-wrap:nowrap"><span class="ring" style="--p:${Math.round(n / t * 100)}"></span><span>已作答 ${n} / ${t}</span></span>` : '';
@@ -1786,7 +1819,9 @@ RENDER.structure = (v, k, it) => bubbleTask(v, k, it, {
 });
 
 // ---------- 學測：混合題 ----------
-RENDER.mixed = (v, k, it) => {
+RENDER.mixed = (v, k, it) => it.fill ? mixedV2(v, k, it) : mixedV1(v, k, it);
+// 舊格式（選擇＋簡答）的題目還是照舊顯示
+function mixedV1(v, k, it) {
   const Q = makeQuiz([it.mcqQuestion]); const sq = it.shortQuestion; let ans = '', graded = false;
   const hits = () => (sq.keywords || []).filter(w => ans.toLowerCase().includes(String(w).toLowerCase())).length;
   const shortOk = () => hits() >= Math.min(2, (sq.keywords || []).length);
@@ -1813,7 +1848,61 @@ RENDER.mixed = (v, k, it) => {
     bindFinish(v, () => route());
   };
   draw();
-};
+}
+
+// ---------- 學測混合題（新版：47–48 填充、49 多選、50 簡答，共 10 分）----------
+const normAns = s => String(s || '').toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' -]/g, ' ').replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
+function mixedV2(v, k, it) {
+  const st = DRAFTS[it.id] && DRAFTS[it.id].v2 ? DRAFTS[it.id] : (DRAFTS[it.id] = { v2: true, fill: ['', ''], multi: [], short: '', graded: false });
+  const fa = it.fill.answers, mu = it.multi, sh = it.short, L = 'ABCDEF';
+  const fillOk = i => { const a = normAns(st.fill[i]); return !!a && [fa[i].answer, ...(fa[i].accept || [])].some(x => normAns(x) === a); };
+  const multiWrong = () => mu.options.reduce((n, _, i) => n + (st.multi.includes(i) !== mu.answers.includes(i) ? 1 : 0), 0);
+  const multiPts = () => !st.multi.length ? 0 : [4, 2.4, 0.8][multiWrong()] ?? 0;   // 學測多選：錯 1 個得 3/5、錯 2 個得 1/5
+  const shortOk = () => { const a = normAns(st.short); if (!a) return false; return [sh.answer, ...(sh.accept || [])].some(x => { const b = normAns(x); return b && (a === b || (b.length > 3 && a.includes(b))); }); };
+  const total = () => (fillOk(0) ? 2 : 0) + (fillOk(1) ? 2 : 0) + multiPts() + (shortOk() ? 2 : 0);
+  const textsHTML = () => {
+    const P = t => t.split(/\n+/).map(x => `<p>${wordify(x)}</p>`).join('');
+    if (it.layout === 'chat') return `<div class="chat">${it.texts.map(t => `<div class="msg"><b>${esc(t.label || '')}</b>${P(t.body)}</div>`).join('')}</div>`;
+    if (it.layout === 'two') return `<div class="twin">${it.texts.map(t => `<div>${t.label ? `<h4>${esc(t.label)}</h4>` : ''}${P(t.body)}</div>`).join('')}</div>`;
+    return it.texts.map(t => (t.label ? `<h4>${esc(t.label)}</h4>` : '') + P(t.body)).join('');
+  };
+  const lead = () => esc(it.fill.lead).replace(/__\s*(47|48)\s*__/g, (m, n) => {
+    const i = n === '47' ? 0 : 1, ok = st.graded && fillOk(i);
+    return `<span class="fillb"><span class="no">${n}.</span><input type="search" data-f="${i}" value="${esc(st.fill[i])}" ${st.graded ? 'disabled' : ''} autocapitalize="off" autocorrect="off" spellcheck="false" class="${st.graded ? (ok ? 'ok' : 'no') : ''}">${st.graded && !ok ? `<span class="fix">${esc(fa[i].answer)}</span>` : ''}</span>`;
+  });
+  const draw = () => {
+    const g = st.graded;
+    v.innerHTML = itemHead(k, it) + `<div class="tools"><span>${esc(it.meta || '')}</span><span>${esc(KINDS[k].tip)}</span></div>
+    <div class="sheet"><div class="book"><div class="prose" id="prose">${it.intro ? `<p>${wordify(it.intro)}</p>` : ''}${textsHTML()}</div></div>
+    <div class="card"><div class="hd"><b>題目</b><span>47–50・共 10 分</span>${g ? `<span class="score">${+total().toFixed(1)} / 10</span>` : ''}</div>
+      <div class="q mxq"><div class="p"><span class="no">47–48</span><span>請根據選文內容，從文章中選出兩個單詞，分別填入下列句子空格，並視句型結構需要作適當的字形變化，使句子語意完整、語法正確，且符合全文文意。每格限填一個單詞（word）。<span class="note">（填充，4 分）</span></span></div>
+        <div class="lead">${lead()}</div>
+        ${g ? `<div class="why">${fa.map((a, i) => `<div><b class="${fillOk(i) ? '' : 'red'}">${a.no}. ${fillOk(i) ? '○' : '✗'} ${esc(a.answer)}</b>${a.source && a.source.toLowerCase() !== a.answer.toLowerCase() ? `（原文：${esc(a.source)}）` : ''}　${esc(a.explanation)}</div>`).join('')}</div>` : ''}</div>
+      <div class="q mxq"><div class="p"><span class="no">49</span><span>${esc(mu.prompt)} <span class="note">（多選，4 分）</span></span></div>
+        <div class="opts">${mu.options.map((o, i) => { const on = st.multi.includes(i), right = mu.answers.includes(i); const cls = g ? (right ? 'right' : on ? 'wrong' : '') : ''; return `<button class="opt ${cls}" data-m="${i}" aria-pressed="${on}" ${g ? 'disabled' : ''}><span class="bub sq">${L[i]}</span><span class="txt">${esc(o)}</span><span class="mark">${g ? (right && on ? '✓' : right ? '漏選' : on ? '✗' : '') : ''}</span></button>`; }).join('')}</div>
+        ${g ? `<div class="why"><div><b class="${multiWrong() ? 'red' : ''}">正確答案：${mu.answers.map(i => L[i]).join('、')}　得 ${multiPts()} 分</b>${multiWrong() ? `（錯 ${multiWrong()} 個選項）` : ''}</div><div>${esc(mu.explanation)}</div></div>` : ''}</div>
+      <div class="q mxq"><div class="p"><span class="no">50</span><span>${esc(sh.prompt)} <span class="note">（簡答，2 分）</span></span></div>
+        <input type="text" id="sa" value="${esc(st.short)}" ${g ? 'disabled' : ''} placeholder="用文章裡的字回答" autocapitalize="off" autocorrect="off" spellcheck="false">
+        ${g ? `<div class="why"><div><b class="${shortOk() ? '' : 'red'}">${shortOk() ? '○ 答對' : '✗ 參考答案'}：${esc(sh.answer)}</b></div><div>${esc(sh.explanation)}</div></div>` : ''}</div>
+      ${g ? finishBar(k, it) : '<div class="foot"><span class="note live"></span><button class="btn solid" id="sub">交卷</button></div>'}</div></div>`;
+    draw.clock = draw.clock || startClock(); draw.clock.tick();
+    bindWords($('#prose'), it.title);
+    $$('[data-f]', v).forEach(x => x.oninput = () => { st.fill[+x.dataset.f] = x.value; });
+    $$('[data-m]', v).forEach(b => b.onclick = () => { const i = +b.dataset.m, j = st.multi.indexOf(i); if (j >= 0) st.multi.splice(j, 1); else st.multi.push(i); b.setAttribute('aria-pressed', st.multi.includes(i)); });
+    const sa = $('#sa'); if (sa) sa.oninput = () => { st.short = sa.value; };
+    const sub = $('#sub'); if (sub) sub.onclick = () => {
+      if (!st.fill[0].trim() || !st.fill[1].trim() || !st.multi.length || !st.short.trim()) { toast('四小題都要作答'); return; }
+      st.graded = true;
+      const ctx = (it.intro + ' ' + it.texts.map(t => (t.label ? t.label + ': ' : '') + t.body).join(' ')).slice(0, 900);
+      fa.forEach((a, i) => { if (!fillOk(i)) addMistake({ itemId: it.id, q: i, kind: k, title: it.title, prompt: `${a.no}. ${it.fill.lead}`, options: null, answer: a.answer, chosen: st.fill[i], evidence: a.source ? '原文：' + a.source : '', explanation: a.explanation, context: ctx }); });
+      if (multiWrong()) addMistake({ itemId: it.id, q: 2, kind: k, title: it.title, prompt: mu.prompt + '\n' + mu.options.map((o, i) => `(${L[i]}) ${o}`).join('\n'), options: null, answer: mu.answers.map(i => L[i]).join(', '), chosen: st.multi.sort((a, b) => a - b).map(i => L[i]).join(', '), evidence: '', explanation: mu.explanation, context: ctx });
+      if (!shortOk()) addMistake({ itemId: it.id, q: 3, kind: k, title: it.title, prompt: sh.prompt, options: null, answer: sh.answer, chosen: st.short, evidence: '', explanation: sh.explanation, context: ctx });
+      logAttempt(k, it.id, it.title, +total().toFixed(1), 10); save(); draw();
+    };
+    bindFinish(v, () => { DRAFTS[it.id] = null; route(); });
+  };
+  draw();
+}
 
 // ---------- 聽力 ----------
 function playerHTML(lines) {
@@ -2010,16 +2099,25 @@ JSON：{"title":"英文標題","minutes":7,"targetWords":"80–120","minWords":7
 JSON：{"title":"Academic Discussion: 主題","minutes":10,"targetWords":"100–150","minWords":95,"maxWords":185,"promptEn":"Professor 和兩位同學的發言全文","hintZh":"繁中寫作提示，條列","translationZh":"題目繁中翻譯","sampleEssay":"英文範文"}`,
   ess: () => `一題英文論說文（同意或不同意，建議 20 分鐘、250–320 字）。
 JSON：{"title":"Essay: 主題","minutes":20,"targetWords":"250–320","minWords":220,"maxWords":380,"promptEn":"英文題目","hintZh":"繁中四段式架構建議","translationZh":"題目繁中翻譯","sampleEssay":"英文範文"}`,
-  gw: () => `一題學測英文作文（兩段式，建議 30 分鐘、120 字以上），題目提示用繁體中文寫，說明兩段各寫什麼。
-JSON：{"title":"學測作文：主題","minutes":30,"targetWords":"150–220","minWords":120,"maxWords":280,"promptEn":"繁中題目提示（說明兩段內容）","hintZh":"繁中寫作提示","translationZh":"一句話說明這題要寫什麼","sampleEssay":"英文範文（兩段）"}`,
+  gw: () => `一題學測英文作文（第參部分非選擇題「二、英文作文」，占 20 分，文長至少 120 個單詞），完全照近年學測出題方式。題型三選一（隨機）：
+・"picture"：看 1–2 張照片（A、B）比較或描述，例如兩種教室、兩種旅遊氛圍、寵物與飼主。
+・"story"：兩張照片呈現一個情境，第一段描述場景與正在發生的事，第二段寫接下來的發展和結果。
+・"issue"：台灣近期的新聞、政策或校園議題（例如手機管理、優先席、行動支付、短影音），不附圖。
+promptEn 用繁體中文寫，格式像真的考卷：「【提示】」開頭，先用 1–2 句交代背景，再寫「請依據下列（兩張）圖片的內容，寫一篇英文作文，文分兩段。第一段……，第二段……。」
+pictures：picture／story 題要給 1–2 張；issue 題給空陣列。每張的 query 是拿去 Wikimedia Commons 找真實照片的英文關鍵字（2–4 個具體名詞，例如 "classroom tablets students"、"crowded night market"），desc 用繁中描述這張圖應該呈現什麼。
+JSON：{"title":"學測作文：主題","type":"picture","minutes":30,"targetWords":"120 字以上","minWords":120,"maxWords":260,"promptEn":"【提示】……","pictures":[{"label":"A","query":"","desc":""}],"hintZh":"繁中寫作提示：兩段各寫什麼、可用句型","translationZh":"一句話說明這題要寫什麼","sampleEssay":"英文範文（兩段，約 150–180 字）"}`,
   cz: () => `一篇學測綜合測驗（克漏字）短文（約 200 字），含 5 個空格，依序標成 __(1)__ 到 __(5)__，考搭配詞、時態、轉折語、字彙。
 JSON：{"title":"綜合測驗：主題","meta":"綜合測驗（克漏字）","body":"含 5 個空格的全文","questions":[{"prompt":"第 (1) 格（考點）","options":["四個單字或片語"],"answerIndex":0,"evidence":"","explanation":"繁中解析"}]}`,
   wc: () => `一篇學測文意選填短文（約 220 字），含 10 個空格 __(1)__ 到 __(10)__，提供 10 個選項 (A)–(J)，每個選項剛好用一次，詞性要有區別度。
 JSON：{"title":"文意選填：主題","meta":"文意選填（10 選 10）","body":"含 10 個空格的全文","wordBank":[{"code":"A","word":"","pos":"v."}],"slots":[{"slotId":"1","label":"空格 (1)（考點提示）","answerCode":"C","evidence":"","explanation":"繁中解析"}]}`,
   st: () => `一篇學測篇章結構文章（約 250 字），有 4 個位置 __[1]__ 到 __[4]__ 的句子被抽掉；提供 5 個句子 (A)–(E)，其中 1 句是干擾。
 JSON：{"title":"篇章結構：主題","meta":"篇章結構（4 空 5 選）","body":"含 4 個位置的全文","missingSentences":[{"code":"A","text":""}],"targets":[{"targetId":"1","label":"位置 [1]","answerCode":"A","evidence":"","explanation":"繁中解析"}]}`,
-  mx: () => `一篇學測混合題文章（約 200 字，含數據或調查結果），附 1 題四選一和 1 題簡答／擷取題。
-JSON：{"title":"混合題：主題","meta":"混合題（選擇＋簡答）","body":"全文","mcqQuestion":{"prompt":"","options":["","","",""],"answerIndex":0,"evidence":"","explanation":""},"shortQuestion":{"prompt":"繁中說明作答方式的簡答題","keywords":["判分關鍵字，中英文都列，3–6 個"],"keyAnswer":"參考答案","evidence":"","explanation":""}}`
+  mx: () => `一組學測英文「第貳部分：混合題」（占 10 分，1 個題組，題號 47–50），完全照近年學測格式：
+・題文三選一（隨機）：layout "two" = 兩篇相關但對照的短文（例如兩種入侵物種、兩起事件、兩種做法，各 150–190 字，並排）；layout "chat" = 一段網路聊天室／論壇討論（4–6 則留言，每則 40–70 字，留言者有名字和立場）；layout "single" = 一篇 300–360 字的文章（可含調查數據）。可加一段 30–60 字的導言 intro。
+・47–48 填充（4 分）：題目固定說明「請根據選文內容，從文章中選出兩個單詞，分別填入下列句子空格，並視句型結構需要作適當的字形變化，使句子語意完整、語法正確，且符合全文文意。每格限填一個單詞（word）。」給 1–2 句摘要句，含 __47__ 和 __48__ 兩個空格；答案必須是文章裡出現過的單詞（可改詞性或時態，例如 release → releasing、danger → dangerous）。
+・49 多選（4 分）：英文題幹 "From (A) to (F) below, choose the ONES that are true …"，6 個英文敘述，正確的 2–4 個。
+・50 簡答（2 分）：英文問題，答案是文章裡的一個單詞或短語，例如 "Which word in the passage means '…'?" 或問文章提到的某個細節。
+JSON：{"title":"混合題：主題","layout":"two","intro":"導言（可空字串）","texts":[{"label":"two 用短標題；chat 用留言者名字；single 留空","body":"內文，段落用 \\n 分隔"}],"fill":{"lead":"含 __47__ 和 __48__ 的摘要句","answers":[{"no":47,"answer":"正確填寫形式","source":"文章裡的原字","accept":["其他也算對的寫法"],"explanation":"繁中解析：出處與字形變化理由"},{"no":48,"answer":"","source":"","accept":[],"explanation":""}]},"multi":{"prompt":"From (A) to (F) below, choose the ONES that are true …","options":["六個英文敘述"],"answers":[0,3],"explanation":"繁中解析：逐項說明對錯"},"short":{"prompt":"英文問題","answer":"參考答案","accept":["也算對的答案"],"explanation":"繁中解析"}}`
 };
 const S_ = v => String(v ?? '').trim();
 const arr = v => Array.isArray(v) ? v : [];
@@ -2051,7 +2149,13 @@ function normalize(k, r) {
   if (t === 'repeat') return arr(r.items).map(x => ({ title: S_(x.title) || title, sentence: S_(x.sentence), tip: S_(x.tip) })).filter(x => x.sentence);
   if (t === 'interview') { if (!S_(r.prompt)) throw { message: '題目是空的' }; return [{ title, prompt: S_(r.prompt), checklist: arr(r.checklist).map(S_).filter(Boolean).slice(0, 5) }]; }
   if (t === 'build') return arr(r.items).map(x => ({ title: S_(x.title) || S_(x.prompt) || title, prompt: S_(x.prompt), context: S_(x.context), chunks: arr(x.chunks).map(S_).filter(Boolean), answer: S_(x.answer), tip: S_(x.tip) })).filter(x => x.chunks.length >= 3 && x.answer).map(x => ({ ...x, answer: x.chunks.join(' ') }));
-  if (t === 'write') { if (!S_(r.promptEn)) throw { message: '題目是空的' }; const d = { em: [7, '80–120', 75, 145], disc: [10, '100–150', 95, 185], ess: [20, '250–320', 220, 380], gw: [30, '150–220', 120, 280] }[k]; return [{ title, minutes: +r.minutes || d[0], targetWords: S_(r.targetWords) || d[1], minWords: +r.minWords || d[2], maxWords: +r.maxWords || d[3], promptEn: S_(r.promptEn), hintZh: S_(r.hintZh), translationZh: S_(r.translationZh), sampleEssay: S_(r.sampleEssay) }]; }
+  if (t === 'write') {
+    if (!S_(r.promptEn)) throw { message: '題目是空的' };
+    const d = { em: [7, '80–120', 75, 145], disc: [10, '100–150', 95, 185], ess: [20, '250–320', 220, 380], gw: [30, '120 字以上', 120, 260] }[k];
+    const out = { title, minutes: +r.minutes || d[0], targetWords: S_(r.targetWords) || d[1], minWords: +r.minWords || d[2], maxWords: +r.maxWords || d[3], promptEn: S_(r.promptEn), hintZh: S_(r.hintZh), translationZh: S_(r.translationZh), sampleEssay: S_(r.sampleEssay) };
+    if (k === 'gw') { out.type = S_(r.type) || 'issue'; out.pictures = arr(r.pictures).map((x, i) => ({ label: S_(x.label) || 'AB'[i], query: S_(x.query), desc: S_(x.desc) })).filter(x => x.query || x.desc).slice(0, 2); }
+    return [out];
+  }
   if (t === 'cloze') { const qs = arr(r.questions).map(fixQ); const n = (S_(r.body).match(/__\(\d+\)__/g) || []).length; if (!n || n !== qs.length) throw { message: '空格數和題數對不上' }; return [{ title, meta: S_(r.meta), body: S_(r.body), questions: qs }]; }
   if (t === 'wordchoice') {
     const bank = arr(r.wordBank).map(w => ({ code: S_(w.code).toUpperCase().slice(0, 1), word: S_(w.word), pos: S_(w.pos) })).filter(w => w.code && w.word);
@@ -2065,10 +2169,41 @@ function normalize(k, r) {
     if (ms.length < 3 || !tg.length) throw { message: '句子或位置不完整' };
     return [{ title, meta: S_(r.meta), body: S_(r.body), missingSentences: ms, targets: tg }];
   }
-  if (t === 'mixed') { const sq = r.shortQuestion || {}; return [{ title, meta: S_(r.meta), body: S_(r.body), mcqQuestion: fixQ(r.mcqQuestion || {}), shortQuestion: { prompt: S_(sq.prompt), keywords: arr(sq.keywords).map(S_).filter(Boolean), keyAnswer: S_(sq.keyAnswer), evidence: S_(sq.evidence), explanation: S_(sq.explanation) } }]; }
+  if (t === 'mixed') {
+    const layout = ['two', 'chat', 'single'].includes(S_(r.layout)) ? S_(r.layout) : 'single';
+    const texts = arr(r.texts).map(x => ({ label: S_(x.label), body: S_(x.body) })).filter(x => x.body);
+    const all = (S_(r.intro) + ' ' + texts.map(x => x.body).join(' ')).toLowerCase();
+    const f = r.fill || {}, fa = arr(f.answers).map((a, i) => ({ no: +a.no || 47 + i, answer: S_(a.answer), source: S_(a.source), accept: arr(a.accept).map(S_).filter(Boolean), explanation: S_(a.explanation) })).filter(a => a.answer).slice(0, 2);
+    const m = r.multi || {}, mo = arr(m.options).map(S_).filter(Boolean).slice(0, 6), ma = [...new Set(arr(m.answers).map(n => parseInt(n, 10)).filter(n => n >= 0 && n < mo.length))];
+    const sh = r.short || {};
+    if (!texts.length || fa.length < 2 || !/__\s*47\s*__/.test(S_(f.lead)) || !/__\s*48\s*__/.test(S_(f.lead))) throw { message: '填充題不完整' };
+    if (fa.some(a => a.source && !all.includes(a.source.toLowerCase().slice(0, Math.max(4, a.source.length - 2))))) throw { message: '填充答案不是文章裡的字' };
+    if (mo.length < 5 || ma.length < 1) throw { message: '多選題不完整' };
+    if (!S_(sh.prompt) || !S_(sh.answer)) throw { message: '簡答題不完整' };
+    return [{ title, v: 2, meta: '混合題（填充・多選・簡答）', layout, intro: S_(r.intro), texts, fill: { lead: S_(f.lead), answers: fa }, multi: { prompt: S_(m.prompt), options: mo, answers: ma.sort((a, b) => a - b), explanation: S_(m.explanation) }, short: { prompt: S_(sh.prompt), answer: S_(sh.answer), accept: arr(sh.accept).map(S_).filter(Boolean), explanation: S_(sh.explanation) } }];
+  }
   throw { message: '不支援的題型' };
 }
 const GEN = { busy: {} };
+const stripTags = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+async function findPhoto(query) {
+  if (!query) return {};
+  const tries = [query, query.split(/\s+/).slice(0, 2).join(' ')];
+  for (const q of [...new Set(tries)]) {
+    const u = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=900&gsrsearch=' + encodeURIComponent('filetype:bitmap ' + q);
+    const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 12000);
+    let j; try { j = await (await fetch(u, { signal: ac.signal })).json(); } catch { j = null; } finally { clearTimeout(to); }
+    const pages = Object.values(j?.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+    for (const pg of pages) {
+      const ii = pg.imageinfo?.[0]; if (!ii || !/jpe?g|png/.test(ii.mime || '')) continue;
+      if ((ii.width || 0) < 600 || (ii.height || 0) < 380 || ii.width / ii.height > 2.2 || ii.height / ii.width > 1.3) continue;
+      const em = ii.extmetadata || {};
+      const lic = stripTags(em.LicenseShortName?.value); if (/fair use|non-free/i.test(lic)) continue;
+      return { url: ii.thumburl || ii.url, page: ii.descriptionurl, credit: [stripTags(em.Artist?.value).slice(0, 60), lic].filter(Boolean).join('・') + '・Wikimedia Commons' };
+    }
+  }
+  return {};
+}
 async function generateItems(k, { level = 'std', topic = '', useWords = false, count = 5 } = {}) {
   const K = KINDS[k];
   const words = useWords ? Object.values(allCards()).filter(c => c.zh).sort((a, b) => boxOf(a.id) - boxOf(b.id) || Math.random() - .5).slice(0, 8) : [];
@@ -2097,6 +2232,8 @@ ${SPEC[k](count)}
     catch (e2) { if (e2 && ['no_ai', 'http', 'net', 'model'].includes(e2.code)) throw e2; throw { message: 'AI 連續兩次出的題目都不完整，換個主題或難度再試。' }; }
   }
   const ids = [];
+  // 學測作文的照片：到 Wikimedia Commons 找真實照片（可自由使用、會標出處），顯示時轉黑白
+  for (const it of items) if (it.pictures && it.pictures.length) { GEN.note && GEN.note('找作文用的照片…'); for (const p of it.pictures) { try { Object.assign(p, await findPhoto(p.query)); } catch { } } }
   for (const it of items) { const id = uid('g'); it.id = id; S.items[id] = { id, kind: k, ts: Date.now() + ids.length, item: it, level, topic, words: words.map(c => c.en) }; ids.push(id); }
   save();
   return ids;
@@ -2118,7 +2255,7 @@ function genSheet(k) {
     seg('#g-lv', 'level'); seg('#g-n', 'count', true);
     $('#g-go').onclick = async () => {
       o.topic = $('#g-topic').value.trim(); o.useWords = !!$('#g-w')?.checked; lsSet('tt17_gen', o);
-      const b = $('#g-go'), st = $('#g-st'); b.disabled = true; b.textContent = '出題中…';
+      const b = $('#g-go'), st = $('#g-st'); b.disabled = true; b.textContent = '出題中…'; GEN.note = t => { if ($('#g-st')) $('#g-st').textContent = t; };
       let s = 0; const h = setInterval(() => { if (st.isConnected) st.textContent = `Gemini 正在出題，${++s} 秒（通常 10–40 秒）。可以先關掉，出好會通知你。`; }, 1000);
       GEN.busy[k] = true; if (parseHash().name === 'k') route();
       try {
@@ -2153,6 +2290,7 @@ RENDER.write = (v, k, it) => {
     v.innerHTML = itemHead(k, it) + `<div class="tools"><span>${esc(TASK_EN[k] || '')}・建議 ${it.minutes} 分鐘・${esc(it.targetWords)} 字</span>
       <button class="link" data-t="hint">${show.hint ? '收起提示' : '看寫作提示'}</button><button class="link" data-t="zh">${show.zh ? '收起中文' : '題目中文'}</button>${tpl ? `<button class="link" data-t="tpl">${show.tpl ? '收起骨架' : '看骨架'}</button>` : ''}<button class="link" data-t="sample">${show.sample ? '收起範文' : '看範文'}</button></div>
     <div class="sheet"><div class="book"><div class="prose" id="prose">${String(it.promptEn).split(/\n+/).map(p => `<p>${wordify(p)}</p>`).join('')}</div>
+      ${it.pictures && it.pictures.length ? `<div class="pics n${it.pictures.length}">${it.pictures.map(p => `<figure>${it.pictures.length > 1 ? `<span class="pl">${esc(p.label)}</span>` : ''}${p.url ? `<img src="${esc(p.url)}" alt="${esc(p.desc)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'nopic',textContent:'（圖片載入失敗）${esc(p.desc).replace(/'/g, '')}'}))">` : `<div class="nopic">（找不到照片，請依描述想像）${esc(p.desc)}</div>`}${p.credit ? `<figcaption>${p.page ? `<a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.credit)}</a>` : esc(p.credit)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
       ${show.zh ? `<div style="border-top:1px solid var(--line);padding-top:12px;white-space:pre-line;font-size:15px;color:var(--mute)">${esc(it.translationZh)}</div>` : ''}
       ${show.hint ? `<div style="border-left:2px solid var(--red);padding-left:14px;margin-top:16px;white-space:pre-line;font-size:15px">${esc(it.hintZh)}</div>` : ''}
       ${show.tpl && tpl ? `<div style="margin-top:16px"><div class="note">${esc(tpl.title)}・${esc(tpl.desc)}</div><div style="white-space:pre-line;font-family:var(--serif);font-size:16px;background:var(--surface2);padding:14px">${esc(tpl.skeleton)}</div></div>` : ''}
@@ -2191,7 +2329,7 @@ RENDER.write = (v, k, it) => {
       : `依 TOEFL iBT 2026 新制寫作評分標準（${TASK_EN[k]}），0–5 分，0.5 分為單位。`;
     const prompt = `你是嚴格但友善的英文寫作老師，學生是台灣高中生。${rubric}
 題目：${it.promptEn}
-建議字數：${it.targetWords}
+${it.pictures && it.pictures.length ? '題目附的圖片：' + it.pictures.map(p => `圖 ${p.label}：${p.desc}`).join('；') + '\n' : ''}建議字數：${it.targetWords}
 ${hand ? '學生的作答是附上的手寫圖片，先把它逐字辨識成文字放在 read 欄位（辨識不出的字寫成 [?]，不要因字跡扣分）。' : '學生的作答：\n' + dr.t}
 只回 JSON：{"read":"${hand ? '辨識出的全文' : ''}","score":數字,"max":${gsat ? 20 : 5},"summary":"繁體中文，兩句以內的總評","strengths":["繁體中文"],"issues":[{"quote":"學生原句片段","fix":"改正後的寫法","why":"繁體中文說明"}],"revised":"保留學生想法、修正後的完整版本"}
 issues 最多 8 條，挑最影響分數的。`;
