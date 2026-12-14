@@ -463,8 +463,11 @@ function geminiErr(status, msg) {
   return `Gemini 回應 ${status}${m ? '：' + m.slice(0, 140) : ''}`;
 }
 // parts: [{text}] / [{inline_data:{mime_type,data}}] / [{file_data:{file_uri}}]
+// 最近一次 AI 呼叫的紀錄：用哪個模型、花幾秒、試了幾次（顯示在批改結果旁邊，方便看出慢在哪裡）
+let AI_LAST = null;
+const aiInfo = () => { const x = AI_LAST; if (!x) return ''; const name = x.model.replace(/^gemini-/, '').replace(/-flash-lite$/, ' Flash-Lite').replace(/-flash$/, ' Flash'); return `${name}・${(x.ms / 1000).toFixed(1)} 秒${x.tries > 1 ? `・試了 ${x.tries} 次` : ''}${x.key ? '・備用 key' : ''}${x.waited ? `・排隊 ${Math.round(x.waited / 1000)} 秒` : ''}`; };
 async function gemini(parts, { json = true, temp = .4, schema = null, keyIndex = null } = {}) {
-  const c = aiCfg();
+  const c = aiCfg(); const T0 = performance.now(); let TRIES = 0, WAITED = 0;
   if (!c.key && !c.proxy) throw { code: 'no_ai', message: '還沒設定 Gemini。到「我」→ Gemini 貼上 API key。' };
   const body = { contents: [{ role: 'user', parts }] };
   if (json) { body.generationConfig = { responseMimeType: 'application/json', temperature: temp }; if (schema) body.generationConfig.responseSchema = schema; }
@@ -504,10 +507,11 @@ async function gemini(parts, { json = true, temp = .4, schema = null, keyIndex =
           const b = Object.assign({}, body, Object.keys(gc).length ? { generationConfig: gc } : {});
           const ac = new AbortController(), to = setTimeout(() => ac.abort(), parts.some(p => p.inline_data) ? 120e3 : 75e3);
           let r;
+          TRIES++;
           try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b), signal: ac.signal }); }
           catch (e) { clearTimeout(to); if (e && e.name === 'AbortError') { lastErr = { code: 'net', message: `Gemini 太久沒回應（${model}）。` }; break; } if (attempt < 1) { await sleep(1500); continue; } throw { code: 'net', message: '連不到 Gemini（網路或瀏覽器擋住了）。' }; }
           clearTimeout(to);
-          if (r.ok) { const data = await r.json(); if (lsGet(MODEL_OK, '') !== model) lsSet(MODEL_OK, model); return data; }
+          if (r.ok) { const data = await r.json(); if (lsGet(MODEL_OK, '') !== model) lsSet(MODEL_OK, model); AI_LAST = { model, key: ki, ms: performance.now() - T0, tries: TRIES, waited: WAITED }; return data; }
           let err = {}; try { err = (await r.json()).error || {}; } catch { }
           const msg = String(err.message || '');
           // 這個模型不支援指定格式／思考設定 → 拿掉再試
@@ -555,7 +559,7 @@ async function gemini(parts, { json = true, temp = .4, schema = null, keyIndex =
         }
       }
       // 所有 key、所有模型都只是「每分鐘太多次」→ 等一下再全部重試一輪
-      if (!data && busyErr && round === 0) { const sec = Math.min(30, Math.max(5, parseFloat(busyErr.retry) || 12)); toast(`AI 忙線中，${Math.round(sec)} 秒後自動重試…`, 3500); await sleep(sec * 1000); }
+      if (!data && busyErr && round === 0) { const sec = Math.min(30, Math.max(5, parseFloat(busyErr.retry) || 12)); toast(`AI 忙線中，${Math.round(sec)} 秒後自動重試…`, 3500); WAITED += sec * 1000; await sleep(sec * 1000); }
     }
     if (!data) throw busyErr || { code: 'http', message: 'Gemini 沒有回應，再試一次。' };
   }
@@ -945,14 +949,24 @@ function createPad(holder, d, onChange) {
     color = getComputedStyle(document.body).color;
     paint(ctx, d.strokes, CW, color);
   };
+  const bbox = s => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of s.pts) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; } return [x0 * CW, y0 * CW, x1 * CW, y1 * CW]; };
+  const redrawAround = s => {
+    if (!CW || !s.pts.length) return draw();
+    const pad = 8, b = bbox(s), r = [b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad];
+    ctx.save(); ctx.beginPath(); ctx.rect(r[0], r[1], r[2] - r[0], r[3] - r[1]); ctx.clip(); ctx.clearRect(r[0], r[1], r[2] - r[0], r[3] - r[1]);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = color; ctx.fillStyle = color;
+    const k = Math.max(CW / 800, .6);
+    for (const t of d.strokes) { if (!t.pts.length) continue; const q = bbox(t); if (q[2] < r[0] - pad || q[0] > r[2] + pad || q[3] < r[1] - pad || q[1] > r[3] + pad) continue; paintStroke(ctx, t.pts, CW, k); }
+    ctx.restore();
+  };
   // 寫字時只畫新增的那幾段（每一格畫面最多畫一次）
   let raf = 0;
   const drawNew = () => {
     raf = 0; if (!cur) return;
     const a = cur.s.pts, kk = Math.max(CW / 800, .6);
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = color;
-    for (let i = Math.max(1, cur.drawn); i < a.length; i++) { ctx.lineWidth = (1.2 + a[i][2] * 2.2) * kk; ctx.beginPath(); ctx.moveTo(a[i - 1][0] * CW, a[i - 1][1] * CW); ctx.lineTo(a[i][0] * CW, a[i][1] * CW); ctx.stroke(); }
-    if (a.length === 1 && cur.drawn === 0) { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(a[0][0] * CW, a[0][1] * CW, 1.6 * kk, 0, 7); ctx.fill(); }
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = color; ctx.fillStyle = color;
+    // 只畫新增的段落（最後一段等下一點進來才定型，所以往回補畫一段）
+    if (a.length > 1) paintStroke(ctx, a, CW, kk, Math.max(1, cur.drawn - 1));
     cur.drawn = a.length;
   };
   const queue = () => { if (!raf) raf = requestAnimationFrame(drawNew); };
@@ -960,11 +974,12 @@ function createPad(holder, d, onChange) {
   for (const t of ['touchstart', 'touchmove', 'touchend']) cv.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('selectstart', e => e.preventDefault());
-  const pos = e => { const r = rect || cv.getBoundingClientRect(); return [+((e.clientX - r.left) / r.width).toFixed(4), +((e.clientY - r.top) / r.width).toFixed(4), +(e.pointerType === 'pen' ? (e.pressure || .5) : .5).toFixed(2)]; };
+  const pos = e => { const r = rect || cv.getBoundingClientRect(); return [+((e.clientX - r.left) / r.width).toFixed(4), +((e.clientY - r.top) / r.width).toFixed(4), +(e.pointerType === 'pen' ? (e.pressure || 0) : .4).toFixed(2)]; };
   const finish = () => {
     if (!cur) return;
     const s = cur.s; cur = null; if (raf) { cancelAnimationFrame(raf); raf = 0; }
     if (scrub(CW || cv.clientWidth, d, s)) { holder.animate?.([{ background: 'rgba(200,29,82,.12)' }, { background: 'transparent' }], { duration: 350 }); draw(); }
+    else redrawAround(s);   // 收筆後只把這一筆附近重畫成平滑曲線（頭尾變細也在這時定型），不用整張重畫
     onChange && onChange();
   };
   cv.addEventListener('pointerdown', e => {
@@ -983,13 +998,18 @@ function createPad(holder, d, onChange) {
     if (Pen.mode === 'erase' && e.buttons && !cur) { erase(pos(e)); return; }
     if (!cur || cur.id !== e.pointerId) return;
     const ev = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
-    for (const x of (ev && ev.length ? ev : [e])) { const p = pos(x), q = cur.s.pts[cur.s.pts.length - 1]; if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) > .0006) cur.s.pts.push(p); }
+    for (const x of (ev && ev.length ? ev : [e])) {
+      const p = pos(x), A = cur.s.pts, q = A[A.length - 1];
+      if (!p[2]) p[2] = q[2];                       // Pencil 偶爾回報 0 → 沿用上一點
+      if (A.length === 1 && !A[0][2]) A[0][2] = p[2]; // 下筆那一點的 0 → 用第二點補
+      if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) > .0006) A.push(p);
+    }
     queue();
   });
   const end = e => {
     if (e.pointerType === 'pen') Pen.penDown = false;
     last = null; rect = null;
-    if (cur && cur.id === e.pointerId) { if (e.type === 'pointerup') { const p = pos(e); const q = cur.s.pts[cur.s.pts.length - 1]; if (p[0] !== q[0] || p[1] !== q[1]) cur.s.pts.push(p); } drawNew(); finish(); }
+    if (cur && cur.id === e.pointerId) { if (e.type === 'pointerup') { const p = pos(e); const q = cur.s.pts[cur.s.pts.length - 1]; p[2] = q[2]; if (Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) > .0006) cur.s.pts.push(p); } if (cur.s.pts.length === 1 && !cur.s.pts[0][2]) cur.s.pts[0][2] = .3; drawNew(); finish(); }
   };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   cv.addEventListener('lostpointercapture', e => { if (cur && cur.id === e.pointerId) { if (e.pointerType === 'pen') Pen.penDown = false; drawNew(); finish(); } });
@@ -1010,14 +1030,38 @@ function createPad(holder, d, onChange) {
     toBlob: () => strokesToBlob(d.strokes)
   };
 }
+// 筆寬：壓力取前後平均（不會一點忽粗忽細）；頭尾 3 點逐漸變細，像真的筆
+// 舊資料裡頭尾的壓力可能被補成 0.5（下筆、收筆瞬間 Pencil 回報 0）→ 跟鄰點差太多就改用鄰點的
+function penP(a, i) {
+  const n = a.length, p = j => {
+    let v = a[j][2];
+    if (j === 0 && n > 1 && Math.abs(v - a[1][2]) > .12) v = a[1][2];
+    if (j === n - 1 && n > 1 && Math.abs(v - a[n - 2][2]) > .12) v = a[n - 2][2];
+    return v;
+  };
+  return (p(Math.max(0, i - 1)) + p(i) * 2 + p(Math.min(n - 1, i + 1))) / 4;
+}
+function penW(a, i, k) {
+  const n = a.length, t = Math.min(1, (i + 1) / 3, (n - i) / 3);
+  return (1.1 + penP(a, i) * 2.3) * k * (.62 + .38 * t);
+}
+function paintStroke(ctx, a, W, k, from = 1) {
+  if (a.length === 1) { ctx.beginPath(); ctx.arc(a[0][0] * W, a[0][1] * W, penW(a, 0, k) / 2, 0, 7); ctx.fill(); return; }
+  // 用中點連成二次曲線：轉彎平滑，接縫不會出現小圓頭
+  for (let i = Math.max(1, from); i < a.length; i++) {
+    const p0 = a[i - 1], p1 = a[i];
+    const s = i === 1 ? [p0[0] * W, p0[1] * W] : [(a[i - 2][0] + p0[0]) / 2 * W, (a[i - 2][1] + p0[1]) / 2 * W];
+    const e = i === a.length - 1 ? [p1[0] * W, p1[1] * W] : [(p0[0] + p1[0]) / 2 * W, (p0[1] + p1[1]) / 2 * W];
+    ctx.lineWidth = (penW(a, i - 1, k) + penW(a, i, k)) / 2;
+    ctx.beginPath(); ctx.moveTo(s[0], s[1]);
+    if (i === 1) ctx.lineTo(e[0], e[1]); else ctx.quadraticCurveTo(p0[0] * W, p0[1] * W, e[0], e[1]);
+    ctx.stroke();
+  }
+}
 function paint(ctx, strokes, W, color) {
   ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = color; ctx.fillStyle = color;
   const k = Math.max(W / 800, .6);
-  for (const s of strokes) {
-    const a = s.pts; if (!a.length) continue;
-    for (let i = 1; i < a.length; i++) { ctx.lineWidth = (1.2 + a[i][2] * 2.2) * k; ctx.beginPath(); ctx.moveTo(a[i - 1][0] * W, a[i - 1][1] * W); ctx.lineTo(a[i][0] * W, a[i][1] * W); ctx.stroke(); }
-    if (a.length === 1) { ctx.beginPath(); ctx.arc(a[0][0] * W, a[0][1] * W, 1.6 * k, 0, 7); ctx.fill(); }
-  }
+  for (const s of strokes) if (s.pts.length) paintStroke(ctx, s.pts, W, k);
 }
 // 來回塗抹（像 GoodNotes 的刮除手勢）就刪掉底下的筆跡
 function scrub(W, d, s) {
@@ -2152,6 +2196,7 @@ issues 最多 8 條，挑最影響分數的。`;
       if (Array.isArray(r)) r = r[0]; if (r && !('score' in r)) r = hwList(r)[0] || r;
       if (!r || !isFinite(Number(r.score))) throw { code: 'empty', message: 'Gemini 回了內容，但讀不到分數。再按一次批改。' };
       dr.res = { score: Number(r.score) || 0, max: Number(r.max) || (gsat ? 20 : 5), summary: String(r.summary || ''), strengths: (r.strengths || []).map(String), issues: (r.issues || []).map(x => ({ quote: String(x.quote || ''), fix: String(x.fix || ''), why: String(x.why || '') })), revised: String(r.revised || ''), read: String(r.read || ''), ts: Date.now() };
+      dr.res.ai = aiInfo();
       if (hand && dr.res.read) dr.t = dr.t || dr.res.read;
       logAttempt(k, it.id, it.title, dr.res.score, dr.res.max); save();
     } catch (e) { toast(errText(e), 5000); }
@@ -2163,6 +2208,7 @@ function resultHTML(r) {
   return `<div style="padding:14px 0 0;display:grid;gap:10px;font-size:15px">
     ${r.read ? `<div><div class="note">辨識出的內容</div><div style="font-family:var(--serif)">${esc(r.read)}</div></div>` : ''}
     <div style="border-left:2px solid var(--red);padding-left:12px">${esc(r.summary)}</div>
+    ${r.ai ? `<div class="note" style="font-size:12px">批改：${esc(r.ai)}</div>` : ''}
     ${r.strengths?.length ? `<div><div class="note">寫得好的地方</div><ul style="margin:4px 0;padding-left:1.2em">${r.strengths.map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}
     ${r.issues?.length ? `<div><div class="note">要改的地方</div>${r.issues.map(x => `<div style="padding:8px 0;border-bottom:1px solid var(--line2)"><s class="red">${esc(x.quote)}</s> → <b style="font-family:var(--serif)">${esc(x.fix)}</b><div class="note">${esc(x.why)}</div></div>`).join('')}</div>` : ''}
     ${r.revised ? `<details><summary style="cursor:pointer;min-height:36px">看改寫後的全文</summary><div class="prose" style="white-space:pre-line;font-size:16px">${esc(r.revised)}</div></details>` : ''}</div>`;
@@ -2271,7 +2317,8 @@ ROUTES.hw = v => {
       H.ts = tgt.ts = Date.now(); save(); st.textContent = '';
       busy = false; draw();
       if (miss) $('#st').textContent = `有 ${miss} 題沒收到批改，再按一次批改補上。`;
-      else if (H.page < pages() - 1) $('#st').textContent = '批改完成，按「下一組」繼續。';
+      else if (H.page < pages() - 1) $('#st').textContent = `批改完成（${aiInfo()}），按「下一組」繼續。`;
+      else $('#st').textContent = `批改完成（${aiInfo()}）`;
       $('[data-res] .why')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     } catch (e) { busy = false; draw(); if ($('#st')) $('#st').textContent = errText(e); return; }
