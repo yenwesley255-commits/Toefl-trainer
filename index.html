@@ -450,7 +450,8 @@ function mergeState(a, b) {
 
 // ===================== AI（Gemini） =====================
 // 模型會被 Google 陸續停用：依序嘗試，遇到「模型不存在」就換下一個，並記住能用的那個
-const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+// 固定用兩個 Flash-Lite：免費版每天各 500 次（3.8／3.6 Flash 每天只有 20 次，很快就用完）
+const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 const MODEL_OK = 'tt17_model_ok';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function geminiErr(status, msg) {
@@ -490,15 +491,16 @@ async function gemini(parts, { json = true, temp = .4, schema = null, keyIndex =
   } else {
     // 免費額度是「每個專案、每個模型」分開算的（例如 3.8 Flash 每天 20 次、3.5 Flash-Lite 每天 500 次）：
     // 一個模型用完就換下一個模型；這組 key 的所有模型都用完、或 key 本身有問題，才換備用 key
-    const list = [...new Set([c.model, lsGet(MODEL_OK, ''), ...GEMINI_MODELS].filter(Boolean))];
+    const okM = lsGet(MODEL_OK, ''); const list = [...new Set([c.model, GEMINI_MODELS.includes(okM) ? okM : '', ...GEMINI_MODELS].filter(Boolean))];
     const day = new Date(Date.now() - 8 * 3600e3).toISOString().slice(0, 10);   // 額度在太平洋時間午夜重置
     const ex = lsGet('tt17_exhausted', {}); if (ex.day !== day) { ex.day = day; ex.m = {}; }
     const markOut = (ki, model) => { ex.m[ki + '|' + model] = 1; lsSet('tt17_exhausted', ex); };
     let lastErr = null, withSchema = !!schema, withThink = true;
+    const mName = m => m.replace(/^gemini-/, '').replace(/-flash-lite$/, ' Flash-Lite').replace(/-flash$/, ' Flash');
     const callKey = async (key, ki) => {
-      let busy = 0, keyErr = null, quotaHit = false;
+      let busy = 0, keyErr = null, quotaHit = false; const notes = [];   // 每個模型為什麼不能用，最後一起列出來
       for (const model of list) {
-        if (ex.m[ki + '|' + model]) { quotaHit = true; continue; }
+        if (ex.m[ki + '|' + model]) { quotaHit = true; notes.push(mName(model) + '：今天額度已用完'); continue; }
         for (let attempt = 0; attempt < 3; attempt++) {
           const gc = Object.assign({}, body.generationConfig || {});
           if (!withSchema) delete gc.responseSchema;
@@ -509,7 +511,7 @@ async function gemini(parts, { json = true, temp = .4, schema = null, keyIndex =
           let r;
           TRIES++;
           try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b), signal: ac.signal }); }
-          catch (e) { clearTimeout(to); if (e && e.name === 'AbortError') { lastErr = { code: 'net', message: `Gemini 太久沒回應（${model}）。` }; break; } if (attempt < 1) { await sleep(1500); continue; } throw { code: 'net', message: '連不到 Gemini（網路或瀏覽器擋住了）。' }; }
+          catch (e) { clearTimeout(to); if (e && e.name === 'AbortError') { notes.push(mName(model) + '：太久沒回應'); lastErr = { code: 'net', message: `Gemini 太久沒回應（${model}）。` }; break; } if (attempt < 1) { await sleep(1500); continue; } throw { code: 'net', message: '連不到 Gemini（網路或瀏覽器擋住了）。' }; }
           clearTimeout(to);
           if (r.ok) { const data = await r.json(); if (lsGet(MODEL_OK, '') !== model) lsSet(MODEL_OK, model); AI_LAST = { model, key: ki, ms: performance.now() - T0, tries: TRIES, waited: WAITED }; return data; }
           let err = {}; try { err = (await r.json()).error || {}; } catch { }
@@ -522,24 +524,27 @@ async function gemini(parts, { json = true, temp = .4, schema = null, keyIndex =
           // 模型不存在／停用／沒開放給這個帳號 → 換下一個模型
           if (r.status === 404 || r.status === 403 || (r.status === 400 && /not found|not supported|no longer available|is not available|unknown model/i.test(msg))) {
             if (lsGet(MODEL_OK, '') === model) localStorage.removeItem(MODEL_OK);
+            notes.push(mName(model) + `：${r.status === 403 ? '這組 key 不能用這個模型' : '不存在或已停用'}（${r.status}）`);
             lastErr = { code: 'model', message: `找不到可用的 Gemini 模型（最後試的是 ${model}）。` }; break;
           }
           if (r.status === 429) {
             quotaHit = true;
             // 每日額度用完（或這個模型不開放免費：limit 0）→ 今天都跳過這個模型
-            if (/per.?day|daily|PerDay|limit: ?0\b/i.test(msg)) { markOut(ki, model); lastErr = { code: 'http', message: '今天的免費 AI 額度用完了（429），台灣時間下午 3～4 點會重置。' }; break; }
+            if (/per.?day|daily|PerDay|limit: ?0\b/i.test(msg)) { markOut(ki, model); notes.push(mName(model) + (/limit: ?0\b/.test(msg) ? '：免費方案不開放' : '：今天額度用完')); lastErr = { code: 'http', message: '今天的免費 AI 額度用完了（429），台灣時間下午 3～4 點會重置。' }; break; }
             // 每分鐘次數用完 → 先換別的模型（每個模型各自計算）；都不行再回來等
-            busy++; lastErr = { code: 'http', message: geminiErr(429, msg), retry: (err.details || []).find(x => x.retryDelay)?.retryDelay }; break;
+            busy++; notes.push(mName(model) + '：每分鐘次數太多'); lastErr = { code: 'http', message: geminiErr(429, msg), retry: (err.details || []).find(x => x.retryDelay)?.retryDelay }; break;
           }
           if ((r.status === 503 || r.status === 500) && attempt < 1) { await sleep(2000); continue; }
-          if (r.status === 503 || r.status === 500) { lastErr = { code: 'http', message: geminiErr(r.status, msg) }; break; }   // 這個模型太忙 → 換下一個
+          if (r.status === 503 || r.status === 500) { notes.push(mName(model) + `：太忙（${r.status}）`); lastErr = { code: 'http', message: geminiErr(r.status, msg) }; break; }   // 這個模型太忙 → 換下一個
           throw { code: 'http', message: geminiErr(r.status, msg) };
         }
         if (keyErr) break;
       }
       if (keyErr) throw Object.assign(keyErr, { keyLevel: true, short: '不能用' });
-      if (quotaHit && !busy) throw Object.assign(lastErr || { code: 'http', message: '今天的免費 AI 額度用完了。' }, { keyLevel: true, short: '今天的額度用完了' });
-      throw Object.assign(lastErr || { code: 'http', message: 'Gemini 沒有回應，再試一次。' }, { busy: busy > 0 });
+      const detail = notes.length ? `\n${notes.join('、')}` : '';
+      // 有模型是「額度用完」就以額度為主（不要被最後一個「模型不存在」蓋掉，看起來像程式壞了）
+      if (quotaHit && !busy) throw { code: 'http', keyLevel: true, short: '今天的額度用完了', message: `今天的免費 AI 額度用完了，台灣時間下午 3～4 點會重置。可以加一組「另一個專案」的備用 key。${detail}` };
+      throw Object.assign({}, lastErr || { code: 'http', message: 'Gemini 沒有回應，再試一次。' }, { busy: busy > 0, message: (lastErr ? lastErr.message : 'Gemini 沒有回應，再試一次。') + detail });
     };
     // 依序試每一組 key；記住今天能用的那組
     const ks = lsGet('tt17_keyidx', {});
