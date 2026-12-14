@@ -364,7 +364,7 @@ const KEY = 'tt17_state';
 const INK_KEY = 'tt17_ink';
 const AI_KEY = 'tt17_ai';
 const blank = () => ({
-  v: 1, updatedAt: 0, exam: 'toefl',
+  v: 1, updatedAt: 0, exam: 'gsat',
   settings: { ts: 0, newPerDay: 20, examDate: '', theme: 'auto', dir: 'mixed', size: 20 },
   decks: {}, cards: {}, rev: {}, mistakes: {}, attempts: {}, done: {}, drafts: {},
   hw: null, hwLog: {}, cov: {}, legacy: {}, folders: {}, wlog: {}, tlog: {}, items: {}, owner: ''
@@ -791,7 +791,7 @@ function setExam(x) {
   const t = $('#tab-exam'); if (t) t.textContent = x === 'gsat' ? '學測' : 'TOEFL';
 }
 function examSheet(after) {
-  dialog(`<h2>切換考試</h2><div class="list plain">${[['toefl', 'TOEFL 2026 新制', '閱讀・聽力・口說・寫作'], ['gsat', '學測英文', '選擇題・混合題・中譯英・作文']].map(([k, t, s]) => `<button class="li noicon" data-x="${k}"><span class="tx"><b>${t}</b><span>${s}</span></span><span class="rt">${S.exam === k ? ICON.check : ''}</span></button>`).join('')}</div>`, (el, close) => {
+  dialog(`<h2>切換考試</h2><div class="list plain">${[['gsat', '學測英文', '選擇題・混合題・中譯英・作文'], ['toefl', 'TOEFL 2026 新制', '閱讀・聽力・口說・寫作']].map(([k, t, s]) => `<button class="li noicon" data-x="${k}"><span class="tx"><b>${t}</b><span>${s}</span></span><span class="rt">${S.exam === k ? ICON.check : ''}</span></button>`).join('')}</div>`, (el, close) => {
     $$('[data-x]', el).forEach(b => b.onclick = () => { const changed = S.exam !== b.dataset.x; setExam(b.dataset.x); close(); if (changed) (after ? after() : route()); });
   });
 }
