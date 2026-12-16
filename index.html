@@ -104,7 +104,7 @@ main#view:focus,main#view:focus-visible,[tabindex="-1"]:focus{outline:none}
 #tb-right{margin-left:auto;display:flex;gap:6px;align-items:center}
 .pill{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border-radius:6px;padding:6px 12px;font-size:14px;font-weight:600;box-shadow:var(--shadow)}
 /* 浮動分頁列 */
-.tabbar{position:fixed;z-index:30;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);translate:-50% 0;width:min(420px,calc(100% - 24px));height:68px;border-radius:8px;background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(20px);backdrop-filter:saturate(1.6) blur(20px);box-shadow:var(--shadow),0 0 0 .5px var(--line2);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;transition:transform .45s var(--ease),opacity .3s;view-transition-name:tabbar}
+.tabbar{position:fixed;z-index:30;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);translate:-50% 0;width:min(420px,calc(100% - 24px));height:68px;border-radius:8px;background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(20px);backdrop-filter:saturate(1.6) blur(20px);box-shadow:var(--shadow),0 0 0 .5px var(--line2);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;view-transition-name:tabbar}
 .tab{display:grid;place-items:center;height:56px;color:var(--mute);text-decoration:none;position:relative;--press:1.15}
 .tab svg{width:25px;height:25px}
 .tab[aria-current=page]{color:var(--ink)}
@@ -112,7 +112,7 @@ main#view:focus,main#view:focus-visible,[tabindex="-1"]:focus{outline:none}
 .tab b{position:absolute;top:8px;left:calc(50% + 8px);min-width:17px;height:17px;padding:0 5px;border-radius:6px;background:var(--red);color:#fff;font-size:11px;line-height:17px;text-align:center}
 .tab.center{place-self:center;width:62px;height:62px;margin-top:-22px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;font-size:13px;letter-spacing:.02em;box-shadow:0 0 0 4px var(--bg);--press:1.1}
 .tab.center[aria-current=page]::after{display:none}
-body.immersive .tabbar{transform:translateY(140%);opacity:0;pointer-events:none;view-transition-name:none}
+/* 分頁列固定不動：每一頁都在、換頁也不跟著動畫；作答頁的交卷列放在它上面 */
 </style>
 <canvas id="paper" aria-hidden="true"></canvas>
 <header id="topbar"><button id="tb-back" hidden aria-label="返回"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span id="tb-back-l"></span></button><div id="tb-title"></div><div id="tb-right"></div></header>
@@ -128,7 +128,7 @@ body.immersive .tabbar{transform:translateY(140%);opacity:0;pointer-events:none;
 /* 頁面骨架 */
 main{max-width:760px;margin:0 auto;padding:calc(var(--top) + 4px) max(20px,env(safe-area-inset-right)) var(--tabh) max(20px,env(safe-area-inset-left))}
 main.wide{max-width:1100px}
-body.immersive main{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
+body.immersive main{padding-bottom:calc(env(safe-area-inset-bottom) + 190px)}
 .lt{font-size:clamp(30px,7.4vw,38px);font-weight:800;letter-spacing:-.02em;line-height:1.08}
 .lt.serif{font-family:var(--serif);font-weight:700;letter-spacing:0}
 .hrow{display:flex;align-items:flex-start;gap:12px;margin:8px 0 6px}
@@ -211,8 +211,9 @@ html[data-nav=push]::view-transition-new(root){box-shadow:-20px 0 40px rgba(20,2
 /* 內容依序浮上 */
 @keyframes rise{from{opacity:0;translate:0 14px}}
 .rise{animation:rise .52s var(--ease) both;animation-delay:var(--d,0ms)}
-::view-transition-group(tabbar),::view-transition-group(topbar){animation-duration:.46s;animation-timing-function:var(--spring)}
-::view-transition-old(tabbar),::view-transition-new(tabbar){height:100%;width:100%}
+::view-transition-group(topbar),::view-transition-group(footbar){animation-duration:.46s;animation-timing-function:var(--spring)}
+::view-transition-old(footbar),::view-transition-new(footbar){height:100%;width:100%}
+::view-transition-group(tabbar),::view-transition-old(tabbar),::view-transition-new(tabbar){animation:none}::view-transition-old(tabbar){display:none}
 </style>
 <main id="view" tabindex="-1"></main>
 
@@ -267,7 +268,7 @@ html[data-nav=push]::view-transition-new(root){box-shadow:-20px 0 40px rgba(20,2
 .tools .link{font-size:14px;min-height:36px;background:var(--surface);border-radius:6px;padding:6px 14px;text-decoration:none;box-shadow:0 0 0 .5px var(--line2)}
 .foot .note{order:-1}
 /* 作答頁底部工具列：取代分頁列的位置 */
-.foot,.hwbar{position:fixed;z-index:31;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10px);translate:-50% 0;width:min(560px,calc(100% - 24px));min-height:68px;border-radius:8px;padding:9px 9px 9px 18px;background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(20px);backdrop-filter:saturate(1.6) blur(20px);box-shadow:var(--shadow),0 0 0 .5px var(--line2);display:flex;gap:8px;align-items:center;flex-wrap:nowrap;animation:foot-in .45s var(--ease);view-transition-name:tabbar}
+.foot,.hwbar{position:fixed;z-index:31;left:50%;bottom:calc(env(safe-area-inset-bottom) + 88px);translate:-50% 0;width:min(560px,calc(100% - 24px));min-height:68px;border-radius:8px;padding:9px 9px 9px 18px;background:var(--glass);-webkit-backdrop-filter:saturate(1.6) blur(20px);backdrop-filter:saturate(1.6) blur(20px);box-shadow:var(--shadow),0 0 0 .5px var(--line2);display:flex;gap:8px;align-items:center;flex-wrap:nowrap;animation:foot-in .45s var(--ease);view-transition-name:footbar}
 html[data-nav] .foot,html[data-nav] .hwbar{animation:none}
 @keyframes foot-in{from{translate:-50% 120%}}
 .foot .btn,.hwbar .btn{min-height:50px;flex:0 1 auto}
