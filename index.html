@@ -189,7 +189,7 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
 .stat span{font-size:13px;color:var(--ink2)}
 /* 轉場：推入、返回、切換分頁 */
 @keyframes in-push{from{translate:28% 0;opacity:.2}}@keyframes in-pop{from{translate:-18% 0;opacity:.3}}@keyframes in-tab{from{translate:0 10px;opacity:0}}
-main.a-push{animation:in-push .42s var(--ease)}main.a-pop{animation:in-pop .42s var(--ease)}main.a-tab{animation:in-tab .3s var(--ease)}
+main.a-push{animation:in-push .42s var(--ease)}main.a-pop{animation:in-pop .42s var(--ease)}main.a-tab{animation:in-tab .3s var(--ease)}main.a-tab-r{animation:vt-in-r .38s var(--ease) both}main.a-tab-l{animation:vt-in-l2 .38s var(--ease) both}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.42s;animation-timing-function:var(--ease)}
 html[data-nav=push]::view-transition-old(root){animation-name:vt-out-left}html[data-nav=push]::view-transition-new(root){animation-name:vt-in-right}
 html[data-nav=pop]::view-transition-old(root){animation-name:vt-out-right;z-index:2}html[data-nav=pop]::view-transition-new(root){animation-name:vt-in-left}
@@ -307,6 +307,9 @@ dialog h2,.sheetpop h3{font-size:22px;font-weight:700}
 <script>
 (() => {
 'use strict';
+// iPhone/iPad（Safari 與加到主畫面）做頁面快照轉場時，整個畫面的快照會被放大、往下偏，固定的分頁列就會跳一下。
+// 所以在 iOS 上改成只讓內容區自己做動畫，分頁列完全不參與。
+const IOS_WEBKIT = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // ===================== 基本工具 =====================
 const BANK = JSON.parse(document.getElementById('bank').textContent); // 只剩寫作骨架這類說明文字，沒有題目和單字
 const $ = (s, r = document) => r.querySelector(s);
@@ -689,12 +692,12 @@ function navigate() {
   let vtOn = false;
   if (dir === 'none' || reduce) { run(); return; }
   if (skip) { run(); const v = $('#view'); v.classList.add('a-tab'); return; }
-  if (document.startViewTransition) {
+  if (document.startViewTransition && !IOS_WEBKIT) {
     vtOn = true; heroOld(dir);
     const html = document.documentElement; html.dataset.nav = mode;
     try { const vt = document.startViewTransition(run); CUR_VT = vt; vt.ready.catch(() => { }); vt.updateCallbackDone.catch(() => { }); vt.finished.catch(() => { }).finally(() => { delete html.dataset.nav; clearHero(); if (CUR_VT === vt) CUR_VT = null; }); }
     catch { vtOn = false; run(); delete html.dataset.nav; clearHero(); }
-  } else { run(); const v = $('#view'); v.classList.remove('a-push', 'a-pop', 'a-tab'); void v.offsetWidth; v.classList.add('a-' + (dir.startsWith('tab') ? 'tab' : dir)); }
+  } else { run(); const v = $('#view'); v.classList.remove('a-push', 'a-pop', 'a-tab', 'a-tab-r', 'a-tab-l'); void v.offsetWidth; v.classList.add('a-' + (mode === 'swap' ? 'tab' : mode)); }
 }
 // 視窗大小改變（例如預覽視窗展開、平板轉向）時，立刻結束正在播的轉場，避免留下舊尺寸的畫面快照
 let CUR_VT = null;
