@@ -1540,6 +1540,7 @@ const KINDS = {
   em: { exam: 'toefl', group: '寫作', zh: '電子郵件', en: 'Write an Email', type: 'write', tip: '三段：目的、細節、具體請求。' },
   disc: { exam: 'toefl', group: '寫作', zh: '學術討論', en: 'Academic Discussion', type: 'write', tip: '回應一位同學，再加上自己的理由與例子。' },
   ess: { exam: 'toefl', group: '寫作', zh: '論說文', en: 'Essay', type: 'write', tip: '四段式，立場一開始就講清楚。' },
+  vb: { exam: 'gsat', group: '選擇題', zh: '詞彙題', type: 'vocab', tip: '先看整句的意思和空格前後的搭配，再比較四個選項的語氣和用法。' },
   cz: { exam: 'gsat', group: '選擇題', zh: '綜合測驗', type: 'cloze', tip: '看空格前後搭配詞、時態與轉折語氣，不單看一句。' },
   wc: { exam: 'gsat', group: '選擇題', zh: '文意選填', type: 'wordchoice', tip: '先判斷詞性（名／動／形／副）與單複數，再配對文意。' },
   st: { exam: 'gsat', group: '選擇題', zh: '篇章結構', type: 'structure', tip: '抓代名詞（this, they, such）與轉折詞邏輯。' },
@@ -1715,6 +1716,21 @@ ROUTES.i = (v, id) => {
   }
 };
 
+// ---------- 學測詞彙題（10 題單句，四選一） ----------
+RENDER.vocab = (v, k, it) => {
+  const Q = makeQuiz(it.questions || [], 0, it.id);
+  const draw = () => {
+    v.innerHTML = itemHead(k, it) + `<div class="tools"><span>${esc(it.meta || '')}</span><span>${esc(KINDS[k].tip || '')}</span></div>
+    <div class="card"><div class="hd"><b>題目</b><span>${Q.qs.length} 題</span>${Q.graded ? `<span class="score">${Q.qs.reduce((n, q, i) => n + (Q.pick[i] === q.answerIndex), 0)} / ${Q.qs.length}</span>` : ''}</div>${Q.graded ? gradeSummary(Q.qs.map((q, i) => ({ diff: q.diff, focus: q.focus, ref: q.ref, ok: Q.pick[i] === q.answerIndex }))) + explBadge(it) : ''}<div id="qs">${Q.html()}</div>
+    ${Q.graded ? finishBar(k, it) : '<div class="foot"><span class="note live"></span><button class="btn solid" id="sub">交卷</button></div>'}</div>`;
+    draw.clock = draw.clock || startClock(); draw.clock.tick();
+    Q.bind($('#qs'));
+    const sub = $('#sub'); if (sub) sub.onclick = () => { if (Q.pick.some(x => x == null)) { toast('還有題目沒劃記'); return; } Q.grade(); recordQuiz(k, it, Q, ''); draw(); };
+    bindFinish(v, () => route());
+  };
+  LIVE = { id: it.id, draw };
+  draw();
+};
 // ---------- 閱讀（日常、學術、學測閱讀） ----------
 RENDER.read = (v, k, it) => {
   let zh = false; const Q = makeQuiz(it.questions || [], 0, it.id);
@@ -2114,7 +2130,7 @@ const CEEC = (() => {
   return m;
 })();
 // 不規則變化：還原成原形才查得到
-const IRR = Object.fromEntries(`arose:arise arisen:arise ate:eat eaten:eat awoke:awake awoken:awake bore:bear borne:bear born:bear beat:beat beaten:beat became:become began:begin begun:begin bent:bend bet:bet bit:bite bitten:bite bled:bleed blew:blow blown:blow broke:break broken:break bred:breed brought:bring built:build burnt:burn burst:burst bought:buy caught:catch chose:choose chosen:choose clung:cling came:come cost:cost crept:creep cut:cut dealt:deal dug:dig did:do done:do does:do drew:draw drawn:draw dreamt:dream drank:drink drunk:drink drove:drive driven:drive dwelt:dwell fell:fall fallen:fall fed:feed felt:feel fought:fight found:find fled:flee flung:fling flew:fly flown:fly forbade:forbid forbidden:forbid forgot:forget forgotten:forget forgave:forgive forgiven:forgive froze:freeze frozen:freeze got:get gotten:get gave:give given:give went:go gone:go grew:grow grown:grow hung:hang had:have has:have heard:hear hid:hide hidden:hide held:hold hurt:hurt kept:keep knelt:kneel knew:know known:know laid:lay led:lead leapt:leap learnt:learn left:leave lent:lend let:let lay:lie lain:lie lit:light lost:lose made:make meant:mean met:meet mistook:mistake mistaken:mistake paid:pay proved:prove proven:prove put:put quit:quit read:read rode:ride ridden:ride rang:ring rung:ring rose:rise risen:rise ran:run said:say saw:see seen:see sought:seek sold:sell sent:send set:set shook:shake shaken:shake shed:shed shone:shine shot:shoot showed:show shown:show shrank:shrink shrunk:shrink shut:shut sang:sing sung:sing sank:sink sunk:sink sat:sit slept:sleep slid:slide slung:sling spoke:speak spoken:speak sped:speed spent:spend spun:spin spat:spit split:split spread:spread sprang:spring sprung:spring stood:stand stole:steal stolen:steal stuck:stick stung:sting stank:stink struck:strike stricken:strike strove:strive striven:strive swore:swear sworn:swear swept:sweep swam:swim swum:swim swung:swing took:take taken:take taught:teach tore:tear torn:tear told:tell thought:think threw:throw thrown:throw trod:tread trodden:tread understood:understand undertook:undertake undertaken:undertake upset:upset woke:wake woken:wake wore:wear worn:wear wove:weave woven:weave wept:weep won:win wound:wind withdrew:withdraw withdrawn:withdraw wrote:write written:write was:be were:be been:be is:be are:be am:be being:be children:child men:man women:woman feet:foot teeth:tooth geese:goose mice:mouse lives:life wives:wife knives:knife leaves:leaf halves:half shelves:shelf wolves:wolf thieves:thief loaves:loaf selves:self phenomena:phenomenon criteria:criterion data:datum media:medium analyses:analysis crises:crisis bases:basis hypotheses:hypothesis should:shall would:will could:can might:may better:good best:good worse:bad worst:bad more:many most:many less:little least:little further:far farther:far furthest:far farthest:far`.split(' ').map(p => p.split(':')));
+const IRR = Object.fromEntries(`arose:arise arisen:arise ate:eat eaten:eat awoke:awake awoken:awake bore:bear borne:bear born:bear beat:beat beaten:beat became:become began:begin begun:begin bent:bend bet:bet bit:bite bitten:bite bled:bleed blew:blow blown:blow broke:break broken:break bred:breed brought:bring built:build burnt:burn burst:burst bought:buy caught:catch chose:choose chosen:choose clung:cling came:come cost:cost crept:creep cut:cut dealt:deal dug:dig did:do done:do does:do drew:draw drawn:draw dreamt:dream drank:drink drunk:drink drove:drive driven:drive dwelt:dwell fell:fall fallen:fall fed:feed felt:feel fought:fight found:find fled:flee flung:fling flew:fly flown:fly forbade:forbid forbidden:forbid forgot:forget forgotten:forget forgave:forgive forgiven:forgive froze:freeze frozen:freeze got:get gotten:get gave:give given:give went:go gone:go grew:grow grown:grow hung:hang had:have has:have heard:hear hid:hide hidden:hide held:hold hurt:hurt kept:keep knelt:kneel knew:know known:know laid:lay led:lead leapt:leap learnt:learn left:leave lent:lend let:let lay:lie lain:lie lit:light lost:lose made:make meant:mean met:meet mistook:mistake mistaken:mistake paid:pay proved:prove proven:prove put:put quit:quit read:read rode:ride ridden:ride rang:ring rung:ring rose:rise risen:rise ran:run said:say saw:see seen:see sought:seek sold:sell sent:send set:set shook:shake shaken:shake shed:shed shone:shine shot:shoot showed:show shown:show shrank:shrink shrunk:shrink shut:shut sang:sing sung:sing sank:sink sunk:sink sat:sit slept:sleep slid:slide slung:sling spoke:speak spoken:speak sped:speed spent:spend spun:spin spat:spit split:split spread:spread sprang:spring sprung:spring stood:stand stole:steal stolen:steal stuck:stick stung:sting stank:stink struck:strike stricken:strike strove:strive striven:strive swore:swear sworn:swear swept:sweep swam:swim swum:swim swung:swing took:take taken:take taught:teach tore:tear torn:tear told:tell thought:think threw:throw thrown:throw trod:tread trodden:tread understood:understand undertook:undertake undertaken:undertake upset:upset woke:wake woken:wake wore:wear worn:wear wove:weave woven:weave wept:weep won:win wound:wind withdrew:withdraw withdrawn:withdraw wrote:write written:write was:be were:be been:be is:be are:be am:be being:be children:child men:man women:woman feet:foot teeth:tooth geese:goose mice:mouse lives:life wives:wife knives:knife leaves:leaf halves:half shelves:shelf wolves:wolf thieves:thief loaves:loaf selves:self phenomena:phenomenon criteria:criterion data:datum media:medium analyses:analysis crises:crisis bases:basis hypotheses:hypothesis ground:grind bound:bind overcame:overcome overcome:overcome mislead:mislead misled:mislead misunderstood:misunderstand oversaw:oversee overseen:oversee foresaw:foresee foreseen:foresee withheld:withhold upheld:uphold underwent:undergo undergone:undergo withstood:withstand overtook:overtake overtaken:overtake overthrew:overthrow overthrown:overthrow outdid:outdo outdone:outdo sewn:sew sown:sow swollen:swell strode:stride stridden:stride wrung:wring slit:slit forsook:forsake forsaken:forsake befell:befall befallen:befall beheld:behold broadcast:broadcast forecast:forecast offset:offset outgrew:outgrow outgrown:outgrow overheard:overhear overslept:oversleep rebuilt:rebuild repaid:repay retold:retell rewrote:rewrite rewritten:rewrite sought:seek dove:dive dived:dive should:shall would:will could:can might:may better:good best:good worse:bad worst:bad more:many most:many less:little least:little further:far farther:far furthest:far farthest:far`.split(' ').map(p => p.split(':')));
 // 傳回這個字形在詞表裡的原形，查不到就 null
 function ceecLemma(raw, noPrefix) {
   const w = String(raw || '').toLowerCase().replace(/[’]/g, "'").replace(/^[^a-z]+|[^a-z.']+$/g, '');
@@ -2173,6 +2189,7 @@ function ceecCheck(k, it, level, allow = []) {
   };
   const qs = it.questions || [];
   if (k === 'cz') qs.forEach((q, i) => q.options.forEach(o => check(o, `第 (${i + 1}) 格的選項`)));
+  if (k === 'vb') qs.forEach((q, i) => q.options.forEach(o => check(o, `第 ${i + 1} 題的選項`)));
   if (k === 'rd') qs.forEach((q, i) => q.options.forEach(o => check(o, `第 ${i + 1} 題的選項`)));
   if (k === 'wc') (it.wordBank || []).forEach(w => check(w.word, `選項 (${w.code})`));
   if (k === 'mx') {
@@ -2196,6 +2213,7 @@ const TICAI = (() => {
 const FOCUS_LABEL = { syn: '近義辨析', poly: '一字多義', adv: '高級字', collocation: '搭配', grammar: '文法', connector: '轉折語', inference: '推論', main: '主旨', detail: '細節', vocab: '字意' };
 // 每份題目指定幾個考點：syn 近義組（文意選填是一對）、poly 一字多義、adv 高級字（正解用指定級別以上的字）
 const FOCUS_PLAN = {
+  vb: { easy: { syn: 2 }, std: { syn: 3, poly: 2 }, hard: { syn: 3, poly: 2, adv: 4 } },
   cz: { easy: { syn: 1 }, std: { syn: 2, poly: 1 }, hard: { syn: 1, poly: 1, adv: 2 } },
   wc: { easy: { syn: 1 }, std: { syn: 2, poly: 1 }, hard: { syn: 1, poly: 2, adv: 5 } },
   rd: { easy: {}, std: { poly: 1 }, hard: { poly: 1, adv: 1 } },
@@ -2226,12 +2244,13 @@ function wpick(cands, n, wt) {
 function planFocus(k, level, bias = 'auto') {
   const P = FOCUS_PLAN[k]?.[level]; if (!P || !TICAI.syn.length) return null;
   let ns = P.syn || 0, np = P.poly || 0, na = P.adv || 0;
-  const pair = k === 'cz' || k === 'wc';
+  const pair = k === 'cz' || k === 'wc' || k === 'vb';
   if (bias === 'syn' && pair) { ns += 1; if (np) np -= 1; else if (na) na -= 1; }
   if (bias === 'poly') { np += 1; if (pair) { if (ns) ns -= 1; else if (na) na -= 1; } }
   if (bias === 'adv') { na += k === 'wc' ? 2 : 1; if (pair) { if (ns > 1) ns -= 1; else if (np) np -= 1; } }
   // 每份最多指定幾格：綜合測驗留 1 格給文法或轉折語，文意選填留 1 格自由
   if (k === 'cz') { ns = Math.min(ns, 3); np = Math.min(np, 4 - ns); na = Math.min(na, 4 - ns - np); }
+  if (k === 'vb') { ns = Math.min(ns, 5); np = Math.min(np, 9 - ns); na = Math.min(na, 9 - ns - np); }
   if (k === 'wc') { ns = Math.min(ns, 3); np = Math.min(np, 9 - 2 * ns); na = Math.min(na, 9 - 2 * ns - np); }
   if (k === 'rd') { np = Math.min(np, 2); na = Math.min(na, 2 - Math.min(np, 1)); }
   if (k === 'mx') { np = Math.min(np, 1); na = Math.min(na, 1); }
@@ -2262,6 +2281,7 @@ function planFocus(k, level, bias = 'auto') {
     else for (let i = 0; i < na; i++) adv.push({ type: 'adv', ref: 'adv', lo, cap, dmin, cands: take(5) });
   }
   const tasks = [...syn, ...poly, ...adv];
+  if (k === 'vb') { const pos = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).slice(0, tasks.length).sort((a, b) => a - b); shuffle(tasks).forEach((t, i) => { t.pos = pos[i]; }); tasks.sort((a, b) => a.pos - b.pos); }
   if (k === 'cz') { const pos = shuffle([1, 2, 3, 4, 5]).slice(0, tasks.length).sort((a, b) => a - b); shuffle(tasks).forEach((t, i) => { t.pos = pos[i]; }); tasks.sort((a, b) => a.pos - b.pos); }
   if (k === 'rd') { let n = 4; for (const t of [...poly, ...adv]) t.pos = n--; }
   return tasks.length ? tasks : null;
@@ -2270,10 +2290,11 @@ const lvRange = t => t.cap > t.lo ? `${t.lo}–${t.cap}` : `${t.lo}`;
 function focusLine(k, t) {
   const sense = `「${t.sense}」這個較少見的意思（參考例句：${t.ex}）`;
   const cands = t.type === 'adv' ? t.cands.map(c => `${c.w} (${c.p}.)`).join(', ') : '';
-  if (k === 'cz') {
-    if (t.type === 'syn') return `・第 (${t.pos}) 格：近義辨析。四個選項就是 ${t.words.join(' / ')}（可依句子變化詞形），正解要靠上下文的語氣、搭配或使用情境才判斷得出來，另外三個放進句子要明顯不合。這題 focus 填 "syn"。`;
-    if (t.type === 'poly') return `・第 (${t.pos}) 格：一字多義。正解是 ${t.w}，而且要用它${sense}；只知道常見意思的人要容易選錯。這題 focus 填 "poly"。`;
-    return `・第 (${t.pos}) 格：高級字。正解從這幾個 ${lvRange(t)} 級字挑一個最適合上下文的：${cands}（可依句子變化詞形）；三個干擾選項跟正解同詞性、每個都至少 ${t.dmin} 級，放進句子文法都通，只差在語意或搭配。這題 focus 填 "adv"。`;
+  if (k === 'cz' || k === 'vb') {
+    const at = k === 'vb' ? `第 ${t.pos} 題` : `第 (${t.pos}) 格`;
+    if (t.type === 'syn') return `・${at}：近義辨析。四個選項就是 ${t.words.join(' / ')}（可依句子變化詞形），正解要靠上下文的語氣、搭配或使用情境才判斷得出來，另外三個放進句子要明顯不合。這題 focus 填 "syn"。`;
+    if (t.type === 'poly') return `・${at}：一字多義。正解是 ${t.w}，而且要用它${sense}；只知道常見意思的人要容易選錯。這題 focus 填 "poly"。`;
+    return `・${at}：高級字。正解從這幾個 ${lvRange(t)} 級字挑一個最適合上下文的：${cands}（可依句子變化詞形）；三個干擾選項跟正解同詞性、每個都至少 ${t.dmin} 級，放進句子文法都通，只差在語意或搭配。這題 focus 填 "adv"。`;
   }
   if (k === 'wc') {
     if (t.type === 'syn') return `・近義字一對：${t.words.join(' 和 ')} 都要在 10 個選項裡，各自是一個空格的正解；兩格的上下文要讓人分得出該用哪一個（語氣、搭配或情境不同）。這兩格的 focus 填 "syn"。`;
@@ -2302,7 +2323,7 @@ function focusCheck(k, it, tasks) {
   const ansWord = s => it.wordBank?.find(b => b.code === s.answerCode)?.word;
   for (const t of tasks || []) {
     let where = null, why = '';
-    if (k === 'cz') {
+    if (k === 'cz' || k === 'vb') {
       const q = it.questions?.[t.pos - 1];
       if (q && t.type === 'syn' && t.words.filter(w => q.options.some(o => hasWord(o, w))).length >= 3) where = t.pos - 1;
       if (q && t.type === 'poly' && hasWord(q.options[q.answerIndex], t.w)) where = t.pos - 1;
@@ -2351,7 +2372,7 @@ function focusApply(k, it, ok) {
   (it.questions || []).forEach(strip); (it.slots || []).forEach(strip);
   for (const t of ok) {
     const tag = t.ref === 'adv' ? { focus: 'adv' } : { focus: t.type, ref: t.ref };
-    if (k === 'cz' || k === 'rd') Object.assign(it.questions[t.where], tag);
+    if (k === 'cz' || k === 'rd' || k === 'vb') Object.assign(it.questions[t.where], tag);
     if (k === 'wc') (it.slots || []).filter(s => t.where.includes(s.slotId)).forEach(s => Object.assign(s, tag));
     if (k === 'mx') Object.assign(it.fill.answers[t.where], tag);
   }
@@ -2382,6 +2403,7 @@ function focusHTML(o, words = []) {
 const DIFF_LABEL = { 1: '基本', 2: '中等', 3: '鑑別' };
 // [基本, 中等, 鑑別] 題數
 const DIFF_PLAN = {
+  vb: { easy: [5, 4, 1], std: [4, 4, 2], hard: [0, 0, 10] },
   cz: { easy: [3, 2, 0], std: [2, 2, 1], hard: [0, 0, 5] },
   rd: { easy: [2, 2, 0], std: [1, 2, 1], hard: [0, 0, 4] },
   st: { easy: [2, 2, 0], std: [1, 2, 1], hard: [0, 0, 4] },
@@ -2389,6 +2411,7 @@ const DIFF_PLAN = {
 };
 const HARD_RULE = {
   all: '這是「挑戰」難度＝學測範圍內的最高難度：文章本身也大量使用 4–6 級字；句構用分詞構句、倒裝、關係子句、同位語、假設語氣等，但每句都要通順、讀得懂；主題可以抽象（科學研究、社會議題、思辨）。',
+  vb: '每題四個選項詞性相同、放進句子文法都通，只差在語意、語氣或搭配；句子要給足線索，讓答案唯一。',
   cz: '每格的四個選項詞性相同、放進句子文法都通，只差在語意、語氣或搭配，程度好的考生也會猶豫。沒指定考點的那一格考文法或轉折語。',
   wc: '10 個選項裡同詞性的字要多，讓每格都至少有 2–3 個詞性合格的候選，要靠語意和搭配才選得出來。',
   rd: '長度取 330–360 字。沒指定的兩題考推論、作者態度、言外之意或段落功能；細節題要換句話說，不能照抄原文；干擾選項要部分正確、似是而非。',
@@ -2432,7 +2455,7 @@ function levelHint(k, level) {
 // ===================== AI 出題 =====================
 // 沒有內建題庫：每一份題目都是使用者按下「用 AI 出一份」時，由 Gemini 依題型、難度、主題和他自己的單字書生成，
 // 存在他自己的資料（S.items）裡，跟著帳號同步；作答後照原本的方式批改、記錄、收進錯題。
-const CEEC_KINDS = ['cz', 'wc', 'rd', 'mx', 'st'];
+const CEEC_KINDS = ['vb', 'cz', 'wc', 'rd', 'mx', 'st'];
 const LEVELS = { easy: ['基礎', '學測 Level 2–4 用字、TOEFL 70 分左右'], std: ['標準', '學測 Level 3–5、TOEFL 90 分左右'], hard: ['挑戰', '學測範圍內的最高難度（1–6 級全範圍、以 5–6 級為主，句構複雜、全部都是鑑別題）、TOEFL 105 分以上'] };
 const TOPICS = ['校園生活', '環境與永續', '科技與 AI', '心理與學習', '健康與運動', '歷史與文化', '城市與建築', '生物與自然'];
 const Q4 = '"questions":[{"prompt":"英文題幹","options":["A 選項","B","C","D"],"answerIndex":0,"evidence":"原文依據（引用原句）","explanation":"繁體中文解析（為什麼正解對）","whyNot":["每個錯誤選項一句：選項原文——為什麼不對（語意、搭配、文法或文意）"],"focus":"考點","diff":2}]';
@@ -2474,6 +2497,8 @@ JSON：{"title":"Essay: 主題","minutes":20,"targetWords":"250–320","minWords
 promptEn 用繁體中文寫，格式像真的考卷：「【提示】」開頭，先用 1–2 句交代背景，再寫「請依據下列（兩張）圖片的內容，寫一篇英文作文，文分兩段。第一段……，第二段……。」
 pictures：picture／story 題要給 1–2 張；issue 題給空陣列。每張的 query 是拿去 Wikimedia Commons 找真實照片的英文關鍵字（2–4 個具體名詞，例如 "classroom tablets students"、"crowded night market"），desc 用繁中描述這張圖應該呈現什麼。
 JSON：{"title":"學測作文：主題","type":"picture","minutes":30,"targetWords":"120 字以上","minWords":120,"maxWords":260,"promptEn":"【提示】……","pictures":[{"label":"A","query":"","desc":""}],"hintZh":"繁中寫作提示：兩段各寫什麼、可用句型","translationZh":"一句話說明這題要寫什麼","sampleEssay":"英文範文（兩段，約 150–180 字）"}`,
+  vb: () => `一份學測英文「詞彙題」（第壹部分第一大題），共 10 題。每題是一個完整的英文句子（可以兩句，讓上下文線索足夠），中間有一個空格 ____；四個選項都是同詞性的單字（可用變化形），只有一個放進句子語意、搭配和語氣都對。10 題的情境、詞性要分散（名詞、動詞、形容詞、副詞都要有）。
+JSON：{"title":"詞彙題：一句話說明這份的範圍","meta":"詞彙題（10 題）","questions":[{"prompt":"含 ____ 的英文句子","options":["四個同詞性的單字"],"answerIndex":0,"evidence":"","explanation":"繁中解析","whyNot":[],"focus":"考點","diff":2}]}`,
   cz: () => `一篇學測綜合測驗（克漏字）短文（約 200 字），含 5 個空格，依序標成 __(1)__ 到 __(5)__，考搭配詞、時態、轉折語、字彙。
 JSON：{"title":"綜合測驗：主題","meta":"綜合測驗（克漏字）","body":"含 5 個空格的全文","questions":[{"prompt":"第 (1) 格（考點）","options":["四個單字或片語"],"answerIndex":0,"evidence":"","explanation":"繁中解析"}]}`,
   wc: () => `一篇學測文意選填短文（約 220 字），含 10 個空格 __(1)__ 到 __(10)__，提供 10 個選項 (A)–(J)，每個選項剛好用一次，詞性要有區別度。
@@ -2525,6 +2550,7 @@ function normalize(k, r) {
     if (k === 'gw') { out.type = S_(r.type) || 'issue'; out.pictures = arr(r.pictures).map((x, i) => ({ label: S_(x.label) || 'AB'[i], query: S_(x.query), desc: S_(x.desc) })).filter(x => x.query || x.desc).slice(0, 2); }
     return [out];
   }
+  if (t === 'vocab') { const qs = arr(r.questions).map(fixQ).filter(q => /_{2,}|＿/.test(q.prompt)).slice(0, 10); if (qs.length < 5) throw { message: '題目不完整（每題要有一個空格）' }; return [{ title, meta: S_(r.meta) || '詞彙題', questions: qs }]; }
   if (t === 'cloze') { const qs = arr(r.questions).map(fixQ); const n = (S_(r.body).match(/__\(\d+\)__/g) || []).length; if (!n || n !== qs.length) throw { message: '空格數和題數對不上' }; return [{ title, meta: S_(r.meta), body: S_(r.body), questions: qs }]; }
   if (t === 'wordchoice') {
     const bank = arr(r.wordBank).map(w => ({ code: S_(w.code).toUpperCase().slice(0, 1), word: S_(w.word), pos: S_(w.pos) })).filter(w => w.code && w.word);
@@ -2685,7 +2711,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-genn
 
 // ===================== 出題加速：解析改在背景補上、預先出好下一份、小問題程式直接修 =====================
 // 1. 選擇類題型先只出文章、題目、答案；解析、錯誤選項說明、中文翻譯在背景另外請 AI 寫
-const EXPL_TYPES = ['read', 'cloze', 'wordchoice', 'structure', 'mixed'];
+const EXPL_TYPES = ['vocab', 'read', 'cloze', 'wordchoice', 'structure', 'mixed'];
 const explOn = k => EXPL_TYPES.includes(KINDS[k]?.type) && (KINDS[k].type !== 'mixed' || k === 'mx');
 const EXPL_SKIP = '\n這一次先不要寫解析：所有 explanation、evidence 都填空字串 ""，whyNot 填空陣列 []，bilingual 填空陣列 []（解析和翻譯稍後另外產生，這樣比較快）。其他欄位照常要填完整。';
 const EXPL_RUN = new Set();
@@ -2694,7 +2720,7 @@ async function fillExplain(id) {
   const it = rec.item, k = rec.kind, t = KINDS[k].type;
   EXPL_RUN.add(id); rec.expl = 'pending'; save(true);
   let task, shape;
-  if (t === 'read' || t === 'cloze') {
+  if (t === 'read' || t === 'cloze' || t === 'vocab') {
     task = { body: it.body, questions: it.questions.map((q, i) => ({ no: i + 1, prompt: q.prompt, options: q.options, answer: q.options[q.answerIndex] })) };
     shape = `{"questions":[{"no":1,"evidence":"${t === 'read' ? '原文依據（引用原句）' : ''}","explanation":"為什麼正解對（語意、搭配、文法或文意）","whyNot":["其他每個選項各一句：選項原文——為什麼不對"]}]${t === 'read' && !(it.bilingual || []).length ? ',"bilingual":[{"en":"原文每一句","zh":"繁中翻譯"}]' : ''}}`;
   } else if (t === 'wordchoice') {
@@ -2713,7 +2739,7 @@ ${JSON.stringify(task)}
 只回 JSON，格式：${shape}`;
   try {
     const r = await gemini([{ text: prompt }], { temp: .3, quiet: true });
-    if (t === 'read' || t === 'cloze') {
+    if (t === 'read' || t === 'cloze' || t === 'vocab') {
       arr(r.questions).forEach((x, i) => { const q = it.questions[(+x.no || i + 1) - 1]; if (!q) return; q.evidence = q.evidence || S_(x.evidence); q.explanation = S_(x.explanation) || q.explanation; const wn = arr(x.whyNot).map(S_).filter(Boolean).slice(0, 3); if (wn.length) q.whyNot = wn; });
       if (t === 'read' && !(it.bilingual || []).length) it.bilingual = bil(r);
     } else if (t === 'wordchoice') {
@@ -2728,7 +2754,7 @@ ${JSON.stringify(task)}
     }
     rec.expl = 'done';
     // 交卷時解析還沒好，錯題本裡那幾題的解析是空的：現在補上
-    const src = q => t === 'read' || t === 'cloze' ? it.questions[q] : t === 'wordchoice' ? it.slots[q] : t === 'structure' ? it.targets[q] : q < 2 ? it.fill.answers[q] : q === 2 ? it.multi : it.short;
+    const src = q => t === 'read' || t === 'cloze' || t === 'vocab' ? it.questions[q] : t === 'wordchoice' ? it.slots[q] : t === 'structure' ? it.targets[q] : q < 2 ? it.fill.answers[q] : q === 2 ? it.multi : it.short;
     for (const m of Object.values(S.mistakes || {})) if (m && m.itemId === id && !m.explanation) { const x = src(m.q); if (x) { m.explanation = x.explanation || ''; if (!m.evidence && x.evidence) m.evidence = x.evidence; } }
   } catch (e) { rec.expl = 'fail'; }
   EXPL_RUN.delete(id); save(true);
@@ -2760,8 +2786,10 @@ async function prefetchNext(k, itemId) {
 const POS_OF = (() => { const m = new Map(); for (const lv of Object.keys(ADV_POOL)) for (const x of ADV_POOL[lv]) if (!m.has(x.w)) m.set(x.w, x); return m; })();
 const VOW = /[aeiou]/;
 function inflectLike(base, sample) {
-  const s = sample.toLowerCase(), l = ceecLemma(s) || s;
+  const s = sample.toLowerCase(), l = ceecLemma(s);
   if (s === l) return base;
+  // 查不到原形（例如詞表外的字）就看字尾猜
+  if (!l && !/(ing|ed|[^s'u]s)$/.test(s)) return base;
   const cy = base.endsWith('y') && !VOW.test(base[base.length - 2] || '');
   if (s.endsWith('ing')) return (base.endsWith('e') && !base.endsWith('ee') ? base.slice(0, -1) : base) + 'ing';
   if (s.endsWith('ed')) return base.endsWith('e') ? base + 'd' : cy ? base.slice(0, -1) + 'ied' : base + 'ed';
@@ -2770,10 +2798,10 @@ function inflectLike(base, sample) {
   return base;
 }
 function localFix(k, it, cur, level, tasks) {
-  if (!(k === 'cz' || k === 'rd') || !it.questions) return 0;
+  if (!(k === 'cz' || k === 'rd' || k === 'vb') || !it.questions) return 0;
   const cap = CEEC_CAP[level] || 5, quota = CEEC_QUOTA[level] || {};
   const synQ = new Set((tasks || []).filter(t => t.type !== 'adv').map(t => t.pos - 1));
-  const advQ = new Map((tasks || []).filter(t => t.type === 'adv' && k === 'cz').map(t => [t.pos - 1, t]));
+  const advQ = new Map((tasks || []).filter(t => t.type === 'adv' && (k === 'cz' || k === 'vb')).map(t => [t.pos - 1, t]));
   const bodyL = String(it.body || '').toLowerCase();
   let fixed = 0;
   it.questions.forEach((q, qi) => {
@@ -2792,8 +2820,12 @@ function localFix(k, it, cur, level, tasks) {
       const used = new Set(q.options.map(x => ceecLemma(x) || x.toLowerCase()));
       const pool = [];
       for (let l = lo; l <= hi; l++) for (const x of ADV_POOL[l] || []) if (x.p === pos && !used.has(x.w) && !sameGroup.has(x.w) && !bodyL.includes(x.w)) pool.push(x);
-      if (!pool.length) return;
-      const pick = pool[Math.floor(Math.random() * pool.length)];
+      // 要加 -ed／-ing 時，避開字尾要重複子音的字（stop → stopped），免得拼錯
+      const needsSfx = /(ing|ed)$/.test(o.toLowerCase());
+      const irr = new Set(Object.values(IRR));   // 不規則動詞（freeze → froze）不拿來配 -ed
+      const safe = needsSfx ? pool.filter(x => !/[^aeiou][aeiou][bcdfgklmnprstvz]$/.test(x.w) && !(o.toLowerCase().endsWith('ed') && irr.has(x.w))) : pool;
+      if (!safe.length) return;
+      const pick = safe[Math.floor(Math.random() * safe.length)];
       const w = inflectLike(pick.w, o);
       q.options[oi] = /^[A-Z]/.test(o) ? w[0].toUpperCase() + w.slice(1) : w;
       if (q.whyNot) q.whyNot = [];
