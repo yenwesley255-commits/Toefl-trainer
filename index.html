@@ -2141,7 +2141,7 @@ const CEEC_CAP = { easy: 4, std: 5, hard: 6 };
 const CEEC_RULE = {
   easy: '被考的字（選項、答案、字彙題的目標字）全部在 1–4 級，以 2–3 級為主。',
   std: '被考的字（選項、答案、字彙題的目標字）全部在 1–5 級，以 3–4 級為主，5 級最多 2 個。',
-  hard: '被考的字（選項、答案、字彙題的目標字）全部在 1–6 級，以 4–5 級為主，6 級最多 1 個。難度要來自「看似簡單但用了較少見的意思（一字多義）」、「近義字的語氣與搭配差異」、「上下文推論」，不要靠冷僻字。'
+  hard: '被考的字（選項、答案、字彙題的目標字）用滿 1–6 級的範圍，以 5–6 級為主，6 級可以用 2–3 個；但一個詞表外的字都不能當選項或答案。難度同時來自高級字、「看似簡單但用了較少見的意思（一字多義）」、「近義字的語氣與搭配差異」和「上下文推論」。'
 };
 // 從出好的題目裡挑出「被考的字」，逐字檢查級別；回傳超出範圍的清單
 function ceecCheck(k, it, level, allow = []) {
@@ -2183,7 +2183,7 @@ const FOCUS_LABEL = { syn: '近義辨析', poly: '一字多義', collocation: '�
 const FOCUS_PLAN = {
   cz: { easy: [1, 0], std: [2, 1], hard: [2, 2] },
   wc: { easy: [1, 0], std: [2, 1], hard: [3, 2] },
-  rd: { easy: [0, 0], std: [0, 1], hard: [0, 1] },
+  rd: { easy: [0, 0], std: [0, 1], hard: [0, 2] },
   mx: { easy: [0, 0], std: [0, 0], hard: [0, 1] }
 };
 const FOCUS_BIAS = { auto: '自動', syn: '近義辨析', poly: '一字多義' };
@@ -2219,10 +2219,15 @@ function planFocus(k, level, bias = 'auto') {
   const wt = x => (recent.has(x.ref) ? .15 : 1) * (1 + 2 * (f.miss[x.ref] || 0));
   const need = k === 'wc' ? 2 : 4;
   const synC = TICAI.syn.map(g => ({ ...g, words: g.words.filter(w => w.lv <= cap && !/\s/.test(w.w)) })).filter(g => g.words.length >= need);
-  const syn = wpick(synC, ns, wt).map(g => ({ type: 'syn', ref: g.ref, zh: g.zh, words: shuffle(g.words).slice(0, need).map(w => w.w) }));
+  const hard = level === 'hard';
+  // 挑戰：近義字組只用至少有 2 個 4 級以上字的組（不夠才放寬）
+  const synH = hard ? synC.filter(g => g.words.filter(w => w.lv >= 4).length >= 2) : synC;
+  const synPool = synH.length >= ns * 3 ? synH : synC;
+  // 挑戰：組內優先用級別高的字；一字多義也偏好 3 級以上的字
+  const syn = wpick(synPool, ns, x => wt(x) * (hard ? 1 + x.words.filter(w => w.lv >= 4).length : 1)).map(g => ({ type: 'syn', ref: g.ref, zh: g.zh, words: (hard ? shuffle(g.words).sort((a, b) => b.lv - a.lv) : shuffle(g.words)).slice(0, need).map(w => w.w) }));
   const usedW = new Set(syn.flatMap(s => s.words));
   const poly = [];
-  for (const p of wpick(TICAI.poly.filter(p => p.lv <= cap && !usedW.has(p.w)), np * 3, wt)) {
+  for (const p of wpick(TICAI.poly.filter(p => p.lv <= cap && !usedW.has(p.w)), np * 3, x => wt(x) * (hard ? (x.lv >= 3 ? 3 : 1) : 1))) {
     if (poly.length >= np) break; if (poly.some(x => x.w === p.w)) continue;
     poly.push({ type: 'poly', ref: p.ref, w: p.w, sense: p.sense, ex: p.ex });
   }
@@ -2309,14 +2314,24 @@ function focusHTML(o, words = []) {
 const DIFF_LABEL = { 1: '基本', 2: '中等', 3: '鑑別' };
 // [基本, 中等, 鑑別] 題數
 const DIFF_PLAN = {
-  cz: { easy: [3, 2, 0], std: [2, 2, 1], hard: [1, 2, 2] },
-  rd: { easy: [2, 2, 0], std: [1, 2, 1], hard: [1, 1, 2] },
-  st: { easy: [2, 2, 0], std: [1, 2, 1], hard: [1, 1, 2] },
-  wc: { easy: [5, 4, 1], std: [4, 4, 2], hard: [3, 4, 3] }
+  cz: { easy: [3, 2, 0], std: [2, 2, 1], hard: [0, 2, 3] },
+  rd: { easy: [2, 2, 0], std: [1, 2, 1], hard: [0, 1, 3] },
+  st: { easy: [2, 2, 0], std: [1, 2, 1], hard: [0, 2, 2] },
+  wc: { easy: [5, 4, 1], std: [4, 4, 2], hard: [1, 4, 5] }
+};
+const HARD_RULE = {
+  all: '這是「挑戰」難度＝學測範圍內的最高難度：文章本身也大量使用 4–6 級字；句構用分詞構句、倒裝、關係子句、同位語、假設語氣等，但每句都要通順、讀得懂；主題可以抽象（科學研究、社會議題、思辨）。',
+  cz: '每格的四個選項詞性相同、放進句子文法都通，只差在語意、語氣或搭配，程度好的考生也會猶豫。',
+  wc: '10 個選項裡同詞性的字要多，讓每格都至少有 2–3 個詞性合格的候選，要靠語意和搭配才選得出來。',
+  rd: '長度取 330–360 字。推論、作者態度、言外之意、段落功能題要多；細節題要換句話說，不能照抄原文；干擾選項要部分正確、似是而非。',
+  st: '被抽掉的句子要靠代名詞、轉折語和邏輯順序才放得對，干擾句要跟主題相關但放哪裡都不合邏輯。',
+  mx: '多選題的干擾選項要部分正確；填充要考字形變化（詞性轉換、時態、單複數）。'
 };
 function diffPrompt(k, level) {
-  const d = DIFF_PLAN[k]?.[level]; if (!d) return '';
-  return `\n難度分布（每題的 diff 欄位照實標：1 = 基本，看懂句子就會；2 = 中等，要抓上下文或搭配；3 = 鑑別，要分辨近義字、少見字義或做推論）：基本 ${d[0]} 題、中等 ${d[1]} 題、鑑別 ${d[2]} 題，順序打散。鑑別題要難在「想清楚就能判斷」，不能難在冷僻字或模稜兩可；每題答案都要唯一，解析說得出為什麼。`;
+  const d = DIFF_PLAN[k]?.[level];
+  const h = level === 'hard' && HARD_RULE[k] ? `\n${HARD_RULE.all}${HARD_RULE[k]}` : '';
+  if (!d) return h;
+  return `${h}\n難度分布（每題的 diff 欄位照實標：1 = 基本，看懂句子就會；2 = 中等，要抓上下文或搭配；3 = 鑑別，要分辨近義字、少見字義或做推論）：基本 ${d[0]} 題、中等 ${d[1]} 題、鑑別 ${d[2]} 題，順序打散。鑑別題要難在「想清楚就能判斷」，不能難在冷僻字或模稜兩可；每題答案都要唯一，解析說得出為什麼。`;
 }
 // 交卷後的分層成績：基本／中等／鑑別，以及各考點的對錯；錯在近義或一字多義的，說明已排進之後的出題
 function gradeSummary(rows) {
@@ -2349,7 +2364,7 @@ function levelHint(k, level) {
 // 沒有內建題庫：每一份題目都是使用者按下「用 AI 出一份」時，由 Gemini 依題型、難度、主題和他自己的單字書生成，
 // 存在他自己的資料（S.items）裡，跟著帳號同步；作答後照原本的方式批改、記錄、收進錯題。
 const CEEC_KINDS = ['cz', 'wc', 'rd', 'mx', 'st'];
-const LEVELS = { easy: ['基礎', '學測 Level 2–4 用字、TOEFL 70 分左右'], std: ['標準', '學測 Level 3–5、TOEFL 90 分左右'], hard: ['挑戰', '學測頂標鑑別度（用字仍以 4–5 級為主，難在一字多義與近義辨析）、TOEFL 105 分以上'] };
+const LEVELS = { easy: ['基礎', '學測 Level 2–4 用字、TOEFL 70 分左右'], std: ['標準', '學測 Level 3–5、TOEFL 90 分左右'], hard: ['挑戰', '學測範圍內的最高難度（1–6 級全範圍、以 5–6 級為主，句構複雜、鑑別題最多）、TOEFL 105 分以上'] };
 const TOPICS = ['校園生活', '環境與永續', '科技與 AI', '心理與學習', '健康與運動', '歷史與文化', '城市與建築', '生物與自然'];
 const Q4 = '"questions":[{"prompt":"英文題幹","options":["A 選項","B","C","D"],"answerIndex":0,"evidence":"原文依據（引用原句）","explanation":"繁體中文解析（為什麼正解對）","whyNot":["每個錯誤選項一句：選項原文——為什麼不對（語意、搭配、文法或文意）"],"focus":"考點","diff":2}]';
 const SPEC = {
