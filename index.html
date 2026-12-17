@@ -2457,6 +2457,15 @@ function levelHint(k, level) {
 // 存在他自己的資料（S.items）裡，跟著帳號同步；作答後照原本的方式批改、記錄、收進錯題。
 const CEEC_KINDS = ['vb', 'cz', 'wc', 'rd', 'mx', 'st'];
 const LEVELS = { easy: ['基礎', '學測 Level 2–4 用字、TOEFL 70 分左右'], std: ['標準', '學測 Level 3–5、TOEFL 90 分左右'], hard: ['挑戰', '學測範圍內的最高難度（1–6 級全範圍、以 5–6 級為主，句構複雜、全部都是鑑別題）、TOEFL 105 分以上'] };
+// 「隨機」主題：每次從這裡挑一個，避開最近用過的 12 個
+const RANDOM_TOPICS = ['海洋塑膠污染', '青少年睡眠', '城市綠屋頂', '台灣夜市文化', '電動車與能源轉型', '博物館數位化', '運動傷害預防', '動物遷徙', '太空探索', '手機成癮', '社群媒體與自我形象', '氣候變遷與農業', '古蹟保存', '志工服務', '外語學習方法', 'AI 與未來工作', '食物浪費', '咖啡的歷史', '音樂與記憶', '建築與自然光', '攝影的發明', '奧運精神', '極端天氣', '蜜蜂與生態', '茶文化', '漫畫與動畫藝術', '共享經濟', '二手時尚與永續', '網路詐騙', '閱讀習慣', '心理韌性', '火山與地震', '雨林保育', '傳統節慶', '女性科學家', '意外的發明', '旅行與文化衝擊', '城市交通', '健康飲食迷思', '友誼與溝通', '海洋探索', '機器人與照護', '假新聞與媒體識讀', '動物行為研究', '城市噪音', '手作與工藝', '馬拉松與耐力', '語言的演變', '節能建築', '線上學習'];
+const RT_KEY = 'tt17_rtopics';
+function randomTopic() {
+  const recent = lsGet(RT_KEY, []); const pool = RANDOM_TOPICS.filter(t => !recent.includes(t));
+  const t = (pool.length ? pool : RANDOM_TOPICS)[Math.floor(Math.random() * (pool.length || RANDOM_TOPICS.length))];
+  lsSet(RT_KEY, [t, ...recent].slice(0, 12)); return t;
+}
+const isRandomTopic = t => t === '隨機';
 const TOPICS = ['校園生活', '環境與永續', '科技與 AI', '心理與學習', '健康與運動', '歷史與文化', '城市與建築', '生物與自然'];
 const Q4 = '"questions":[{"prompt":"英文題幹","options":["A 選項","B","C","D"],"answerIndex":0,"evidence":"原文依據（引用原句）","explanation":"繁體中文解析（為什麼正解對）","whyNot":["每個錯誤選項一句：選項原文——為什麼不對（語意、搭配、文法或文意）"],"focus":"考點","diff":2}]';
 const SPEC = {
@@ -2497,7 +2506,11 @@ JSON：{"title":"Essay: 主題","minutes":20,"targetWords":"250–320","minWords
 promptEn 用繁體中文寫，格式像真的考卷：「【提示】」開頭，先用 1–2 句交代背景，再寫「請依據下列（兩張）圖片的內容，寫一篇英文作文，文分兩段。第一段……，第二段……。」
 pictures：picture／story 題要給 1–2 張；issue 題給空陣列。每張的 query 是拿去 Wikimedia Commons 找真實照片的英文關鍵字（2–4 個具體名詞，例如 "classroom tablets students"、"crowded night market"），desc 用繁中描述這張圖應該呈現什麼。
 JSON：{"title":"學測作文：主題","type":"picture","minutes":30,"targetWords":"120 字以上","minWords":120,"maxWords":260,"promptEn":"【提示】……","pictures":[{"label":"A","query":"","desc":""}],"hintZh":"繁中寫作提示：兩段各寫什麼、可用句型","translationZh":"一句話說明這題要寫什麼","sampleEssay":"英文範文（兩段，約 150–180 字）"}`,
-  vb: () => `一份學測英文「詞彙題」（第壹部分第一大題），共 10 題。每題是一個完整的英文句子（可以兩句，讓上下文線索足夠），中間有一個空格 ____；四個選項都是同詞性的單字（可用變化形），只有一個放進句子語意、搭配和語氣都對。10 題的情境、詞性要分散（名詞、動詞、形容詞、副詞都要有）。
+  vb: () => `一份學測英文「詞彙題」（第壹部分第一大題），共 10 題，完全照近年學測的長度和樣子：
+・每題是一個英文句子，長度 12–25 個字（大多一句；真的需要時可以是兩句很短的句子，總共也不超過 25 字），中間有一個空格 ____。例：I could tell she was from the South by her distinct ____ when she spoke.／I realize I was wearing my shirt inside out only when I saw myself ____ in the shop window. How embarrassing!
+・句子短但線索要夠：靠搭配詞、前後語意或因果讓答案唯一，不要寫成長篇說明。
+・四個選項是同詞性的單字（可用變化形），只有一個放進句子語意、搭配和語氣都對。
+・詞性配比照學測：動詞 3 題、名詞 3 題、形容詞 3 題、副詞 1 題，適時考搭配詞；10 題的情境要分散。
 JSON：{"title":"詞彙題：一句話說明這份的範圍","meta":"詞彙題（10 題）","questions":[{"prompt":"含 ____ 的英文句子","options":["四個同詞性的單字"],"answerIndex":0,"evidence":"","explanation":"繁中解析","whyNot":[],"focus":"考點","diff":2}]}`,
   cz: () => `一篇學測綜合測驗（克漏字）短文（約 200 字），含 5 個空格，依序標成 __(1)__ 到 __(5)__，考搭配詞、時態、轉折語、字彙。
 JSON：{"title":"綜合測驗：主題","meta":"綜合測驗（克漏字）","body":"含 5 個空格的全文","questions":[{"prompt":"第 (1) 格（考點）","options":["四個單字或片語"],"answerIndex":0,"evidence":"","explanation":"繁中解析"}]}`,
@@ -2601,6 +2614,7 @@ async function findPhoto(query) {
 }
 async function generateItems(k, { level = 'std', topic = '', useWords = false, count = 5, focus = 'auto', pre = false, quiet = false } = {}) {
   const note = t => { if (!quiet && GEN.note) GEN.note(t); };
+  if (isRandomTopic(topic)) topic = randomTopic();
   const K = KINDS[k];
   const words = useWords ? Object.values(allCards()).filter(c => c.zh).sort((a, b) => boxOf(a.id) - boxOf(b.id) || Math.random() - .5).slice(0, 8) : [];
   const tasks = CEEC_KINDS.includes(k) ? planFocus(k, level, focus) : null;
@@ -2633,23 +2647,28 @@ ${SPEC[k](count)}${diffPrompt(k, level)}${focusPrompt(k, tasks)}${explOn(k) ? EX
   let ceec = null;
   if (CEEC_KINDS.includes(k) && (CEEC.size || tasks)) {
     const allow = words.map(c => c.en), cap = CEEC_CAP[level] || 5;
-    const audit = its => { const b = CEEC.size ? ceecCheck(k, its[0], level, allow) : []; const fc = tasks ? focusCheck(k, its[0], tasks) : { ok: [], miss: [] }; return { b, fc, n: b.length + fc.miss.length }; };
+    // 詞彙題：題幹太長（超過 28 個字）就請 AI 縮短，比照學測一句 12–25 字
+    const longOf = its => k === 'vb' ? (its[0].questions || []).map((q, i) => ({ i, n: String(q.prompt).split(/\s+/).filter(Boolean).length })).filter(x => x.n > 28) : [];
+    const audit = its => { const b = CEEC.size ? ceecCheck(k, its[0], level, allow) : []; const fc = tasks ? focusCheck(k, its[0], tasks) : { ok: [], miss: [] }; const ln = longOf(its); return { b, fc, ln, n: b.length + fc.miss.length + ln.length }; };
     let cur = audit(items); const first = cur.b.length; let swapped = 0;
     // 先讓程式自己修干擾選項的級別問題，修完還有問題才送回 AI
-    const fixLocal = () => { const n = localFix(k, items[0], cur, level, tasks); if (n) { swapped += n; cur = audit(items); } };
-    fixLocal();
+    // 回傳程式修掉幾個；修完重新檢查
+    const fixOn = (its, a) => { const n = localFix(k, its[0], a, level, tasks); return n ? [n, audit(its)] : [0, a]; };
+    { const [n, a] = fixOn(items, cur); swapped += n; cur = a; }
     for (let round = 0; round < 2 && cur.n; round++) {
-      note(cur.b.length ? `有 ${cur.b.length} 個選項的級別不符合這個難度，請 AI 換掉…` : '有指定考點沒照做，請 AI 補上…');
+      note(cur.b.length ? `有 ${cur.b.length} 個選項的級別不符合這個難度，請 AI 換掉…` : cur.ln.length ? `有 ${cur.ln.length} 題句子太長，請 AI 縮短…` : '有指定考點沒照做，請 AI 補上…');
       const parts = [];
       const over = cur.b.filter(b => b.why !== 'quota'), many = cur.b.filter(b => b.why === 'quota');
       if (over.length) parts.push(`用程式對照大考中心詞表後，這些被考的字超出範圍（這個難度最多 ${cap} 級）：\n${over.map(b => `・${b.word}（${ceecTag(b.level)}，在${b.where}）`).join('\n')}\n請只換掉這些字：改用 ${cap} 級以內、詞性相同、放進句子裡同樣合理的字。`);
       if (many.length) parts.push(`這個難度 ${many[0].level} 級的字最多 ${many[0].max} 個，下面這些多出來了，請換成更低一級、詞性相同、放進句子同樣合理的字：\n${many.map(b => `・${b.word}（在${b.where}）`).join('\n')}`);
       if (cur.b.length) parts.push('如果換掉的是正解，文章或題幹要跟著改，確保答案仍然唯一；解析也要一起更新。');
+      if (cur.ln.length) parts.push(`這幾題的句子太長，學測詞彙題一句大約 12–25 個字，請縮短到 25 字以內（保留讓答案唯一的線索、空格和選項不變）：\n${cur.ln.map(x => `・第 ${x.i + 1} 題（現在 ${x.n} 字）`).join('\n')}`);
       if (cur.fc.miss.length) parts.push(`這些指定考點沒有照做，請改到做到為止：\n${cur.fc.miss.map(t => (t.why ? `（問題：${t.why}）` : '') + focusLine(k, t)).join('\n')}`);
       const fix = `${prompt}\n\n下面是你剛剛出的題目（JSON）：\n${JSON.stringify(raw)}\n\n${parts.join('\n\n')}\n其他內容盡量不要動。回傳完整 JSON，欄位和原本一樣。`;
       try {
-        const r2 = await gemini([{ text: fix }], { temp: .4, quiet }); const it2 = tryNorm(r2); const c2 = audit(it2);
-        if (c2.n < cur.n) { swapped += Math.max(0, cur.b.length - c2.b.length); raw = r2; items = it2; cur = c2; fixLocal(); } else break;
+        const r2 = await gemini([{ text: fix }], { temp: .4, quiet }); const it2 = tryNorm(r2); const [n2, c2] = fixOn(it2, audit(it2));
+        // AI 改過的版本先讓程式修一輪再比較，比原本好才採用
+        if (c2.n < cur.n) { swapped += n2 + Math.max(0, cur.b.length - c2.b.length); raw = r2; items = it2; cur = c2; } else break;
       } catch (e) { if (e && ['no_ai', 'http', 'net', 'model'].includes(e.code)) throw e; break; }
     }
     if (CEEC.size) { ceec = { cap, found: first, fixed: swapped, left: cur.b.filter(b => b.why !== 'quota').map(b => ({ word: b.word, level: b.level })) }; if (ceec.left.length) items[0].ceecLeft = ceec.left; }
@@ -2671,23 +2690,25 @@ function genSheet(k) {
   const hasWords = Object.keys(allCards()).length > 0;
   dialog(`<h2>用 AI 出一份${esc(K.zh)}</h2>
     <label class="f">主題（可留空）<input type="text" id="g-topic" value="${esc(o.topic)}" placeholder="例如：海洋生態、校園社團、AI 與教育"></label>
-    <div class="chips" style="margin:0">${TOPICS.map(t => `<button class="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <div class="chips" style="margin:0"><button class="chip" data-t="隨機" style="font-weight:700">隨機</button>${TOPICS.map(t => `<button class="chip" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div><div class="note" id="g-rt" style="margin-top:-4px"></div>
     <div><div class="note" style="margin-bottom:6px">難度</div><div class="seg" id="g-lv" style="display:flex">${Object.entries(LEVELS).map(([k2, [l]]) => `<button data-v="${k2}" aria-pressed="${o.level === k2}" style="flex:1">${l}</button>`).join('')}</div><div class="note" id="g-hint" style="margin-top:6px"></div></div>
     ${FOCUS_PLAN[k] ? `<div><div class="note" style="margin-bottom:6px">考點偏重</div><div class="seg" id="g-f" style="display:flex">${Object.entries(FOCUS_BIAS).map(([v2, l]) => `<button data-v="${v2}" aria-pressed="${o.focus === v2}" style="flex:1">${l}</button>`).join('')}</div></div>` : ''}
     ${K.multi ? `<div><div class="note" style="margin-bottom:6px">一次出幾題</div><div class="seg" id="g-n" style="display:flex">${[3, 5, 8].map(n => `<button data-v="${n}" aria-pressed="${o.count === n}" style="flex:1">${n} 題</button>`).join('')}</div></div>` : ''}
     ${hasWords ? `<label class="row" style="font-size:15px;flex-wrap:nowrap"><input type="checkbox" id="g-w" ${o.useWords ? 'checked' : ''}> 用到我單字書裡還不熟的字</label>` : ''}
     <div class="note" id="g-pre" style="color:#0E7490"></div><button class="btn solid" id="g-go" ${GEN.busy[k] ? 'disabled' : ''}>${GEN.busy[k] ? '出題中…' : ICON.sparkle + ' 開始出題'}</button><div class="note" id="g-st" style="min-height:20px"></div>`, (el, close) => {
-    $$('[data-t]', el).forEach(b => b.onclick = () => { $('#g-topic').value = b.dataset.t; });
+    $$('[data-t]', el).forEach(b => b.onclick = () => { $('#g-topic').value = b.dataset.t; rtNote(); });
+    const rtNote = () => { const n = $('#g-rt'); if (n) n.textContent = isRandomTopic($('#g-topic').value.trim()) ? '每次出題會從 50 個主題裡隨機挑一個，避開最近用過的。' : ''; };
+    rtNote(); $('#g-topic').addEventListener('input', rtNote);
     const seg = (id, key, num) => { const s = $(id); if (s) s.onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; o[key] = num ? +b.dataset.v : b.dataset.v; $$('button', s).forEach(x => x.setAttribute('aria-pressed', x === b)); }; };
     seg('#g-lv', 'level'); seg('#g-n', 'count', true); seg('#g-f', 'focus');
     const hint = () => { const h = $('#g-hint'); if (!h) return; const s2 = levelHint(k, o.level); h.innerHTML = s2 ? `${esc(s2.text)} <button class="linkbtn" id="g-hint-go">改成${LEVELS[s2.to][0]}</button>` : ''; const b2 = $('#g-hint-go'); if (b2) b2.onclick = () => { o.level = s2.to; $$('#g-lv button').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === o.level)); hint(); }; };
     hint(); $('#g-lv').addEventListener('click', () => setTimeout(hint));
-    const preNote = () => { const p = preItem(k, o.level, FOCUS_PLAN[k] ? o.focus : null); const n = $('#g-pre'); if (n) n.textContent = p && !$('#g-topic').value.trim() ? `已經預先出好一份（${LEVELS[p.level]?.[0] || ''}），按開始會直接打開。` : ''; };
+    const preNote = () => { const p = preItem(k, o.level, FOCUS_PLAN[k] ? o.focus : null); const n = $('#g-pre'); if (n) n.textContent = p && (!$('#g-topic').value.trim() || isRandomTopic($('#g-topic').value.trim())) ? `已經預先出好一份（${LEVELS[p.level]?.[0] || ''}），按開始會直接打開。` : ''; };
     preNote(); el.addEventListener('click', () => setTimeout(preNote)); $('#g-topic').addEventListener('input', preNote);
     $('#g-go').onclick = async () => {
       o.topic = $('#g-topic').value.trim(); o.useWords = !!$('#g-w')?.checked; lsSet('tt17_gen', o);
       // 有預先出好、條件相同的那一份，就直接打開
-      const p = !o.topic && !o.useWords ? preItem(k, o.level, FOCUS_PLAN[k] ? o.focus : null) : null;
+      const p = (!o.topic || isRandomTopic(o.topic)) && !o.useWords ? preItem(k, o.level, FOCUS_PLAN[k] ? o.focus : null) : null;
       if (p) { delete p.pre; p.ts = Date.now(); save(); close(); go('i-' + p.id); if (p.expl !== 'done' && !EXPL_RUN.has(p.id) && explOn(k)) fillExplain(p.id); return; }
       const b = $('#g-go'), st = $('#g-st'); b.disabled = true; b.textContent = '出題中…'; let s = 0; const h = setInterval(() => { ++s; if (st.isConnected) st.textContent = GEN.phase ? `${GEN.phase}（${s} 秒）` : `Gemini 正在出題，${s} 秒（通常 10–40 秒）。可以先關掉，出好會通知你。`; }, 1000);
       GEN.phase = ''; GEN.note = t => { GEN.phase = t; if ($('#g-st')) $('#g-st').textContent = `${t}（${s} 秒）`; };
@@ -2777,7 +2798,7 @@ async function prefetchNext(k, itemId) {
   if (!prefetchOn() || !K || !SPEC[k] || K.multi || !rec || !rec.item || !aiReady()) return;
   if (preItem(k) || GEN.pf?.[k] || GEN.busy[k]) return;
   GEN.pf = GEN.pf || {}; GEN.pf[k] = true;
-  try { await generateItems(k, { level: rec.level || 'std', topic: '', useWords: false, count: 1, focus: rec.fb || 'auto', pre: true, quiet: true }); }
+  try { await generateItems(k, { level: rec.level || 'std', topic: isRandomTopic(lsGet('tt17_gen', {}).topic) ? '隨機' : '', useWords: false, count: 1, focus: rec.fb || 'auto', pre: true, quiet: true }); }
   catch { }
   finally { delete GEN.pf[k]; }
 }
