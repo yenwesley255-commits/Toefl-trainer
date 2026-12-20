@@ -249,6 +249,7 @@ html[data-nav=push]::view-transition-new(root){box-shadow:-20px 0 40px rgba(20,2
 .w{cursor:pointer}.w.mark{background:var(--amber);color:var(--amber-ink);border-radius:3px;box-shadow:0 0 0 2px var(--amber)}
 .wrow{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:12px 0;border-bottom:.5px solid var(--line2);font-size:15px;line-height:1.5}.wrow input{width:20px;height:20px;margin-top:2px}
 #view[data-locked] textarea,#view[data-locked] input,#view[data-locked] canvas,#view[data-locked] .opt:not(.right):not(.wrong){pointer-events:none}#view[data-locked] textarea{opacity:.75}
+.why .wx{margin-top:8px;line-height:1.6}
 .pill.tap{cursor:pointer}.pill.soon{color:var(--red)}.pill.late{background:var(--peach);color:var(--peach-ink)}
 .prose .zh{display:block;font-family:var(--sans);font-size:14px;line-height:1.6;color:var(--mute);margin:3px 0 12px}
 .prose .slot{display:inline-block;min-width:5.5em;border-bottom:2px solid var(--ink);text-align:center;font-family:var(--sans);font-size:15px;padding:0 4px;line-height:1.5}
@@ -1843,7 +1844,7 @@ function bubbleTask(v, k, it, cfg) {
       const ok = graded && sel.length && sel.some(x => real.includes(x));
       return `<div data-bank="${esc(w.code)}" class="${used && !graded ? 'used' : ''}"><b>(${esc(w.code)})</b><span class="wd">${esc(w.word)}</span>
         <button class="poschip ${sel.length ? 'on' : ''}" data-pos="${esc(w.code)}" ${graded ? 'disabled' : ''} aria-expanded="${posOpen === w.code}">${sel.length ? esc(sel.join(' ')) : '詞性？'}</button>
-        ${graded ? `<span class="note" style="white-space:nowrap">${esc(w.pos || '')}${sel.length ? (ok ? ' <b style="color:var(--green)">✓</b>' : ' <b class="red">✗</b>') : ''}</span>` : ''}
+        ${graded ? `<span class="note" style="white-space:nowrap">${esc(w.pos || '')}${w.zh ? ' ' + esc(w.zh) : ''}${sel.length ? (ok ? ' <b style="color:var(--green)">✓</b>' : ' <b class="red">✗</b>') : ''}</span>` : ''}
         ${posOpen === w.code && !graded ? `<div class="posrow">${POS.map(([a, z]) => `<button data-pv="${a}" aria-pressed="${sel.includes(a)}">${a} <span>${z}</span></button>`).join('')}</div>` : ''}</div>`;
     }).join('')}</div>` : cfg.bankHTML;
   const dim = () => {
@@ -1859,7 +1860,7 @@ function bubbleTask(v, k, it, cfg) {
       <div id="bankbox">${bank()}</div>
       ${cfg.targets.map((t, i) => `<div class="q"><div class="p" style="font-size:15px;font-family:var(--sans)"><span class="no">${esc(t.id)}.</span><span>${esc(t.label)}${graded ? `　<b class="red">${pick[i] === t.answerCode ? '○' : '✗ 正解 ' + esc(t.answerCode)}</b>` : ''}</span></div>
         <div class="bubs" data-t="${i}">${cfg.codes.map(c => `<button data-c="${c.code}" aria-pressed="${pick[i] === c.code}" class="${graded && c.code === t.answerCode ? 'ok' : ''}" ${graded ? 'disabled' : ''} aria-label="${esc(c.code)}">${esc(c.code)}</button>`).join('')}</div>
-        ${graded ? `<div class="why"><div class="ev">${esc(t.evidence || '')}</div><div>${esc(t.explanation || '')}</div>${focusHTML(t, cfg.pos ? cfg.pos.map(w => w.word) : [])}</div>` : ''}</div>`).join('')}
+        ${graded ? `<div class="why"><div class="ev">${esc(t.evidence || '')}</div><div>${esc(t.explanation || '')}</div>${wcExtraHTML(t, pick[i], cfg)}${focusHTML(t, cfg.pos ? cfg.pos.map(w => w.word) : [])}</div>` : ''}</div>`).join('')}
       ${graded ? finishBar(k, it) : '<div class="foot"><span class="note live"></span><button class="btn solid" id="sub">交卷</button></div>'}</div></div>`;
     draw.clock = draw.clock || startClock(); draw.clock.tick();
     bindWords($('#prose'), it.title);
@@ -1879,18 +1880,19 @@ function bubbleTask(v, k, it, cfg) {
       cfg.targets.forEach((t, i) => { if (t.ref) focusMark(t.ref, pick[i] === t.answerCode); });
       cfg.targets.forEach((t, i) => { if (pick[i] !== t.answerCode) addMistake({ itemId: it.id, q: i, kind: k, title: it.title, prompt: t.label, options: cfg.codes.map(c => `(${c.code}) ${cfg.slotText(c.code)}`), answerIndex: cfg.codes.findIndex(c => c.code === t.answerCode), chosen: cfg.codes.findIndex(c => c.code === pick[i]), evidence: t.evidence, explanation: t.explanation, context: it.body.slice(0, 900) }); });
       logAttempt(k, it.id, it.title, cfg.targets.reduce((n, t, i) => n + (pick[i] === t.answerCode), 0), cfg.targets.length); save(); draw();
+      if (cfg.pos) wcAfterSubmit(it, cfg, pick);   // 文意選填：補「你選的為什麼錯」，舊題目也補上用法和例句
     };
     bindFinish(v, () => route());
   };
-  LIVE = { id: it.id, draw: () => { cfg.targets.forEach(t => { const src = (it.slots || it.targets || []).find(x => (x.slotId || x.targetId) === t.id); if (src) { t.explanation = src.explanation; t.evidence = src.evidence; } }); draw(); } };
+  LIVE = { id: it.id, draw: () => { cfg.targets.forEach(t => { const src = (it.slots || it.targets || []).find(x => (x.slotId || x.targetId) === t.id); if (src) { t.explanation = src.explanation; t.evidence = src.evidence; t.usage = src.usage; t.example = src.example; t.wrongWhy = src.wrongWhy; } }); if (cfg.pos) cfg.pos.forEach(p => { const w = it.wordBank.find(b => b.code === p.code); if (w) { p.zh = w.zh; p.pos = w.pos; } }); draw(); } };
   draw();
 }
 RENDER.wordchoice = (v, k, it) => bubbleTask(v, k, it, {
   codes: it.wordBank.map(w => ({ code: w.code })),
-  targets: it.slots.map(s => ({ id: s.slotId, label: s.label, answerCode: s.answerCode, evidence: s.evidence, explanation: s.explanation, focus: s.focus, ref: s.ref, diff: s.diff })),
+  targets: it.slots.map(s => ({ id: s.slotId, label: s.label, answerCode: s.answerCode, evidence: s.evidence, explanation: s.explanation, focus: s.focus, ref: s.ref, diff: s.diff, usage: s.usage, example: s.example, wrongWhy: s.wrongWhy })),
   slotRe: /__\((\d+)\)__/g, slotMark: n => `(${n})`,
   slotText: c => it.wordBank.find(w => w.code === c)?.word || c,
-  pos: it.wordBank.map(w => ({ code: w.code, word: w.word, pos: w.pos }))
+  pos: it.wordBank.map(w => ({ code: w.code, word: w.word, pos: w.pos, zh: w.zh }))
 });
 RENDER.structure = (v, k, it) => bubbleTask(v, k, it, {
   codes: it.missingSentences.map(m => ({ code: m.code })),
@@ -2589,8 +2591,8 @@ JSON：{"title":"Essay: 主題","minutes":20,"targetWords":"250–320","minWords
 ・"story"：兩張照片呈現一個情境，第一段描述場景與正在發生的事，第二段寫接下來的發展和結果。
 ・"issue"：台灣近期的新聞、政策或校園議題（例如手機管理、優先席、行動支付、短影音），不附圖。
 promptEn 用繁體中文寫，格式像真的考卷：「【提示】」開頭，先用 1–2 句交代背景，再寫「請依據下列（兩張）圖片的內容，寫一篇英文作文，文分兩段。第一段……，第二段……。」
-pictures：picture／story 題要給 1–2 張；issue 題給空陣列。每張的 query 是拿去 Wikimedia Commons 找真實照片的英文關鍵字（2–4 個具體名詞，例如 "classroom tablets students"、"crowded night market"），desc 用繁中描述這張圖應該呈現什麼。
-JSON：{"title":"學測作文：主題","type":"picture","minutes":30,"targetWords":"120 字以上","minWords":120,"maxWords":260,"promptEn":"【提示】……","pictures":[{"label":"A","query":"","desc":""}],"hintZh":"繁中寫作提示：兩段各寫什麼、可用句型","translationZh":"一句話說明這題要寫什麼","sampleEssay":"英文範文（兩段，約 150–180 字）"}`,
+pictures：picture／story 題要給 1–2 張；issue 題給空陣列。程式會拿 queries 到 Wikimedia Commons 找真實照片，再請你看照片挑選、把題目改成符合照片，所以場景要選「網路上很容易找到真實照片」的常見畫面（教室、街道、公園、餐廳、車站、運動、家庭、寵物、市場、圖書館等），不要太台灣特定或太抽象的東西。每張給 3 組英文關鍵字 queries，由具體到一般（每組 2–4 個具體名詞，例如 ["students using tablets classroom","classroom students laptops","classroom students"]）；desc 用繁中描述這張圖想呈現什麼。
+JSON：{"title":"學測作文：主題","type":"picture","minutes":30,"targetWords":"120 字以上","minWords":120,"maxWords":260,"promptEn":"【提示】……","pictures":[{"label":"A","queries":["","",""],"desc":""}],"hintZh":"繁中寫作提示：兩段各寫什麼、可用句型","translationZh":"一句話說明這題要寫什麼","sampleEssay":"英文範文（兩段，約 150–180 字）"}`,
   vb: () => `一份學測英文「詞彙題」（第壹部分第一大題），共 10 題，完全照近年學測的長度和樣子：
 ・每題是一個英文句子，長度 12–25 個字（大多一句；真的需要時可以是兩句很短的句子，總共也不超過 25 字），中間有一個空格 ____。例：I could tell she was from the South by her distinct ____ when she spoke.／I realize I was wearing my shirt inside out only when I saw myself ____ in the shop window. How embarrassing!
 ・句子短但線索要夠：靠搭配詞、前後語意或因果讓答案唯一，不要寫成長篇說明。
@@ -2670,7 +2672,7 @@ function normalize(k, r) {
     if (!S_(r.promptEn)) throw { message: '題目是空的' };
     const d = { em: [7, '80–120', 75, 145], disc: [10, '100–150', 95, 185], ess: [20, '250–320', 220, 380], gw: [30, '120 字以上', 120, 260] }[k];
     const out = { title, minutes: +r.minutes || d[0], targetWords: S_(r.targetWords) || d[1], minWords: +r.minWords || d[2], maxWords: +r.maxWords || d[3], promptEn: S_(r.promptEn), hintZh: S_(r.hintZh), translationZh: S_(r.translationZh), sampleEssay: S_(r.sampleEssay) };
-    if (k === 'gw') { out.type = S_(r.type) || 'issue'; out.pictures = arr(r.pictures).map((x, i) => ({ label: S_(x.label) || 'AB'[i], query: S_(x.query), desc: S_(x.desc) })).filter(x => x.query || x.desc).slice(0, 2); }
+    if (k === 'gw') { out.type = S_(r.type) || 'issue'; out.pictures = arr(r.pictures).map((x, i) => { const qs = arr(x.queries).map(S_).filter(Boolean); return { label: S_(x.label) || 'AB'[i], query: S_(x.query) || qs[0] || '', queries: qs.length ? qs : [S_(x.query)].filter(Boolean), desc: S_(x.desc) }; }).filter(x => x.query || x.desc).slice(0, 2); }
     return [out];
   }
   if (t === 'vocab') { const qs = arr(r.questions).map(fixQ).filter(q => /_{2,}|＿/.test(q.prompt)).slice(0, 10); if (qs.length < 5) throw { message: '題目不完整（每題要有一個空格）' }; return [{ title, meta: S_(r.meta) || '詞彙題', questions: qs }]; }
@@ -2704,23 +2706,78 @@ function normalize(k, r) {
 }
 const GEN = { busy: {} };
 const stripTags = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-async function findPhoto(query) {
-  if (!query) return {};
-  const tries = [query, query.split(/\s+/).slice(0, 2).join(' ')];
-  for (const q of [...new Set(tries)]) {
-    const u = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=900&gsrsearch=' + encodeURIComponent('filetype:bitmap ' + q);
+// ---------- 學測作文的照片 ----------
+// 做法：照片候選 → 請 Gemini 看縮圖挑最合適的 → 依「挑到的照片實際的樣子」改寫題目、描述、範文，圖和題目才會一致
+const PHOTO_BAD = /\b(maps?|diagrams?|charts?|floor ?plans?|plans?|logos?|flags?|coat of arms|emblems?|seals?|posters?|drawings?|illustrations?|paintings?|engravings?|lithographs?|sketch(es)?|cartoons?|comics?|scans?|scanned|screenshots?|icons?|graphs?|infographics?|stamps?|postcards?|manuscripts?|documents?|museum|exhibits?|exhibition|statues?|sculptures?|renders?|rendering|3d|signage|aerial|satellite)\b/i;
+async function photoCands(queries, max, seen) {
+  const out = [];
+  for (const q of queries) {
+    if (out.length >= max) break;
+    const u = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=900&gsrsearch=' + encodeURIComponent('filetype:bitmap ' + q);
     const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 12000);
     let j; try { j = await (await fetch(u, { signal: ac.signal })).json(); } catch { j = null; } finally { clearTimeout(to); }
     const pages = Object.values(j?.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
     for (const pg of pages) {
-      const ii = pg.imageinfo?.[0]; if (!ii || !/jpe?g|png/.test(ii.mime || '')) continue;
+      const ii = pg.imageinfo?.[0]; if (!ii || !/jpe?g/.test(ii.mime || '')) continue;   // 只收 JPEG：PNG 多半是圖表、截圖
       if ((ii.width || 0) < 600 || (ii.height || 0) < 380 || ii.width / ii.height > 2.2 || ii.height / ii.width > 1.3) continue;
       const em = ii.extmetadata || {};
       const lic = stripTags(em.LicenseShortName?.value); if (/fair use|non-free/i.test(lic)) continue;
-      return { url: ii.thumburl || ii.url, page: ii.descriptionurl, credit: [stripTags(em.Artist?.value).slice(0, 60), lic].filter(Boolean).join('・') + '・Wikimedia Commons' };
+      const title = String(pg.title || '').replace(/^File:/, '');
+      if (PHOTO_BAD.test(title.replace(/[_.-]/g, ' ') + ' ' + stripTags(em.Categories?.value).replace(/\|/g, ' '))) continue;   // 地圖、圖表、畫作、展覽品…
+      const yr = +((String(stripTags(em.DateTimeOriginal?.value)).match(/\b(1[89]\d\d|20\d\d)\b/) || [])[1] || 0); if (yr && yr < 1985) continue;   // 太舊的照片
+      if (seen.has(title)) continue; seen.add(title);
+      const url = ii.thumburl || ii.url;
+      out.push({ url, small: /\/\d+px-/.test(url) ? url.replace(/\/\d+px-/, '/320px-') : url, page: ii.descriptionurl, title, credit: [stripTags(em.Artist?.value).slice(0, 60), lic].filter(Boolean).join('・') + '・Wikimedia Commons' });
+      if (out.length >= max) break;
     }
   }
-  return {};
+  return out;
+}
+async function urlPart(url) {
+  const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 10000);
+  try { const r = await fetch(url, { signal: ac.signal, referrerPolicy: 'no-referrer' }); if (!r.ok) return null; const b = await r.blob(); return /^image\//.test(b.type) ? await blobToPart(b) : null; }
+  catch { return null; } finally { clearTimeout(to); }
+}
+async function gwPhotos(it, level, note, quiet) {
+  const pics = it.pictures || []; if (!pics.length) return false;
+  const story = it.type === 'story' && pics.length > 1;
+  let qs = pics.map(p => (p.queries && p.queries.length ? p.queries : [p.query]).filter(Boolean));
+  for (let round = 0; round < 2; round++) {
+    note(round ? '照片不合適，換一組關鍵字再找…' : '找作文用的照片…');
+    const seen = new Set();
+    // 故事題兩張從同一批照片裡挑，比較容易是同一個情境；比較題每張各自一批
+    const pools = story ? [await photoCands([...qs[0], ...(qs[1] || [])], 10, seen)] : [];
+    if (!story) for (const q of qs) pools.push(await photoCands(q, 6, seen));
+    const flat = pools.flatMap((pool, pi) => pool.map((c, ci) => ({ c, tag: story ? String(ci + 1) : pics[pi].label + (ci + 1) })));
+    if (!flat.length) continue;
+    note('請 AI 看照片、挑最合適的…');
+    const imgs = await Promise.all(flat.map(f => urlPart(f.c.small)));
+    const parts = [{ text: `你是學測英文作文命題老師。下面這題作文原本的設計：
+類型：${story ? '看圖寫故事（兩張圖是同一個情境前後的發展）' : '看圖寫作'}
+題目：${it.promptEn}
+原本想要的圖：${pics.map(p => `圖 ${p.label}：${p.desc}`).join('；')}
+後面附上搜尋到的候選照片，每張前面有編號（${story ? '1、2、3…，兩張圖都從這批裡挑' : pics.map(p => `${p.label}1、${p.label}2…是圖 ${p.label} 的候選`).join('；')}）。
+1. 挑照片：要清楚、現代、真實的照片，主體一眼看得懂，適合高中生描述；不要地圖、圖表、文件、展覽品、模糊或看不出重點的照片。${story ? '兩張要看起來是同一個情境前後發生的事（地點、人物類型一致）。' : pics.length > 1 ? '兩張要能互相比較或對照。' : ''}
+2. 依「你挑到的照片實際的樣子」改寫題目：照片裡看得到的才寫，看不到的不要寫；學測格式不變（【提示】開頭、文分兩段、說明兩段各寫什麼），主題可以微調成符合照片。pictures 的 desc 用繁體中文具體描述照片實際內容（地點、人、在做什麼、看得到的細節）。寫作提示和範文也要跟著照片改，範文兩段、約 150–180 字，用字以大考中心《高中英文參考詞彙表》1–5 級為主。
+3. 某一張圖的候選都不合適，pick 裡那張填空字串，題目就只用挑到的照片；全部都不合適時 fits 填 false，並在 newQueries 給每張圖 3 組新的英文關鍵字（更常見、更容易拍到的場景）。
+只回 JSON：{"fits":true,"pick":{${pics.map(p => `"${p.label}":"${story ? '2' : p.label + '1'}"`).join(',')}},"title":"學測作文：主題","promptEn":"【提示】……","pictures":[{"label":"A","desc":"照片實際內容"}],"hintZh":"","translationZh":"","sampleEssay":"","newQueries":{${pics.map(p => `"${p.label}":["","",""]`).join(',')}}}` }];
+    flat.forEach((f, i) => { if (imgs[i]) parts.push({ text: `[${f.tag}]` }, imgs[i]); });
+    if (parts.length === 1) continue;
+    let r; try { r = await gemini(parts, { temp: .4, quiet: true }); } catch (e) { if (e && ['no_ai', 'net'].includes(e.code)) throw e; break;  }
+    const byTag = Object.fromEntries(flat.map(f => [f.tag.toUpperCase(), f.c]));
+    const chosen = pics.map(p => { const c = byTag[S_(r.pick && r.pick[p.label]).toUpperCase()]; return c ? { p, c } : null; }).filter(Boolean);
+    if (r.fits !== false && chosen.length && S_(r.promptEn)) {
+      const descOf = l => S_((arr(r.pictures).find(x => S_(x.label) === l) || {}).desc);
+      it.pictures = chosen.map(({ p, c }, i) => ({ label: chosen.length > 1 ? p.label : 'A', query: p.query, desc: descOf(p.label) || descOf('AB'[i]) || p.desc, url: c.url, page: c.page, credit: c.credit }));
+      for (const f of ['promptEn', 'hintZh', 'translationZh', 'sampleEssay']) if (S_(r[f])) it[f] = S_(r[f]);
+      if (S_(r.title)) it.title = S_(r.title);
+      if (it.pictures.length < 2 && it.type === 'story') it.type = 'picture';
+      return true;
+    }
+    const nq = r.newQueries || {}; const nqs = pics.map((p, i) => arr(nq[p.label]).map(S_).filter(Boolean));
+    if (nqs.some(x => x.length)) qs = nqs.map((x, i) => x.length ? x : qs[i]);
+  }
+  return false;
 }
 async function generateItems(k, { level = 'std', topic = '', useWords = false, count = 5, focus = 'auto', pre = false, quiet = false } = {}) {
   const note = t => { if (!quiet && GEN.note) GEN.note(t); };
@@ -2752,6 +2809,14 @@ ${SPEC[k](count)}${diffPrompt(k, level)}${focusPrompt(k, tasks)}${explOn(k) ? EX
     if (!quiet) toast('AI 出的格式不對，自動重出一次…', 2500);
     try { raw = await gemini([{ text: prompt + `\n\n（上一次的回覆有問題：${errText(e)}。這次請嚴格照上面的 JSON 欄位回覆，每個欄位都要有內容。）` }], { temp: .6, quiet }); items = tryNorm(raw); }
     catch (e2) { if (e2 && ['no_ai', 'http', 'net', 'model'].includes(e2.code)) throw e2; throw { message: 'AI 連續兩次出的題目都不完整，換個主題或難度再試。' }; }
+  }
+  // 學測作文：先找照片、請 AI 看照片改寫題目，之後的詞表檢查才會檢查到改寫過的範文
+  let photoKeep = null;
+  if (k === 'gw' && items[0].pictures && items[0].pictures.length) {
+    if (await gwPhotos(items[0], level, note, quiet)) {
+      photoKeep = items[0].pictures.map(p => ({ ...p }));
+      raw = { ...items[0], pictures: items[0].pictures.map(p => ({ label: p.label, query: p.query, desc: p.desc })) };
+    }
   }
   // 學測題：用大考中心詞表逐字檢查被考的字，並確認指定考點有照做；有問題就請 AI 只修那些地方（最多兩輪），不用整份重出
   let ceec = null;
@@ -2789,9 +2854,9 @@ ${SPEC[k](count)}${diffPrompt(k, level)}${focusPrompt(k, tasks)}${explOn(k) ? EX
     if (CEEC.size) { ceec = { cap, found: first, fixed: swapped, left: cur.b.filter(b => b.why !== 'quota').map(b => ({ word: b.word, level: b.level })), pv: { offW: cur.pv.off, hiW: cur.pv.hi, maxOff: cur.pv.rule.off, hiLv: cur.pv.rule.hi, maxHi: cur.pv.rule.hiMax } }; if (ceec.left.length) items[0].ceecLeft = ceec.left; }
     if (tasks) { focusApply(k, items[0], cur.fc.ok); focusUse(tasks); }
   }
+  // 詞表修正會重新整理題目欄位：把照片網址補回去（描述用修正後的）
+  if (photoKeep) items[0].pictures = photoKeep.map(p => ({ ...p, desc: S_((items[0].pictures || []).find(x => x.label === p.label)?.desc) || p.desc }));
   const ids = [];
-  // 學測作文的照片：到 Wikimedia Commons 找真實照片（可自由使用、會標出處），顯示時轉黑白
-  for (const it of items) if (it.pictures && it.pictures.length) { note('找作文用的照片…'); for (const p of it.pictures) { try { Object.assign(p, await findPhoto(p.query)); } catch { } } }
   for (const it of items) { const id = uid('g'); it.id = id; S.items[id] = { id, kind: k, ts: Date.now() + ids.length, item: it, level, topic, fb: focus, words: words.map(c => c.en), ...(ceec ? { ceec } : {}), ...(pre ? { pre: true } : {}) }; ids.push(id); }
   save();
   // 解析在背景補上（題目先給你作答）
@@ -2861,7 +2926,7 @@ async function fillExplain(id) {
     shape = `{"questions":[{"no":1,"evidence":"${t === 'read' ? '原文依據（引用原句）' : ''}","explanation":"為什麼正解對（語意、搭配、文法或文意）","whyNot":["其他每個選項各一句：選項原文——為什麼不對"]}]${t === 'read' && !(it.bilingual || []).length ? ',"bilingual":[{"en":"原文每一句","zh":"繁中翻譯"}]' : ''}}`;
   } else if (t === 'wordchoice') {
     task = { body: it.body, wordBank: it.wordBank, slots: it.slots.map(s => ({ slotId: s.slotId, answer: it.wordBank.find(b => b.code === s.answerCode)?.word })) };
-    shape = '{"slots":[{"slotId":"1","evidence":"上下文線索（引用原文）","explanation":"為什麼這格填這個字（詞性、語意、搭配）"}]}';
+    shape = '{"bank":[{"code":"A","pos":"詞性（n. / v. / adj. / adv.）","zh":"這個字在文中的中文意思（10 字內）"}],"slots":[{"slotId":"1","evidence":"上下文線索（引用原文）","explanation":"為什麼這格填這個字（詞性、語意、搭配）","usage":"正解的常見用法或搭配，例如 be capable of + N／V-ing","example":{"en":"用正解寫的一句新例句（跟文章不同）","zh":"例句翻譯"}}]}（bank 要列出字庫裡每一個字）';
   } else if (t === 'structure') {
     task = { body: it.body, missingSentences: it.missingSentences, targets: it.targets.map(x => ({ targetId: x.targetId, answer: it.missingSentences.find(m => m.code === x.answerCode)?.text })) };
     shape = '{"targets":[{"targetId":"1","evidence":"前後文的線索","explanation":"為什麼這個位置放這一句（代名詞、轉折語、邏輯）"}],"decoy":"干擾句為什麼放哪裡都不合"}';
@@ -2879,7 +2944,8 @@ ${JSON.stringify(task)}
       arr(r.questions).forEach((x, i) => { const q = it.questions[(+x.no || i + 1) - 1]; if (!q) return; q.evidence = q.evidence || S_(x.evidence); q.explanation = S_(x.explanation) || q.explanation; const wn = arr(x.whyNot).map(S_).filter(Boolean).slice(0, 3); if (wn.length) q.whyNot = wn; });
       if (t === 'read' && !(it.bilingual || []).length) it.bilingual = bil(r);
     } else if (t === 'wordchoice') {
-      arr(r.slots).forEach(x => { const s = it.slots.find(s2 => s2.slotId === S_(x.slotId).replace(/\D/g, '')); if (s) { s.evidence = s.evidence || S_(x.evidence); s.explanation = S_(x.explanation) || s.explanation; } });
+      arr(r.slots).forEach(x => { const s = it.slots.find(s2 => s2.slotId === S_(x.slotId).replace(/\D/g, '')); if (s) { s.evidence = s.evidence || S_(x.evidence); s.explanation = S_(x.explanation) || s.explanation; s.usage = S_(x.usage) || s.usage; const ex = x.example || {}; if (S_(ex.en)) s.example = { en: S_(ex.en), zh: S_(ex.zh) }; } });
+      arr(r.bank).forEach(x => { const w = it.wordBank.find(b => b.code === S_(x.code).replace(/[^A-Z]/gi, '').toUpperCase()); if (w) { w.zh = S_(x.zh) || w.zh; if (!w.pos && S_(x.pos)) w.pos = S_(x.pos); } });
     } else if (t === 'structure') {
       arr(r.targets).forEach(x => { const g = it.targets.find(g2 => g2.targetId === S_(x.targetId).replace(/\D/g, '')); if (g) { g.evidence = g.evidence || S_(x.evidence); g.explanation = S_(x.explanation) || g.explanation; } });
       if (S_(r.decoy)) it.decoy = S_(r.decoy);
@@ -2892,6 +2958,7 @@ ${JSON.stringify(task)}
     // 交卷時解析還沒好，錯題本裡那幾題的解析是空的：現在補上
     const src = q => t === 'read' || t === 'cloze' || t === 'vocab' ? it.questions[q] : t === 'wordchoice' ? it.slots[q] : t === 'structure' ? it.targets[q] : q < 2 ? it.fill.answers[q] : q === 2 ? it.multi : it.short;
     for (const m of Object.values(S.mistakes || {})) if (m && m.itemId === id && !m.explanation) { const x = src(m.q); if (x) { m.explanation = x.explanation || ''; if (!m.evidence && x.evidence) m.evidence = x.evidence; } }
+    if (t === 'wordchoice') for (const m of Object.values(S.mistakes || {})) if (m && m.itemId === id) wcMistakeExtra(m, it);
   } catch (e) { rec.expl = 'fail'; }
   EXPL_RUN.delete(id); save(true);
   // 正在看這份、而且已經交卷在等解析，就重畫
@@ -2983,7 +3050,14 @@ function explResume(id) {
 const countWords = t => (String(t).match(/[A-Za-z][A-Za-z'’-]*/g) || []).length;
 const TASK_EN = { em: 'Write an Email', disc: 'Academic Discussion', ess: 'Argumentative Essay', gw: '學測英文作文' };
 RENDER.write = (v, k, it) => k === 'gw' ? writeGSAT(v, k, it) : writeTyped(v, k, it);
-const picsHTML = it => it.pictures && it.pictures.length ? `<div class="pics n${it.pictures.length}">${it.pictures.map(p => `<figure>${it.pictures.length > 1 ? `<span class="pl">${esc(p.label)}</span>` : ''}${p.url ? `<img src="${esc(p.url)}" alt="${esc(p.desc)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'nopic',textContent:'（圖片載入失敗）${esc(p.desc).replace(/'/g, '')}'}))">` : `<div class="nopic">（找不到照片，請依描述想像）${esc(p.desc)}</div>`}${p.credit ? `<figcaption>${p.page ? `<a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.credit)}</a>` : esc(p.credit)}</figcaption>` : ''}</figure>`).join('')}</div>` : '';
+// 批改時把題目的照片一起送給 Gemini，「內容」以照片實際的樣子為準
+async function picParts(it) {
+  const out = [];
+  for (const p of it.pictures || []) { if (!p.url) continue; const part = await urlPart(/\/\d+px-/.test(p.url) ? p.url.replace(/\/\d+px-/, '/640px-') : p.url); if (part) out.push({ text: `[題目圖 ${p.label}]` }, part); }
+  return out;
+}
+const PIC_NOTE = '題目的照片附在最後（標 [題目圖 A]、[題目圖 B]），批改「內容」時以照片實際的樣子為準。';
+const picsHTML = it => it.pictures && it.pictures.length ? `<div class="pics n${it.pictures.length}">${it.pictures.map(p => `<figure>${it.pictures.length > 1 ? `<span class="pl">${esc(p.label)}</span>` : ''}${p.url ? `<img src="${esc(p.url)}" alt="${esc(p.desc)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'nopic',textContent:'（圖片載入失敗）${esc(p.desc).replace(/'/g, '')}'}))">` : `<div class="nopic">（找不到符合題目的照片，請依描述想像）${esc(p.desc)}</div>`}${p.credit ? `<figcaption>${p.page ? `<a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.credit)}</a>` : esc(p.credit)}</figcaption>` : ''}</figure>`).join('')}</div>` : '';
 function writeTyped(v, k, it) {
   const dk = safeKey(it.id);
   const dr = S.drafts[dk] = S.drafts[dk] || { t: '', ts: 0, mode: 'type' };
@@ -2996,7 +3070,7 @@ function writeTyped(v, k, it) {
     v.innerHTML = itemHead(k, it) + `<div class="tools"><span>${esc(TASK_EN[k] || '')}・建議 ${it.minutes} 分鐘・${esc(it.targetWords)} 字</span>
       <button class="link" data-t="hint">${show.hint ? '收起提示' : '看寫作提示'}</button><button class="link" data-t="zh">${show.zh ? '收起中文' : '題目中文'}</button>${tpl ? `<button class="link" data-t="tpl">${show.tpl ? '收起骨架' : '看骨架'}</button>` : ''}<button class="link" data-t="sample">${show.sample ? '收起範文' : '看範文'}</button></div>
     <div class="sheet"><div class="book"><div class="prose" id="prose">${String(it.promptEn).split(/\n+/).map(p => `<p>${wordify(p)}</p>`).join('')}</div>
-      ${it.pictures && it.pictures.length ? `<div class="pics n${it.pictures.length}">${it.pictures.map(p => `<figure>${it.pictures.length > 1 ? `<span class="pl">${esc(p.label)}</span>` : ''}${p.url ? `<img src="${esc(p.url)}" alt="${esc(p.desc)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'nopic',textContent:'（圖片載入失敗）${esc(p.desc).replace(/'/g, '')}'}))">` : `<div class="nopic">（找不到照片，請依描述想像）${esc(p.desc)}</div>`}${p.credit ? `<figcaption>${p.page ? `<a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.credit)}</a>` : esc(p.credit)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
+      ${it.pictures && it.pictures.length ? `<div class="pics n${it.pictures.length}">${it.pictures.map(p => `<figure>${it.pictures.length > 1 ? `<span class="pl">${esc(p.label)}</span>` : ''}${p.url ? `<img src="${esc(p.url)}" alt="${esc(p.desc)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'nopic',textContent:'（圖片載入失敗）${esc(p.desc).replace(/'/g, '')}'}))">` : `<div class="nopic">（找不到符合題目的照片，請依描述想像）${esc(p.desc)}</div>`}${p.credit ? `<figcaption>${p.page ? `<a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.credit)}</a>` : esc(p.credit)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''}
       ${show.zh ? `<div style="border-top:1px solid var(--line);padding-top:12px;white-space:pre-line;font-size:15px;color:var(--mute)">${esc(it.translationZh)}</div>` : ''}
       ${show.hint ? `<div style="border-left:2px solid var(--red);padding-left:14px;margin-top:16px;white-space:pre-line;font-size:15px">${esc(it.hintZh)}</div>` : ''}
       ${show.tpl && tpl ? `<div style="margin-top:16px"><div class="note">${esc(tpl.title)}・${esc(tpl.desc)}</div><div style="white-space:pre-line;font-family:var(--serif);font-size:16px;background:var(--surface2);padding:14px">${esc(tpl.skeleton)}</div></div>` : ''}
@@ -3030,12 +3104,13 @@ function writeTyped(v, k, it) {
       : `依 TOEFL iBT 2026 新制寫作評分標準（${TASK_EN[k]}），0–5 分，0.5 分為單位。`;
     const prompt = `你是嚴格但友善的英文寫作老師，學生是台灣高中生。${rubric}
 題目：${it.promptEn}
-${it.pictures && it.pictures.length ? '題目附的圖片：' + it.pictures.map(p => `圖 ${p.label}：${p.desc}`).join('；') + '\n' : ''}建議字數：${it.targetWords}
+${it.pictures && it.pictures.length ? '題目附的圖片：' + it.pictures.map(p => `圖 ${p.label}：${p.desc}`).join('；') + '\n' + (it.pictures.some(p => p.url) ? PIC_NOTE + '\n' : '') : ''}建議字數：${it.targetWords}
 ${hand ? '學生的作答是附上的手寫圖片，先把它逐字辨識成文字放在 read 欄位（辨識不出的字寫成 [?]，不要因字跡扣分）。' : '學生的作答：\n' + dr.t}
 只回 JSON：{"read":"${hand ? '辨識出的全文' : ''}","score":數字,"max":${gsat ? 20 : 5},"summary":"繁體中文，兩句以內的總評","strengths":["繁體中文"],"issues":[{"quote":"學生原句片段","fix":"改正後的寫法","why":"繁體中文說明"}],"revised":"保留學生想法、修正後的完整版本"}
 issues 最多 8 條，挑最影響分數的。`;
     try {
       const parts = [{ text: prompt }]; if (hand) parts.push(await blobToPart(await strokesToBlob(ink.strokes)));
+      parts.push(...await picParts(it));
       let r = await gemini(parts, { schema: { type: 'OBJECT', properties: { read: { type: 'STRING' }, score: { type: 'NUMBER' }, max: { type: 'NUMBER' }, summary: { type: 'STRING' }, strengths: { type: 'ARRAY', items: { type: 'STRING' } }, issues: { type: 'ARRAY', items: { type: 'OBJECT', properties: { quote: { type: 'STRING' }, fix: { type: 'STRING' }, why: { type: 'STRING' } } } }, revised: { type: 'STRING' } }, required: ['score', 'summary', 'issues', 'revised'] } });
       if (Array.isArray(r)) r = r[0]; if (r && !('score' in r)) r = hwList(r)[0] || r;
       if (!r || !isFinite(Number(r.score))) throw { code: 'empty', message: 'Gemini 回了內容，但讀不到分數。再按一次批改。' };
@@ -3111,13 +3186,14 @@ function writeGSAT(v, k, it) {
     const how = hand ? `學生的作答是附上的手寫圖片${used.length > 1 ? '（第 1 張是第一段、第 2 張是第二段）' : ''}` : `學生的作答是附上的照片（紙本手寫，${ph.imgs.length} 張，照順序）`;
     const prompt = `你是台灣學測英文作文閱卷老師，嚴格但友善，學生是台灣高中生。依大考中心英文作文評分：內容 5 分、組織 5 分、文法句構 4 分、字彙拼字 4 分、體例 2 分，總分 20。少於 120 字或沒有分兩段要依規定扣分。
 題目：${it.promptEn}
-${it.pictures && it.pictures.length ? '題目附的圖片：' + it.pictures.map(p => `圖 ${p.label}：${p.desc}`).join('；') + '\n' : ''}${how}。先把它逐字辨識成文字放在 read 欄位，兩段之間用空行分開（辨識不出的字寫成 [?]，不要因字跡扣分）。
+${it.pictures && it.pictures.length ? '題目附的圖片：' + it.pictures.map(p => `圖 ${p.label}：${p.desc}`).join('；') + '\n' + (it.pictures.some(p => p.url) ? PIC_NOTE + '\n' : '') : ''}${how}。先把它逐字辨識成文字放在 read 欄位，兩段之間用空行分開（辨識不出的字寫成 [?]，不要因字跡扣分）。
 只回 JSON：{"read":"辨識出的全文","score":數字,"max":20,"summary":"繁體中文，兩句以內的總評（提到五個評分項目的表現）","strengths":["繁體中文"],"issues":[{"quote":"學生原句片段","fix":"改正後的寫法","why":"繁體中文說明"}],"revised":"保留學生想法、修正後的完整版本（兩段）"}
 issues 最多 8 條，挑最影響分數的。`;
     try {
       const parts = [{ text: prompt }];
       if (hand) for (const i of used) parts.push(await blobToPart(await strokesToBlob(inks[i].strokes)));
       else for (const src of ph.imgs) { const m = src.match(/^data:([^;]+);base64,(.+)$/); if (m) parts.push({ inline_data: { mime_type: m[1], data: m[2] } }); }
+      parts.push(...await picParts(it));
       let r = await gemini(parts, { schema: { type: 'OBJECT', properties: { read: { type: 'STRING' }, score: { type: 'NUMBER' }, max: { type: 'NUMBER' }, summary: { type: 'STRING' }, strengths: { type: 'ARRAY', items: { type: 'STRING' } }, issues: { type: 'ARRAY', items: { type: 'OBJECT', properties: { quote: { type: 'STRING' }, fix: { type: 'STRING' }, why: { type: 'STRING' } } } }, revised: { type: 'STRING' } }, required: ['read', 'score', 'summary', 'issues', 'revised'] } });
       if (Array.isArray(r)) r = r[0]; if (r && !('score' in r)) r = hwList(r)[0] || r;
       if (!r || !isFinite(Number(r.score))) throw { code: 'empty', message: 'Gemini 回了內容，但讀不到分數。再按一次批改。' };
@@ -3436,7 +3512,7 @@ function progressMis(el) {
       <div class="p" style="font-family:var(--serif);font-size:17px;line-height:1.5;margin-bottom:12px">${esc(m.prompt)}</div>
       ${opts ? `<div class="opts">${opts.map((o, i) => { let cls = '', mk = ''; if (open) { if (i === m.answerIndex) { cls = 'right'; mk = '✓'; } else if (i === mpick) { cls = 'wrong'; mk = '✕'; } } return `<button class="opt ${cls}" data-o="${i}" ${open ? 'disabled' : ''}><span class="bub">${LETTERS[i]}</span><span class="txt">${esc(o)}</span><span class="mark">${mk}</span></button>`; }).join('')}</div>`
         : `<div style="font-size:15px;display:grid;gap:4px">${m.chosen ? `<div>你寫的：<s class="red">${esc(m.chosen)}</s></div>` : ''}${open ? `<div>正解：<b style="font-family:var(--serif)">${esc(m.answer || '')}</b></div>` : ''}</div>`}
-      ${open && (m.evidence || m.explanation) ? `<div class="why">${m.evidence ? `<div class="ev">依據：${esc(m.evidence)}</div>` : ''}${m.explanation ? `<div>${esc(m.explanation)}</div>` : ''}</div>` : ''}
+      ${open && (m.evidence || m.explanation || m.wrongWhy || m.usage) ? `<div class="why">${m.evidence ? `<div class="ev">依據：${esc(m.evidence)}</div>` : ''}${m.explanation ? `<div>${esc(m.explanation)}</div>` : ''}${m.wrongWhy ? `<div class="wx"><b>你當時選 ${esc(String((opts || [])[m.chosen] || '').split('　')[0])}，為什麼錯</b>：${esc(m.wrongWhy)}</div>` : ''}${m.usage ? `<div class="wx"><b>用法</b>：${esc(m.usage)}</div>` : ''}${m.example && m.example.en ? `<div class="wx"><b>例句</b>：<span style="font-family:var(--serif)">${esc(m.example.en)}</span>${m.example.zh ? `<br><span class="note">${esc(m.example.zh)}</span>` : ''}</div>` : ''}</div>` : ''}
       <textarea data-note rows="1" placeholder="寫下為什麼錯…" style="margin-top:12px;font-size:15px">${esc(m.note || '')}</textarea>
       <div class="row" style="margin-top:8px">${!open ? `<button class="link" data-show>${opts ? '直接看答案' : '看正解'}</button>` : ''}<span class="sp"></span><button class="btn sm ${m.mastered ? '' : 'ok'}" data-m>${m.mastered ? '改回還沒熟' : '標為已熟'}</button><button class="link mute" data-del>刪除</button></div></article>`;
   }
@@ -3813,6 +3889,52 @@ ${turns}
   $('#ai-clr').onclick = () => { if (!msgs.length) return; dialog(`<h2>清除對話？</h2><p class="note" style="margin:0">這台裝置上的對話紀錄會全部刪掉。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-x>取消</button><button class="btn red" data-c>清除</button></div>`, (r, close) => { $('[data-x]', r).onclick = close; $('[data-c]', r).onclick = () => { msgs.length = 0; lsSet(CHAT_KEY, []); close(); paint(); }; }); };
   paint(CHAT_BUSY, CHAT_ERR);
 };
+
+// ---------- 文意選填：更完整的解析 ----------
+// 每格多「你選的為什麼錯」「用法」「例句」；字庫每個字附詞性和中文
+function wcExtraHTML(t, picked, cfg) {
+  if (!cfg.pos) return '';
+  const w = c => cfg.pos.find(p => p.code === c) || {};
+  const out = [];
+  if (picked && picked !== t.answerCode) {
+    const ww = t.wrongWhy && t.wrongWhy.code === picked ? t.wrongWhy.text : '', x = w(picked);
+    out.push(`<div class="wx"><b>你選的 (${esc(picked)}) ${esc(x.word || '')}</b>${x.pos || x.zh ? ` <span class="note">${esc([x.pos, x.zh].filter(Boolean).join(' '))}</span>` : ''}${ww ? `：${esc(ww)}` : aiReady() ? '：<span class="note">分析中…</span>' : ''}</div>`);
+  }
+  if (t.usage) out.push(`<div class="wx"><b>用法</b>：${esc(t.usage)}</div>`);
+  if (t.example && t.example.en) out.push(`<div class="wx"><b>例句</b>：<span style="font-family:var(--serif)">${esc(t.example.en)}</span>${t.example.zh ? `<br><span class="note">${esc(t.example.zh)}</span>` : ''}</div>`);
+  return out.join('');
+}
+// 錯題本的那幾格也跟著補：選項加上詞性和中文、你當時選的為什麼錯、用法、例句
+function wcMistakeExtra(m, it) {
+  const s = it.slots[m.q]; if (!s) return;
+  m.options = it.wordBank.map(w => `(${w.code}) ${w.word}${w.pos || w.zh ? '　' + [w.pos, w.zh].filter(Boolean).join(' ') : ''}`);
+  if (s.usage) m.usage = s.usage;
+  if (s.example) m.example = s.example;
+  const code = it.wordBank[m.chosen] && it.wordBank[m.chosen].code;
+  if (s.wrongWhy && s.wrongWhy.code === code) m.wrongWhy = s.wrongWhy.text;
+}
+async function wcAfterSubmit(it, cfg, pick) {
+  const id = it.id;
+  for (const m of Object.values(S.mistakes || {})) if (m && m.itemId === id) wcMistakeExtra(m, it);
+  if (!aiReady()) return;
+  if (it.slots.some(s => !s.usage) && !EXPL_RUN.has(id)) fillExplain(id);   // 舊題目沒有用法和例句：補上
+  const wrong = cfg.targets.map((t, i) => ({ t, p: pick[i] })).filter(x => x.p && x.p !== x.t.answerCode && !(x.t.wrongWhy && x.t.wrongWhy.code === x.p));
+  if (!wrong.length) return;
+  const word = c => it.wordBank.find(w => w.code === c) || {};
+  try {
+    const r = await gemini([{ text: `你是台灣高中英文老師。學生在學測「文意選填」答錯了下面幾格。針對學生選的那個字，說明它為什麼不能放在這一格（從詞性、語意、搭配或文法說明，要具體，可以引用前後文），再用一句話提醒怎麼從線索判斷出正解。繁體中文，每格 2–3 句。
+文章：${it.body}
+${wrong.map(x => `第 ${x.t.id} 格：學生選 (${x.p}) ${word(x.p).word}（${word(x.p).pos || ''}）；正解 (${x.t.answerCode}) ${word(x.t.answerCode).word}（${word(x.t.answerCode).pos || ''}）`).join('\n')}
+只回 JSON：{"items":[{"slotId":"1","why":"……"}]}` }], { temp: .3, quiet: true });
+    arr(r.items).forEach(x => {
+      const sid = S_(x.slotId).replace(/\D/g, ''), w = wrong.find(y => String(y.t.id) === sid); if (!w || !S_(x.why)) return;
+      const ww = { code: w.p, text: S_(x.why) }; w.t.wrongWhy = ww; const s = it.slots.find(s2 => s2.slotId === sid); if (s) s.wrongWhy = ww;
+    });
+  } catch { wrong.forEach(x => { if (!x.t.wrongWhy) x.t.wrongWhy = { code: x.p, text: '（這次沒分析出來，可以到錯題本再看一次或問 AI 助理）' }; }); }
+  for (const m of Object.values(S.mistakes || {})) if (m && m.itemId === id) wcMistakeExtra(m, it);
+  save(true);
+  if (LIVE && LIVE.id === id && location.hash === '#i-' + id) LIVE.draw();
+}
 
 // ===================== 生成皺紙紋理 =====================
 // 參考常見的 SVG feTurbulence＋光照做法，改用 Worley（細胞）雜訊的 F2−F1 當高度：
