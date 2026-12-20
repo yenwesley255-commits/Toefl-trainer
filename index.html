@@ -2638,6 +2638,16 @@ function ctwBuild(paragraph, n = 10) {
   if (buf) segs.push({ type: 'text', text: buf });
   return made === n ? { firstSentence, segments: segs } : null;
 }
+// 文意選填、篇章結構：AI 常照空格順序排選項（第 1 格 A、第 2 格 B…），答案會有規律。
+// 由程式把選項順序打亂、重新編 A、B、C…，正解代號和解析裡寫到的 (C) 這類代號一起換掉
+function reletter(opts, slots, fields) {
+  if (new Set(opts.map(o => o.code)).size !== opts.length) return [opts, slots];   // 代號重複就不動，免得對錯答案
+  let order = shuffle(opts.map((_, i) => i));
+  for (let t = 0; t < 5 && order.every((x, i) => x === i); t++) order = shuffle(order);
+  const map = {}; const out = order.map((oi, ni) => { const c = String.fromCharCode(65 + ni); map[opts[oi].code] = c; return { ...opts[oi], code: c }; });
+  const fix = s => String(s || '').replace(/([(（])([A-J])([)）])/g, (m, a, c, b) => map[c] ? a + map[c] + b : m);
+  return [out, slots.map(x => { const y = { ...x, answerCode: map[x.answerCode] || x.answerCode }; for (const f of fields) if (y[f]) y[f] = fix(y[f]); return y; })];
+}
 const diffOf = v => { const n = parseInt(v, 10); return n >= 1 && n <= 3 ? n : 0; };
 function fixQ(q) {
   const options = arr(q.options).map(S_).filter(Boolean).slice(0, 4);
@@ -2681,13 +2691,15 @@ function normalize(k, r) {
     const bank = arr(r.wordBank).map(w => ({ code: S_(w.code).toUpperCase().slice(0, 1), word: S_(w.word), pos: S_(w.pos) })).filter(w => w.code && w.word);
     const slots = arr(r.slots).map(x => ({ slotId: S_(x.slotId).replace(/\D/g, ''), label: S_(x.label), answerCode: S_(x.answerCode).toUpperCase().slice(0, 1), evidence: S_(x.evidence), explanation: S_(x.explanation), focus: FOCUS_LABEL[S_(x.focus)] ? S_(x.focus) : '', diff: diffOf(x.diff) })).filter(x => x.slotId && bank.some(w => w.code === x.answerCode));
     if (bank.length < 4 || !slots.length) throw { message: '選項或空格不完整' };
-    return [{ title, meta: S_(r.meta), body: S_(r.body), wordBank: bank, slots }];
+    const [bank2, slots2] = reletter(bank, slots, ['label', 'evidence', 'explanation']);
+    return [{ title, meta: S_(r.meta), body: S_(r.body), wordBank: bank2, slots: slots2 }];
   }
   if (t === 'structure') {
     const ms = arr(r.missingSentences).map(m => ({ code: S_(m.code).toUpperCase().slice(0, 1), text: S_(m.text) })).filter(m => m.code && m.text);
     const tg = arr(r.targets).map(x => ({ targetId: S_(x.targetId).replace(/\D/g, ''), label: S_(x.label) || '位置 [' + S_(x.targetId) + ']', answerCode: S_(x.answerCode).toUpperCase().slice(0, 1), evidence: S_(x.evidence), explanation: S_(x.explanation), diff: diffOf(x.diff) })).filter(x => x.targetId && ms.some(m => m.code === x.answerCode));
     if (ms.length < 3 || !tg.length) throw { message: '句子或位置不完整' };
-    return [{ title, meta: S_(r.meta), body: S_(r.body), missingSentences: ms, targets: tg }];
+    const [ms2, tg2] = reletter(ms, tg, ['label', 'evidence', 'explanation']);
+    return [{ title, meta: S_(r.meta), body: S_(r.body), missingSentences: ms2, targets: tg2 }];
   }
   if (t === 'mixed') {
     const layout = ['two', 'chat', 'single'].includes(S_(r.layout)) ? S_(r.layout) : 'single';
