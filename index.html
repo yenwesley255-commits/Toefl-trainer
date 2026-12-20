@@ -1646,7 +1646,7 @@ function siblingNext(k, id) {
 const DRAFTS = {};
 function makeQuiz(qs, offset = 0, key) {
   if (key && DRAFTS[key] && DRAFTS[key].qs.length === qs.length && !DRAFTS[key].graded) return DRAFTS[key];
-  const Q = { qs, perm: qs.map(q => shuffle(q.options.map((_, i) => i))), pick: qs.map(() => null), graded: false, tw: quotedWords(qs) };
+  const Q = { qs, perm: qs.map(q => q.sh ? q.options.map((_, i) => i) : shuffle(q.options.map((_, i) => i))), pick: qs.map(() => null), graded: false, tw: quotedWords(qs) };
   if (key) DRAFTS[key] = Q;
   Q.html = () => qs.map((q, i) => {
     const pm = Q.perm[i];
@@ -1670,7 +1670,7 @@ function makeQuiz(qs, offset = 0, key) {
 function recordQuiz(k, it, Q, ctxText) {
   const c = Q.qs.reduce((n, q, i) => n + (Q.pick[i] === q.answerIndex ? 1 : 0), 0);
   Q.qs.forEach(q => { if (q.ref) focusMark(q.ref, Q.pick[Q.qs.indexOf(q)] === q.answerIndex); });
-  Q.qs.forEach((q, i) => { if (Q.pick[i] !== q.answerIndex) addMistake({ itemId: it.id, q: i, kind: k, title: it.title, prompt: q.prompt, options: q.options, answerIndex: q.answerIndex, chosen: Q.pick[i], evidence: q.evidence || '', explanation: q.explanation || '', context: (ctxText || '').slice(0, 900) }); });
+  Q.qs.forEach((q, i) => { if (Q.pick[i] !== q.answerIndex) addMistake({ itemId: it.id, q: i, kind: k, title: it.title, prompt: q.prompt, options: q.options, answerIndex: q.answerIndex, chosen: Q.pick[i], sh: q.sh ? 1 : 0, evidence: q.evidence || '', explanation: q.explanation || '', context: (ctxText || '').slice(0, 900) }); });
   logAttempt(k, it.id, it.title, c, Q.qs.length); save();
   return c;
 }
@@ -1737,7 +1737,8 @@ ROUTES.i = (v, id) => {
     n.innerHTML = isGw ? `範文用字已對照大考中心參考詞彙表。${cc.pv && cc.pv.offW ? `<br>詞表外 ${cc.pv.offW.length} 個（上限 ${cc.pv.maxOff}）${cc.pv.offW.length ? '：' + cc.pv.offW.map(esc).join('、') : ''}${cc.pv.maxHi < 99 ? `；${cc.pv.hiLv} 級以上 ${cc.pv.hiW.length} 個（上限 ${cc.pv.maxHi}）` : ''}` : ''}` : `用字已對照大考中心參考詞彙表：被考的字限 ${cc.cap} 級以內${cc.fixed ? `，已自動替換 ${cc.fixed} 個級別不符的字` : ''}。${cc.left && cc.left.length ? `<br>仍超出範圍：${cc.left.map(w => `<b>${esc(w.word)}</b>（${ceecTag(w.level)}）`).join('、')}` : ''}${cc.pv && cc.pv.offW ? `<br>${isGw ? '範文' : '文章'}用字：詞表外 ${cc.pv.offW.length} 個（上限 ${cc.pv.maxOff}）${cc.pv.offW.length ? '：' + cc.pv.offW.map(esc).join('、') : ''}${cc.pv.maxHi < 99 ? `；${cc.pv.hiLv} 級以上 ${cc.pv.hiW.length} 個（上限 ${cc.pv.maxHi}）` : ''}` : ''}`;
     // 作答頁每次重畫（交卷、切中文）都會整個換掉內容，這行說明要跟著補回去；離開這一頁就停
     const here = location.hash;
-    const put = () => { if (location.hash !== here) { mo.disconnect(); return; } if (!v.querySelector('.ceecnote')) v.appendChild(n.cloneNode(true)); };
+    // 交卷前不顯示：這行會列出被考到的字，先看到等於洩漏選項
+    const put = () => { if (location.hash !== here) { mo.disconnect(); return; } const has = v.querySelector('.ceecnote'); if (!itemDone(v)) { if (has) has.remove(); return; } if (!has) v.appendChild(n.cloneNode(true)); };
     const mo = new MutationObserver(put); put(); mo.observe(v, { childList: true });
   }
 };
@@ -1761,8 +1762,8 @@ RENDER.vocab = (v, k, it) => {
 RENDER.read = (v, k, it) => {
   let zh = false; const Q = makeQuiz(it.questions || [], 0, it.id);
   const draw = () => {
-    v.innerHTML = itemHead(k, it) + `<div class="tools"><span>${esc(it.contextMeta || it.meta || it.level || '')}</span>${it.bilingual?.length ? `<button class="link" id="zh">${zh ? '收起中文' : '中文對照'}</button>` : ''}<span>點任何英文字可查義</span></div>
-    <div class="sheet"><div class="book"><div class="prose" id="prose">${proseHTML(it, zh)}</div></div>
+    v.innerHTML = itemHead(k, it) + `<div class="tools"><span>${esc(it.contextMeta || it.meta || it.level || '')}</span>${it.bilingual?.length && Q.graded ? `<button class="link" id="zh">${zh ? '收起中文' : '中文對照'}</button>` : ''}<span>${it.bilingual?.length && !Q.graded ? '交卷後可以看中文對照' : '點任何英文字可查義'}</span></div>
+    <div class="sheet"><div class="book"><div class="prose" id="prose">${proseHTML(it, zh && Q.graded)}</div></div>
     <div class="card"><div class="hd"><b>題目</b><span>${Q.qs.length} 題</span>${Q.graded ? `<span class="score">${Q.qs.reduce((n, q, i) => n + (Q.pick[i] === q.answerIndex), 0)} / ${Q.qs.length}</span>` : ''}</div>${Q.graded ? gradeSummary(Q.qs.map((q, i) => ({ diff: q.diff, focus: q.focus, ref: q.ref, ok: Q.pick[i] === q.answerIndex }))) + explBadge(it) : ''}<div id="qs">${Q.html()}</div>
     ${Q.graded ? finishBar(k, it) : '<div class="foot"><span class="note live"></span><button class="btn solid" id="sub">交卷</button></div>'}</div></div>`;
     draw.clock = draw.clock || startClock(); draw.clock.tick();
@@ -1791,7 +1792,7 @@ RENDER.cw = (v, k, it) => {
       return `<span class="cwb" style="white-space:nowrap"><sup class="red" style="font-family:var(--sans);font-size:11px">${i + 1}</sup>${esc(s.prefix)}<input data-b="${i}" data-max="${rest}" value="${esc(val[i])}" maxlength="${rest}" placeholder="${'_'.repeat(rest)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${graded ? 'disabled' : ''} style="width:${rest * 1.32 + .5}ch;letter-spacing:.32ch;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;border:0;border-bottom:1.5px solid ${graded ? 'var(--red)' : 'var(--ink)'};background:none;font:inherit;padding:0 2px;${graded && !ok ? 'text-decoration:line-through;text-decoration-color:var(--red)' : ''}" aria-label="空格 ${i + 1}">${graded ? `<b class="red" style="font-family:var(--sans);font-size:14px">${ok ? '○' : s.word}</b>` : ''}</span>`;
     }).join('');
     const score = blanks.reduce((n, s, i) => n + (norm(s.prefix + val[i]) === norm(s.word)), 0);
-    v.innerHTML = itemHead(k, it) + `<div class="tools"><span>${esc(it.level || '')}</span>${it.bilingual?.length ? `<button class="link" id="zh">${zh ? '收起中文' : '中文對照'}</button>` : ''}</div>
+    v.innerHTML = itemHead(k, it) + `<div class="tools"><span>${esc(it.level || '')}</span>${it.bilingual?.length && graded ? `<button class="link" id="zh">${zh ? '收起中文' : '中文對照'}</button>` : ''}</div>
     <div class="sheet"><div class="book"><div class="prose" id="prose"><p>${wordify(it.firstSentence || '')} ${text}</p>${zh ? it.bilingual.map(b => `<p class="zh" style="margin:0 0 6px">${esc(b.zh)}</p>`).join('') : ''}</div></div>
     <div class="card"><div class="hd"><b>題目</b><span>${blanks.length} 格，只補後半個字</span>${graded ? `<span class="score">${score} / ${blanks.length}</span>` : ''}</div>
     ${it.v === 2 && !graded ? '<p class="note" style="padding:10px 16px">照實際考試：每格的底線數就是要補的字母數，填滿會自動跳到下一格。</p>' : ''}<div class="list plain" style="padding:2px 16px${it.v === 2 && !graded ? ';display:none' : ''}">${blanks.map((s, i) => `<div class="cl" style="padding:10px 0;border-bottom:.5px solid var(--line)"><div class="p" style="margin:0;font-size:16px"><span class="no">${i + 1}.</span><span style="flex:1">${graded ? `<b>${esc(s.word)}</b>　` : ''}${graded || shown.has(i) ? `<span class="note">${esc(s.clue || '')}</span>` : s.clue ? `<button class="link mute" data-clue="${i}" style="min-height:28px;padding:0">看提示</button>` : ''}</span></div></div>`).join('')}</div>
@@ -1889,14 +1890,14 @@ function bubbleTask(v, k, it, cfg) {
 }
 RENDER.wordchoice = (v, k, it) => bubbleTask(v, k, it, {
   codes: it.wordBank.map(w => ({ code: w.code })),
-  targets: it.slots.map(s => ({ id: s.slotId, label: s.label, answerCode: s.answerCode, evidence: s.evidence, explanation: s.explanation, focus: s.focus, ref: s.ref, diff: s.diff, usage: s.usage, example: s.example, wrongWhy: s.wrongWhy })),
+  targets: it.slots.map(s => ({ id: s.slotId, label: '空格 (' + s.slotId + ')', answerCode: s.answerCode, evidence: s.evidence, explanation: s.explanation, focus: s.focus, ref: s.ref, diff: s.diff, usage: s.usage, example: s.example, wrongWhy: s.wrongWhy })),
   slotRe: /__\((\d+)\)__/g, slotMark: n => `(${n})`,
   slotText: c => it.wordBank.find(w => w.code === c)?.word || c,
   pos: it.wordBank.map(w => ({ code: w.code, word: w.word, pos: w.pos, zh: w.zh }))
 });
 RENDER.structure = (v, k, it) => bubbleTask(v, k, it, {
   codes: it.missingSentences.map(m => ({ code: m.code })),
-  targets: it.targets.map(t => ({ id: t.targetId, label: t.label, answerCode: t.answerCode, evidence: t.evidence, explanation: t.explanation, diff: t.diff })),
+  targets: it.targets.map(t => ({ id: t.targetId, label: '位置 [' + t.targetId + ']', answerCode: t.answerCode, evidence: t.evidence, explanation: t.explanation, diff: t.diff })),
   slotRe: /__\[(\d+)\]__/g, slotMark: n => `[${n}]`,
   slotText: c => { const s = it.missingSentences.find(m => m.code === c)?.text || c; return '(' + c + ') ' + s.split(' ').slice(0, 5).join(' ') + '…'; },
   bankHTML: `<div style="display:grid;gap:0;margin:6px 0">${it.missingSentences.map(m => `<div data-bank="${esc(m.code)}" style="padding:8px 0;border-bottom:1px solid var(--line2);font-family:var(--serif);font-size:16px;line-height:1.5"><b class="red" style="font-family:var(--sans);font-size:14px">(${esc(m.code)})</b> ${esc(m.text)}</div>`).join('')}</div>`
@@ -2548,7 +2549,7 @@ function randomTopic() {
 }
 const isRandomTopic = t => t === '隨機';
 const TOPICS = ['校園生活', '環境與永續', '科技與 AI', '心理與學習', '健康與運動', '歷史與文化', '城市與建築', '生物與自然'];
-const Q4 = '"questions":[{"prompt":"英文題幹","options":["A 選項","B","C","D"],"answerIndex":0,"evidence":"原文依據（引用原句）","explanation":"繁體中文解析（為什麼正解對）","whyNot":["每個錯誤選項一句：選項原文——為什麼不對（語意、搭配、文法或文意）"],"focus":"考點","diff":2}]';
+const Q4 = '"questions":[{"prompt":"英文題幹","options":["A 選項","B","C","D"],"answerIndex":0,"evidence":"原文依據（引用原句）","explanation":"繁體中文解析（為什麼正解對；直接寫選項的字，不要用 A/B/C/D 代號，因為選項順序會打亂）","whyNot":["每個錯誤選項一句：選項原文——為什麼不對（語意、搭配、文法或文意）"],"focus":"考點","diff":2}]';
 const SPEC = {
   dl: () => `一篇 TOEFL 2026 新制 Read in Daily Life 的短文（公告、電子郵件、傳單、簡訊或網頁，80–150 字），附 2–3 題四選一。
 JSON：{"title":"英文標題","contextMeta":"文體・主題，例如 校園公告 · Facilities","body":"全文，段落用 \\n 分隔","bilingual":[{"en":"原文每一句","zh":"繁中翻譯"}],${Q4}}`,
@@ -2598,11 +2599,12 @@ JSON：{"title":"學測作文：主題","type":"picture","minutes":30,"targetWor
 ・句子短但線索要夠：靠搭配詞、前後語意或因果讓答案唯一，不要寫成長篇說明。
 ・四個選項是同詞性的單字（可用變化形），只有一個放進句子語意、搭配和語氣都對。
 ・詞性配比照學測：動詞 3 題、名詞 3 題、形容詞 3 題、副詞 1 題，適時考搭配詞；10 題的情境要分散。
-JSON：{"title":"詞彙題：一句話說明這份的範圍","meta":"詞彙題（10 題）","questions":[{"prompt":"含 ____ 的英文句子","options":["四個同詞性的單字"],"answerIndex":0,"evidence":"","explanation":"繁中解析","whyNot":[],"focus":"考點","diff":2}]}`,
-  cz: () => `一篇學測綜合測驗（克漏字）短文（約 200 字），含 5 個空格，依序標成 __(1)__ 到 __(5)__，考搭配詞、時態、轉折語、字彙。
-JSON：{"title":"綜合測驗：主題","meta":"綜合測驗（克漏字）","body":"含 5 個空格的全文","questions":[{"prompt":"第 (1) 格（考點）","options":["四個單字或片語"],"answerIndex":0,"evidence":"","explanation":"繁中解析"}]}`,
-  wc: () => `一篇學測文意選填短文（約 220 字），含 10 個空格 __(1)__ 到 __(10)__，提供 10 個選項 (A)–(J)，每個選項剛好用一次，詞性要有區別度。
-JSON：{"title":"文意選填：主題","meta":"文意選填（10 選 10）","body":"含 10 個空格的全文","wordBank":[{"code":"A","word":"","pos":"v."}],"slots":[{"slotId":"1","label":"空格 (1)（考點提示）","answerCode":"C","evidence":"","explanation":"繁中解析","focus":"考點","diff":2}]}`,
+title 只寫「詞彙題：」加上句子的情境主題（例如 校園與日常），不要寫詞性、單字或答案範圍（會洩漏答案）。
+JSON：{"title":"詞彙題：情境主題","meta":"詞彙題（10 題）","questions":[{"prompt":"含 ____ 的英文句子","options":["四個同詞性的單字"],"answerIndex":0,"evidence":"","explanation":"繁中解析","whyNot":[],"focus":"考點","diff":2}]}`,
+  cz: () => `一篇學測綜合測驗（克漏字）短文（約 200 字），含 5 個空格，依序標成 __(1)__ 到 __(5)__，考搭配詞、時態、轉折語、字彙。每題 prompt 只寫「第 (1) 格」這樣的編號，不要寫考點或任何提示（會洩漏答案）。
+JSON：{"title":"綜合測驗：主題","meta":"綜合測驗（克漏字）","body":"含 5 個空格的全文","questions":[{"prompt":"第 (1) 格","options":["四個單字或片語"],"answerIndex":0,"evidence":"","explanation":"繁中解析"}]}`,
+  wc: () => `一篇學測文意選填短文（約 220 字），含 10 個空格 __(1)__ 到 __(10)__，提供 10 個選項 (A)–(J)，每個選項剛好用一次，詞性要有區別度。label 只寫「空格 (1)」這樣的編號，不要附中文意思或任何提示（會洩漏答案）。
+JSON：{"title":"文意選填：主題","meta":"文意選填（10 選 10）","body":"含 10 個空格的全文","wordBank":[{"code":"A","word":"","pos":"v."}],"slots":[{"slotId":"1","label":"空格 (1)","answerCode":"C","evidence":"","explanation":"繁中解析","focus":"考點","diff":2}]}`,
   st: () => `一篇學測篇章結構文章（約 250 字），有 4 個位置 __[1]__ 到 __[4]__ 的句子被抽掉；提供 5 個句子 (A)–(E)，其中 1 句是干擾。
 JSON：{"title":"篇章結構：主題","meta":"篇章結構（4 空 5 選）","body":"含 4 個位置的全文","missingSentences":[{"code":"A","text":""}],"targets":[{"targetId":"1","label":"位置 [1]","answerCode":"A","evidence":"","explanation":"繁中解析","diff":2}]}`,
   mx: () => `一組學測英文「第貳部分：混合題」（占 10 分，1 個題組，題號 47–50），完全照近年學測格式：
@@ -2645,15 +2647,26 @@ function reletter(opts, slots, fields) {
   let order = shuffle(opts.map((_, i) => i));
   for (let t = 0; t < 5 && order.every((x, i) => x === i); t++) order = shuffle(order);
   const map = {}; const out = order.map((oi, ni) => { const c = String.fromCharCode(65 + ni); map[opts[oi].code] = c; return { ...opts[oi], code: c }; });
-  const fix = s => String(s || '').replace(/([(（])([A-J])([)）])/g, (m, a, c, b) => map[c] ? a + map[c] + b : m);
+  const fix = s => letterFix(s, map);
   return [out, slots.map(x => { const y = { ...x, answerCode: map[x.answerCode] || x.answerCode }; for (const f of fields) if (y[f]) y[f] = fix(y[f]); return y; })];
 }
 const diffOf = v => { const n = parseInt(v, 10); return n >= 1 && n <= 3 ? n : 0; };
+// 選擇題：AI 很常把正解放在第一個，出題時就由程式把選項打亂（作答頁和錯題本用同一個順序），解析裡寫到的 (A) 這類代號跟著換
 function fixQ(q) {
-  const options = arr(q.options).map(S_).filter(Boolean).slice(0, 4);
-  if (options.length < 2) throw { message: '有一題選項不完整' };
-  const ai = Math.max(0, Math.min(options.length - 1, parseInt(q.answerIndex, 10) || 0));
-  return { prompt: S_(q.prompt), options, answerIndex: ai, evidence: S_(q.evidence), explanation: S_(q.explanation), focus: FOCUS_LABEL[S_(q.focus)] ? S_(q.focus) : '', diff: diffOf(q.diff), whyNot: arr(q.whyNot).map(S_).filter(Boolean).slice(0, 3) };
+  const raw = arr(q.options).map(S_).filter(Boolean).slice(0, 4);
+  if (raw.length < 2) throw { message: '有一題選項不完整' };
+  const ai0 = Math.max(0, Math.min(raw.length - 1, parseInt(q.answerIndex, 10) || 0));
+  const order = shuffle(raw.map((_, i) => i)), map = {}; order.forEach((oi, ni) => { map['ABCD'[oi]] = 'ABCD'[ni]; });
+  const fix = s => letterFix(S_(s), map);
+  return { prompt: S_(q.prompt), options: order.map(i => raw[i]), answerIndex: order.indexOf(ai0), sh: 1, evidence: fix(q.evidence), explanation: fix(q.explanation), focus: FOCUS_LABEL[S_(q.focus)] ? S_(q.focus) : '', diff: diffOf(q.diff), whyNot: arr(q.whyNot).map(fix).filter(Boolean).slice(0, 3) };
+}
+// 把文字裡的 (A)、（B）、選項 C 這類代號照 map 換成新代號
+const letterFix = (s, map) => String(s || '').replace(/([(（])([A-J])([)）])/g, (m, a, c, b) => map[c] ? a + map[c] + b : m).replace(/(選項\s*|選\s*)([A-J])(?![A-Za-z])/g, (m, a, c) => map[c] ? a + map[c] : m);
+// 詞彙題的標題不能透露詞性或答案（例如「情緒相關形容詞」）
+function titleSafe(title, base, qs) {
+  const t = S_(title), words = qs.flatMap(q => q.options).map(w => w.toLowerCase());
+  if (/動詞|名詞|形容詞|副詞|片語|詞性|adj|adv|verb|noun/i.test(t) || words.some(w => w.length > 3 && t.toLowerCase().includes(w))) return base;
+  return t || base;
 }
 const bil = r => arr(r.bilingual).map(b => ({ en: S_(b.en), zh: S_(b.zh) })).filter(b => b.en);
 // 把 Gemini 的回覆整理成作答頁要的格式；不合格就丟錯，讓使用者重出
@@ -2685,18 +2698,18 @@ function normalize(k, r) {
     if (k === 'gw') { out.type = S_(r.type) || 'issue'; out.pictures = arr(r.pictures).map((x, i) => { const qs = arr(x.queries).map(S_).filter(Boolean); return { label: S_(x.label) || 'AB'[i], query: S_(x.query) || qs[0] || '', queries: qs.length ? qs : [S_(x.query)].filter(Boolean), desc: S_(x.desc) }; }).filter(x => x.query || x.desc).slice(0, 2); }
     return [out];
   }
-  if (t === 'vocab') { const qs = arr(r.questions).map(fixQ).filter(q => /_{2,}|＿/.test(q.prompt)).slice(0, 10); if (qs.length < 5) throw { message: '題目不完整（每題要有一個空格）' }; return [{ title, meta: S_(r.meta) || '詞彙題', questions: qs }]; }
-  if (t === 'cloze') { const qs = arr(r.questions).map(fixQ); const n = (S_(r.body).match(/__\(\d+\)__/g) || []).length; if (!n || n !== qs.length) throw { message: '空格數和題數對不上' }; return [{ title, meta: S_(r.meta), body: S_(r.body), questions: qs }]; }
+  if (t === 'vocab') { const qs = arr(r.questions).map(fixQ).filter(q => /_{2,}|＿/.test(q.prompt)).slice(0, 10); if (qs.length < 5) throw { message: '題目不完整（每題要有一個空格）' }; return [{ title: titleSafe(title, '詞彙題', qs), meta: S_(r.meta) || '詞彙題', questions: qs }]; }
+  if (t === 'cloze') { const qs = arr(r.questions).map(fixQ).map((q, i) => ({ ...q, prompt: `第 (${i + 1}) 格` })); const n = (S_(r.body).match(/__\(\d+\)__/g) || []).length; if (!n || n !== qs.length) throw { message: '空格數和題數對不上' }; return [{ title, meta: S_(r.meta), body: S_(r.body), questions: qs }]; }
   if (t === 'wordchoice') {
     const bank = arr(r.wordBank).map(w => ({ code: S_(w.code).toUpperCase().slice(0, 1), word: S_(w.word), pos: S_(w.pos) })).filter(w => w.code && w.word);
-    const slots = arr(r.slots).map(x => ({ slotId: S_(x.slotId).replace(/\D/g, ''), label: S_(x.label), answerCode: S_(x.answerCode).toUpperCase().slice(0, 1), evidence: S_(x.evidence), explanation: S_(x.explanation), focus: FOCUS_LABEL[S_(x.focus)] ? S_(x.focus) : '', diff: diffOf(x.diff) })).filter(x => x.slotId && bank.some(w => w.code === x.answerCode));
+    const slots = arr(r.slots).map(x => ({ slotId: S_(x.slotId).replace(/\D/g, ''), label: '空格 (' + S_(x.slotId).replace(/\D/g, '') + ')', answerCode: S_(x.answerCode).toUpperCase().slice(0, 1), evidence: S_(x.evidence), explanation: S_(x.explanation), focus: FOCUS_LABEL[S_(x.focus)] ? S_(x.focus) : '', diff: diffOf(x.diff) })).filter(x => x.slotId && bank.some(w => w.code === x.answerCode));
     if (bank.length < 4 || !slots.length) throw { message: '選項或空格不完整' };
     const [bank2, slots2] = reletter(bank, slots, ['label', 'evidence', 'explanation']);
     return [{ title, meta: S_(r.meta), body: S_(r.body), wordBank: bank2, slots: slots2 }];
   }
   if (t === 'structure') {
     const ms = arr(r.missingSentences).map(m => ({ code: S_(m.code).toUpperCase().slice(0, 1), text: S_(m.text) })).filter(m => m.code && m.text);
-    const tg = arr(r.targets).map(x => ({ targetId: S_(x.targetId).replace(/\D/g, ''), label: S_(x.label) || '位置 [' + S_(x.targetId) + ']', answerCode: S_(x.answerCode).toUpperCase().slice(0, 1), evidence: S_(x.evidence), explanation: S_(x.explanation), diff: diffOf(x.diff) })).filter(x => x.targetId && ms.some(m => m.code === x.answerCode));
+    const tg = arr(r.targets).map(x => ({ targetId: S_(x.targetId).replace(/\D/g, ''), label: '位置 [' + S_(x.targetId).replace(/\D/g, '') + ']', answerCode: S_(x.answerCode).toUpperCase().slice(0, 1), evidence: S_(x.evidence), explanation: S_(x.explanation), diff: diffOf(x.diff) })).filter(x => x.targetId && ms.some(m => m.code === x.answerCode));
     if (ms.length < 3 || !tg.length) throw { message: '句子或位置不完整' };
     const [ms2, tg2] = reletter(ms, tg, ['label', 'evidence', 'explanation']);
     return [{ title, meta: S_(r.meta), body: S_(r.body), missingSentences: ms2, targets: tg2 }];
@@ -2712,7 +2725,10 @@ function normalize(k, r) {
     if (fa.some(a => a.source && !all.includes(a.source.toLowerCase().slice(0, Math.max(4, a.source.length - 2))))) throw { message: '填充答案不是文章裡的字' };
     if (mo.length < 5 || ma.length < 1) throw { message: '多選題不完整' };
     if (!S_(sh.prompt) || !S_(sh.answer)) throw { message: '簡答題不完整' };
-    return [{ title, v: 2, meta: '混合題（填充・多選・簡答）', layout, intro: S_(r.intro), texts, fill: { lead: S_(f.lead), answers: fa }, multi: { prompt: S_(m.prompt), options: mo, answers: ma.sort((a, b) => a - b), explanation: S_(m.explanation) }, short: { prompt: S_(sh.prompt), answer: S_(sh.answer), accept: arr(sh.accept).map(S_).filter(Boolean), explanation: S_(sh.explanation) } }];
+    // 49 多選：AI 常把正確的敘述排在前面，由程式打亂 (A)–(F)，解析裡的代號跟著換
+    const mord = shuffle(mo.map((_, i) => i)), mmap = {}; mord.forEach((oi, ni) => { mmap['ABCDEF'[oi]] = 'ABCDEF'[ni]; });
+    const mo2 = mord.map(i => mo[i]), ma2 = ma.map(i => mord.indexOf(i)), mex = letterFix(S_(m.explanation), mmap);
+    return [{ title, v: 2, meta: '混合題（填充・多選・簡答）', layout, intro: S_(r.intro), texts, fill: { lead: S_(f.lead), answers: fa }, multi: { prompt: S_(m.prompt), options: mo2, answers: ma2.sort((a, b) => a - b), explanation: mex }, short: { prompt: S_(sh.prompt), answer: S_(sh.answer), accept: arr(sh.accept).map(S_).filter(Boolean), explanation: S_(sh.explanation) } }];
   }
   throw { message: '不支援的題型' };
 }
@@ -2946,7 +2962,7 @@ async function fillExplain(id) {
     task = { intro: it.intro, texts: it.texts, fill: { lead: it.fill.lead, answers: it.fill.answers.map(a => ({ no: a.no, answer: a.answer })) }, multi: { prompt: it.multi.prompt, options: it.multi.options, answers: it.multi.answers.map(i => it.multi.options[i]) }, short: { prompt: it.short.prompt, answer: it.short.answer } };
     shape = '{"fill":[{"no":47,"explanation":"出處和字形變化的理由"}],"multi":{"explanation":"每個選項對或錯的理由"},"short":{"explanation":"答案在文中的依據"}}';
   }
-  const prompt = `你是台灣高中英文老師。下面是一份已經出好的${KINDS[k].zh}，題目和答案都已確定，不要改題目、選項或答案，只幫每題寫解析。用繁體中文（台灣用語），具體、適合高中生，每題 1–3 句。
+  const prompt = `你是台灣高中英文老師。下面是一份已經出好的${KINDS[k].zh}，題目和答案都已確定，不要改題目、選項或答案，只幫每題寫解析。用繁體中文（台灣用語），具體、適合高中生，每題 1–3 句。提到選項時直接寫選項的字，不要用 A/B/C/D 代號（作答頁的選項順序可能不同）。
 題目（JSON）：
 ${JSON.stringify(task)}
 只回 JSON，格式：${shape}`;
@@ -3255,6 +3271,7 @@ ROUTES.hw = v => {
   setBar({ title: '中譯英', back: { label: '學測英文', href: 'practice' }, right: `<span class="pill">${ICON.clock}<span id="clk">0:00</span></span>` });
   { const t0 = Date.now(); const h = setInterval(() => { const el = $('#clk'); if (el) el.textContent = mmss((Date.now() - t0) / 1000); }, 1000); onLeave(() => clearInterval(h)); }
   const H = hwState(); let busy = false; let mode = lsGet('tt17_hwmode', 'hand'); const pads = {};
+  const hintOpen = new Set();   // 關鍵字提示預設收起（學測沒有提示），要看再點開
   const pages = () => Math.ceil(H.Q.length / HW_PER);
   const ids = () => { const a = []; for (let i = H.page * HW_PER; i < Math.min(H.Q.length, H.page * HW_PER + HW_PER); i++) a.push(i); return a; };
   const total = () => { const r = Object.values(H.res); return { got: r.reduce((a, x) => a + x.score, 0), of: r.length * 4 }; };
@@ -3276,7 +3293,7 @@ ROUTES.hw = v => {
     <div class="row" style="margin:16px 0 12px"><div class="pg" id="pg">${Array.from({ length: pages() }, (_, p) => { const d = [0, 1, 2].every(j => H.res[p * HW_PER + j] || p * HW_PER + j >= H.Q.length); return `<button data-p="${p}" aria-current="${p === H.page}" class="${d ? 'done' : ''}">${p + 1}</button>`; }).join('')}</div>
       <span class="sp"></span><div class="seg" id="md"><button data-m="hand" aria-pressed="${mode === 'hand'}">手寫</button><button data-m="type" aria-pressed="${mode === 'type'}">打字</button></div>
       </div><div class="chips" style="margin:0 0 14px"><button class="chip" id="newr">${ICON.sparkle}出新的一回</button><button class="chip" id="hist">${ICON.clock}之前的回合</button></div>
-    <div id="qs">${ids().map(i => { const q = H.Q[i]; return `<section class="hwq" data-i="${i}"><div class="zhp"><b>${i + 1}</b><span>${esc(q[0])}</span></div><div class="hint">提示：${esc(q[1])}</div>
+    <div id="qs">${ids().map(i => { const q = H.Q[i]; return `<section class="hwq" data-i="${i}"><div class="zhp"><b>${i + 1}</b><span>${esc(q[0])}</span></div>${q[1] ? (hintOpen.has(i) || H.res[i] ? `<div class="hint">提示：${esc(q[1])}</div>` : `<div class="hint"><button class="link mute" data-hint="${i}" style="min-height:28px;padding:0;font-size:14px">看提示</button></div>`) : ''}
       ${mode === 'hand' ? `<div data-pad="${i}"></div><div class="row" style="justify-content:flex-end"><button class="link mute" data-a="row" data-i="${i}">加一行</button><button class="link mute" data-a="undo" data-i="${i}">復原</button><button class="link mute" data-a="clear" data-i="${i}">清除</button></div>`
         : `<textarea data-ty="${i}" rows="3" spellcheck="false" autocapitalize="sentences" placeholder="用英文寫這一句">${esc(H.typed[i] || '')}</textarea>`}
       <div data-res="${i}">${resBlock(i)}</div></section>`; }).join('')}</div>
@@ -3285,6 +3302,7 @@ ROUTES.hw = v => {
       <span class="note" id="st"></span><button class="btn solid" id="grade" ${busy ? 'disabled' : ''}>${busy ? '批改中…' : '批改這 3 題'}</button></div></div>`;
     if (mode === 'hand') ids().forEach(i => pads[i] = createPad($(`[data-pad="${i}"]`), hwInk(i), () => saveInk(hwInk(i))));
     $$('[data-ty]', v).forEach(t => t.oninput = () => { H.typed[t.dataset.ty] = t.value; H.ts = Date.now(); clearTimeout(draw.sv); draw.sv = setTimeout(() => save(), 800); });
+    $$('[data-hint]', v).forEach(b => b.onclick = () => { hintOpen.add(+b.dataset.hint); b.parentElement.textContent = '提示：' + H.Q[+b.dataset.hint][1]; });
     $$('[data-a]', v).forEach(b => b.onclick = () => { const p = pads[b.dataset.i]; ({ row: p.addRow, undo: p.undo, clear: p.clear })[b.dataset.a](); });
     const pen = $('#pen'); if (pen) pen.onclick = e => { const b = e.target.closest('[data-pen]'); if (!b) return; if (b.dataset.pen === 'finger') Pen.finger = !Pen.finger; else Pen.mode = b.dataset.pen; $$('button', pen).forEach(x => x.setAttribute('aria-pressed', x.dataset.pen === 'finger' ? Pen.finger : x.dataset.pen === Pen.mode)); };
     $('#md').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; mode = b.dataset.m; lsSet('tt17_hwmode', mode); draw(); };
@@ -3516,13 +3534,22 @@ function progressMis(el) {
       <div id="ml" style="margin-top:12px">${list.length ? list.map(misHTML).join('') : `<div class="empty">${filt === 'open' ? '沒有還沒熟的錯題，很好。' : '這裡是空的。'}</div>`}</div>`;
     bindWords($('#ml'), '錯題');
   };
+  // 舊題目的選項是 AI 原本的順序（正解常常在第一個）：錯題本裡固定打亂一次（每題的順序不會每次變）
+  // 文意選填、篇章結構的選項本身帶代號 (A)…，不能打亂
+  function misOrder(m, opts) {
+    const id = opts.map((_, i) => i);
+    if (m.sh || /^[(（][A-J][)）]/.test(opts[0] || '')) return id;
+    let h = 0; for (const c of String(m.id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    for (let i = id.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [id[i], id[j]] = [id[j], id[i]]; }
+    return id;
+  }
   function misHTML(m) {
     const opts = Array.isArray(m.options) && m.options.length ? m.options : null;
     const open = ui[m.id]?.open, mpick = ui[m.id]?.pick;
     return `<article class="q mis" data-id="${esc(m.id)}"><div class="row" style="gap:6px;margin-bottom:10px"><span class="tag ${m.mastered ? 'mint' : 'peach'}">${m.mastered ? '已熟' : '錯 ' + (m.times || 1) + ' 次'}</span><span class="tag plain">${esc(kindName(m.kind))}</span><span class="note" style="flex:1;min-width:120px">${ITEMS[m.itemId] ? `<a href="#i-${esc(m.itemId)}" style="color:inherit">${esc(m.title)}</a>` : esc(m.title)}</span></div>
       ${m.context ? `<details style="margin-bottom:10px"><summary class="note" style="cursor:pointer;min-height:32px">看原文</summary><div class="prose" style="font-size:15px;color:var(--ink2)">${wordify(m.context)}</div></details>` : ''}
-      <div class="p" style="font-family:var(--serif);font-size:17px;line-height:1.5;margin-bottom:12px">${esc(m.prompt)}</div>
-      ${opts ? `<div class="opts">${opts.map((o, i) => { let cls = '', mk = ''; if (open) { if (i === m.answerIndex) { cls = 'right'; mk = '✓'; } else if (i === mpick) { cls = 'wrong'; mk = '✕'; } } return `<button class="opt ${cls}" data-o="${i}" ${open ? 'disabled' : ''}><span class="bub">${LETTERS[i]}</span><span class="txt">${esc(o)}</span><span class="mark">${mk}</span></button>`; }).join('')}</div>`
+      <div class="p" style="font-family:var(--serif);font-size:17px;line-height:1.5;margin-bottom:12px">${esc(['wc', 'st', 'cz'].includes(m.kind) ? String(m.prompt || '').replace(/^((?:空格 \(\d+\))|(?:位置 \[\d+\])|(?:第\s*\(\d+\)\s*格))\s*[（(].*$/s, '$1') : m.prompt)}</div>
+      ${opts ? `<div class="opts">${misOrder(m, opts).map((i, j) => { const o = opts[i]; let cls = '', mk = ''; if (open) { if (i === m.answerIndex) { cls = 'right'; mk = '✓'; } else if (i === mpick) { cls = 'wrong'; mk = '✕'; } } return `<button class="opt ${cls}" data-o="${i}" ${open ? 'disabled' : ''}><span class="bub">${LETTERS[j]}</span><span class="txt">${esc(o)}</span><span class="mark">${mk}</span></button>`; }).join('')}</div>`
         : `<div style="font-size:15px;display:grid;gap:4px">${m.chosen ? `<div>你寫的：<s class="red">${esc(m.chosen)}</s></div>` : ''}${open ? `<div>正解：<b style="font-family:var(--serif)">${esc(m.answer || '')}</b></div>` : ''}</div>`}
       ${open && (m.evidence || m.explanation || m.wrongWhy || m.usage) ? `<div class="why">${m.evidence ? `<div class="ev">依據：${esc(m.evidence)}</div>` : ''}${m.explanation ? `<div>${esc(m.explanation)}</div>` : ''}${m.wrongWhy ? `<div class="wx"><b>你當時選 ${esc(String((opts || [])[m.chosen] || '').split('　')[0])}，為什麼錯</b>：${esc(m.wrongWhy)}</div>` : ''}${m.usage ? `<div class="wx"><b>用法</b>：${esc(m.usage)}</div>` : ''}${m.example && m.example.en ? `<div class="wx"><b>例句</b>：<span style="font-family:var(--serif)">${esc(m.example.en)}</span>${m.example.zh ? `<br><span class="note">${esc(m.example.zh)}</span>` : ''}</div>` : ''}</div>` : ''}
       <textarea data-note rows="1" placeholder="寫下為什麼錯…" style="margin-top:12px;font-size:15px">${esc(m.note || '')}</textarea>
@@ -4065,7 +4092,7 @@ const mockPrompt = (lv, body) => `你是 ETS TOEFL iBT（2026 年 1 月起的新
 ${body}
 只回 JSON，不要其他文字。`;
 // AI 常把正解放在第一個：選項一律重新洗牌
-const mockQ = q => { const f = fixQ(q); if (f.options.length !== 4 || !f.prompt) throw { message: '有一題不是四選一' }; const p = shuffle([0, 1, 2, 3]); return { prompt: f.prompt, options: p.map(i => f.options[i]), answerIndex: p.indexOf(f.answerIndex), explanation: f.explanation }; };
+const mockQ = q => { const f = fixQ(q); if (f.options.length !== 4 || !f.prompt) throw { message: '有一題不是四選一' }; return { prompt: f.prompt, options: f.options, answerIndex: f.answerIndex, explanation: f.explanation }; };   // fixQ 已經打亂過選項
 const sentences = t => String(t || '').replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+["”’)]*|[^.!?]+$/g)?.map(s => s.trim()).filter(Boolean) || [];
 const itemsOf = r => arr(r && r.items ? r.items : r);
 // parse(r, strict)：第一次嚴格檢查，第二次只要有可用的就收
