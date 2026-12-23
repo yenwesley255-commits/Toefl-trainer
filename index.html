@@ -468,9 +468,11 @@ const aiReady = () => { const c = aiCfg(); return !!(c.key.trim() || c.proxy.tri
 // 雲端合併：所有集合以 id 聯集，較新的覆蓋較舊的
 function mergeState(a, b) {
   const out = blank();
-  const newer = (x, y, f = 'ts') => (!x ? y : !y ? x : ((y[f] || 0) > (x[f] || 0) ? y : x));
+  // 時間一樣但內容不同（例如一台的解析已經補好、另一台還沒）：每台裝置都要選到同一份，不然會互相覆蓋個沒完。內容比較多的那份優先
+  const tie = (x, y) => { if (x === y) return x; const a = stable(x), b = stable(y); return a === b ? x : a.length !== b.length ? (a.length > b.length ? x : y) : a > b ? x : y; };
+  const newer = (x, y, f = 'ts') => { if (!x) return y; if (!y) return x; const a = x[f] || 0, b = y[f] || 0; return a === b ? (x.expl && y.expl && x.expl !== y.expl && (x.expl === 'done' || y.expl === 'done') ? (x.expl === 'done' ? x : y) : tie(x, y)) : b > a ? y : x; };
   const objs = v => (v && typeof v === 'object' ? v : {});
-  for (const col of ['decks', 'cards', 'mistakes', 'hwLog', 'folders', 'items']) {
+  for (const col of ['decks', 'cards', 'mistakes', 'hwLog', 'folders', 'items', 'mocks']) {
     const A = objs(a[col]), B = objs(b[col]); out[col] = {};
     for (const id of new Set([...Object.keys(A), ...Object.keys(B)])) out[col][id] = newer(A[id], B[id]);
   }
@@ -482,7 +484,7 @@ function mergeState(a, b) {
     const A = objs(a[col]), B = objs(b[col]); out[col] = {};
     for (const id of new Set([...Object.keys(A), ...Object.keys(B)])) out[col][id] = newer(A[id], B[id]);
   }
-  out.wlog = Object.assign({}, objs(a.wlog)); for (const [k, x] of Object.entries(objs(b.wlog))) if (!out.wlog[k] || (x.n || 0) > (out.wlog[k].n || 0)) out.wlog[k] = x;
+  out.wlog = Object.assign({}, objs(a.wlog)); for (const [k, x] of Object.entries(objs(b.wlog))) { const y = out.wlog[k]; out.wlog[k] = !y || (x.n || 0) > (y.n || 0) ? x : (x.n || 0) === (y.n || 0) ? tie(y, x) : y; }
   out.tlog = Object.assign({}, objs(a.tlog)); for (const [k, x] of Object.entries(objs(b.tlog))) out.tlog[k] = Math.max(out.tlog[k] || 0, x || 0);
   out.attempts = Object.assign({}, objs(a.attempts), objs(b.attempts));
   const ids = Object.values(out.attempts).sort((x, y) => y.ts - x.ts).slice(600).map(x => x.id);
@@ -490,6 +492,10 @@ function mergeState(a, b) {
   const cv = Object.assign({}, objs(a.cov)); for (const [k, v] of Object.entries(objs(b.cov))) cv[k] = Math.max(cv[k] || 0, v || 0); out.cov = cv;
   out.settings = newer(a.settings, b.settings) || blank().settings;
   out.hw = newer(a.hw, b.hw);
+  // 考點紀錄：出過的取最近時間；錯過的次數以最近更新的那台為準
+  { const fa = objs(a.focus), fb = objs(b.focus), used = Object.assign({}, objs(fa.used)); for (const [k, t] of Object.entries(objs(fb.used))) used[k] = Math.max(used[k] || 0, t || 0);
+    const w = newer({ ts: fa.ts || 0, miss: objs(fa.miss) }, { ts: fb.ts || 0, miss: objs(fb.miss) });
+    out.focus = { used: Object.fromEntries(Object.entries(used).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)).slice(0, 400)), miss: w.miss }; if (w.ts) out.focus.ts = w.ts; }
   out.legacy = Object.assign({}, objs(a.legacy), objs(b.legacy));
   out.exam = (a.updatedAt || 0) >= (b.updatedAt || 0) ? a.exam : b.exam;
   out.owner = a.owner || b.owner || '';
@@ -1644,10 +1650,31 @@ function siblingNext(k, id) {
 }
 // 選擇題（答案卡）引擎
 const DRAFTS = {};
+// ---------- 作答進度：選到一半的答案和用掉的時間存在這台裝置，重新整理、離開再回來都接得上；交卷就清掉 ----------
+const PROG_KEY = 'tt17_prog';
+const PROG = lsGet(PROG_KEY, {}) || {};
+let KEEP = null, PROG_T = null;
+function progFlush() {
+  clearTimeout(PROG_T); PROG_T = null;
+  const e = Object.entries(PROG); if (e.length > 40) e.sort((a, b) => b[1].ts - a[1].ts).slice(40).forEach(([k]) => delete PROG[k]);
+  lsSet(PROG_KEY, PROG);
+}
+function progPut(id, x) { PROG[id] = Object.assign(PROG[id] || {}, x, { ts: Date.now() }); if (!PROG_T) PROG_T = setTimeout(progFlush, 300); }
+function progDrop(id) { if (!PROG[id]) return; delete PROG[id]; progFlush(); }
+// 各題型登記「目前答案長什麼樣」；交卷後回 null
+function keepDraft(id, get) { KEEP = { id, get }; return PROG[id] && PROG[id].d; }
+function progSnap() { if (!KEEP) return; const d = KEEP.get(); if (d) progPut(KEEP.id, { d: JSON.parse(JSON.stringify(d)) }); else progDrop(KEEP.id); }
+for (const ev of ['click', 'input']) document.addEventListener(ev, () => { if (KEEP && location.hash === '#i-' + KEEP.id) setTimeout(progSnap); });
+window.addEventListener('pagehide', progFlush);
+document.addEventListener('visibilitychange', () => { if (document.hidden) progFlush(); });
 function makeQuiz(qs, offset = 0, key) {
-  if (key && DRAFTS[key] && DRAFTS[key].qs.length === qs.length && !DRAFTS[key].graded) return DRAFTS[key];
+  if (key && DRAFTS[key] && DRAFTS[key].qs.length === qs.length && !DRAFTS[key].graded) { const D = DRAFTS[key]; keepDraft(key, () => D.graded ? null : { pick: D.pick, perm: D.perm }); return D; }
   const Q = { qs, perm: qs.map(q => q.sh ? q.options.map((_, i) => i) : shuffle(q.options.map((_, i) => i))), pick: qs.map(() => null), graded: false, tw: quotedWords(qs) };
-  if (key) DRAFTS[key] = Q;
+  if (key) {
+    DRAFTS[key] = Q;
+    const d = keepDraft(key, () => Q.graded ? null : { pick: Q.pick, perm: Q.perm });
+    if (d && Array.isArray(d.pick) && Array.isArray(d.perm) && d.pick.length === qs.length && d.perm.length === qs.length && d.perm.every((p, i) => Array.isArray(p) && p.length === qs[i].options.length)) { Q.pick = d.pick.slice(); Q.perm = d.perm.map(p => p.slice()); }
+  }
   Q.html = () => qs.map((q, i) => {
     const pm = Q.perm[i];
     const opts = pm.map((oi, j) => {
@@ -1722,7 +1749,9 @@ ROUTES.i = (v, id) => {
   if (KINDS[hit.kind].exam !== S.exam) setExam(KINDS[hit.kind].exam);
   setBar({ title: hit.item.title, back: { label: KINDS[hit.kind].zh, href: 'k-' + hit.kind }, right: `<span class="pill">${ICON.clock}<span id="clk">0:00</span></span>` });
   v.className = 'wide';
+  KEEP = null;
   RENDER[KINDS[hit.kind].type](v, hit.kind, hit.item);
+  onLeave(() => { progSnap(); KEEP = null; });
   explResume(id);
   itemTimer(v, hit.kind, hit.item);
   // 「先記下、交卷後整理」：交卷後在最下面補上這次點過的單字清單（作答頁重畫也會補回去）
@@ -1780,7 +1809,8 @@ RENDER.read = (v, k, it) => {
 // ---------- 單字補全 ----------
 RENDER.cw = (v, k, it) => {
   const blanks = it.segments.filter(s => s.type === 'blank');
-  const val = blanks.map(() => ''); let graded = false, zh = false; const shown = new Set();
+  let graded = false, zh = false; const shown = new Set();
+  const d0 = keepDraft(it.id, () => graded ? null : { val }); const val = blanks.map((_, i) => String(d0?.val?.[i] || ''));
   const norm = s => s.trim().toLowerCase();
   const draw = () => {
     let bi = 0;
@@ -1836,8 +1866,9 @@ RENDER.cloze = (v, k, it) => {
 // ---------- 學測：文意選填、篇章結構（橢圓列劃記） ----------
 function bubbleTask(v, k, it, cfg) {
   // cfg: {codes:[{code,label}], targets:[{id,label,answerCode,evidence,explanation}], slotRe, slotText(code)}
-  const pick = cfg.targets.map(() => null); let graded = false;
-  const posSel = {}; let posOpen = null;   // 文意選填：使用者自己猜的詞性（可複選）
+  let graded = false; const d0 = keepDraft(it.id, () => graded ? null : { pick, posSel });
+  const pick = cfg.targets.map((_, i) => cfg.codes.some(c => c.code === d0?.pick?.[i]) ? d0.pick[i] : null);
+  const posSel = Object.assign({}, d0?.posSel); let posOpen = null;   // 文意選填：使用者自己猜的詞性（可複選）
   const POS = [['n.', '名詞'], ['v.', '動詞'], ['adj.', '形容詞'], ['adv.', '副詞'], ['prep.', '介系詞'], ['conj.', '連接詞']];
   const posOf = s => { s = String(s || '').toLowerCase(); const o = []; if (/adv|副/.test(s)) o.push('adv.'); if (/adj|形/.test(s)) o.push('adj.'); if (/(^|[^a-z])n\.?($|[^a-z])|noun|名/.test(s)) o.push('n.'); if (/(^|[^a-z])v\.?($|[^a-z])|verb|動/.test(s) && !/adv/.test(s)) o.push('v.'); if (/prep|介/.test(s)) o.push('prep.'); if (/conj|連/.test(s)) o.push('conj.'); return o; };
   const bank = () => cfg.pos ? `<div class="bank pbank">${cfg.pos.map(w => {
@@ -1938,7 +1969,8 @@ function mixedV1(v, k, it) {
 // ---------- 學測混合題（新版：47–48 填充、49 多選、50 簡答，共 10 分）----------
 const normAns = s => String(s || '').toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' -]/g, ' ').replace(/\b(the|a|an)\b/g, ' ').replace(/\s+/g, ' ').trim();
 function mixedV2(v, k, it) {
-  const st = DRAFTS[it.id] && DRAFTS[it.id].v2 ? DRAFTS[it.id] : (DRAFTS[it.id] = { v2: true, fill: ['', ''], multi: [], short: '', graded: false });
+  const st = DRAFTS[it.id] && DRAFTS[it.id].v2 ? DRAFTS[it.id] : (DRAFTS[it.id] = Object.assign({ v2: true, fill: ['', ''], multi: [], short: '' }, PROG[it.id]?.d?.v2 ? JSON.parse(JSON.stringify(PROG[it.id].d)) : {}, { graded: false }));
+  keepDraft(it.id, () => st.graded ? null : st);
   const fa = it.fill.answers, mu = it.multi, sh = it.short, L = 'ABCDEF';
   const fillOk = i => { const a = normAns(st.fill[i]); return !!a && [fa[i].answer, ...(fa[i].accept || [])].some(x => normAns(x) === a); };
   const multiWrong = () => mu.options.reduce((n, _, i) => n + (st.multi.includes(i) !== mu.answers.includes(i) ? 1 : 0), 0);
@@ -2034,7 +2066,7 @@ RENDER.listen = (v, k, it) => {
 
 // ---------- 聽寫 ----------
 RENDER.dictation = (v, k, it) => {
-  let ans = '', graded = false, plays = 0;
+  let graded = false, plays = 0, ans = String(PROG[it.id]?.d?.ans || ''); keepDraft(it.id, () => graded ? null : { ans });
   const toks = s => s.toLowerCase().replace(/[^a-z0-9'\s-]/g, ' ').split(/\s+/).filter(Boolean);
   const diff = () => {
     const a = toks(it.sentence), b = toks(ans);
@@ -2125,7 +2157,8 @@ RENDER.interview = (v, k, it) => {
 // ---------- 排句 ----------
 RENDER.build = (v, k, it) => {
   // 照實際考試：句首句尾可能有固定字（lead／tail），有些題多一個用不到的干擾詞塊
-  const pool = shuffle([...it.chunks.map((c, i) => ({ c, i })), ...(it.distractor ? [{ c: it.distractor, i: it.chunks.length, d: true }] : [])]); let line = []; let graded = false;
+  const pool = shuffle([...it.chunks.map((c, i) => ({ c, i })), ...(it.distractor ? [{ c: it.distractor, i: it.chunks.length, d: true }] : [])]); let graded = false;
+  const d0 = keepDraft(it.id, () => graded ? null : { line: line.map(x => x.i) }); let line = (d0?.line || []).map(i => pool.find(x => x.i === i)).filter(Boolean);
   const norm = s => s.replace(/\s+([.,!?])/g, '$1').replace(/\s+/g, ' ').trim().toLowerCase();
   const built = () => [it.lead, ...line.map(x => x.c), it.tail].filter(Boolean).join(' ');
   const draw = () => {
@@ -2312,6 +2345,7 @@ function focusMark(ref, ok) {
   if (!ref || !TICAI.byRef.has(ref)) return;
   const f = focusStat(), n = (f.miss[ref] || 0) + (ok ? -1 : 1);
   if (n > 0) f.miss[ref] = Math.min(9, n); else delete f.miss[ref];
+  f.ts = Date.now();
 }
 function wpick(cands, n, wt) {
   const out = [], pool = cands.map(c => [c, wt(c)]).filter(x => x[1] > 0);
@@ -2737,14 +2771,16 @@ const stripTags = h => String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/
 // ---------- 學測作文的照片 ----------
 // 做法：照片候選 → 請 Gemini 看縮圖挑最合適的 → 依「挑到的照片實際的樣子」改寫題目、描述、範文，圖和題目才會一致
 const PHOTO_BAD = /\b(maps?|diagrams?|charts?|floor ?plans?|plans?|logos?|flags?|coat of arms|emblems?|seals?|posters?|drawings?|illustrations?|paintings?|engravings?|lithographs?|sketch(es)?|cartoons?|comics?|scans?|scanned|screenshots?|icons?|graphs?|infographics?|stamps?|postcards?|manuscripts?|documents?|museum|exhibits?|exhibition|statues?|sculptures?|renders?|rendering|3d|signage|aerial|satellite)\b/i;
+async function photoSearch(q) {
+  const u = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=900&gsrsearch=' + encodeURIComponent('filetype:bitmap ' + q);
+  const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 8000);
+  try { const j = await (await fetch(u, { signal: ac.signal })).json(); return Object.values(j?.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0)); }
+  catch { return []; } finally { clearTimeout(to); }
+}
 async function photoCands(queries, max, seen) {
-  const out = [];
-  for (const q of queries) {
+  const out = [], found = await Promise.all(queries.map(photoSearch));   // 幾組關鍵字同時搜，挑的時候還是照「由具體到一般」的順序
+  for (const pages of found) {
     if (out.length >= max) break;
-    const u = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url|mime|size|extmetadata&iiurlwidth=900&gsrsearch=' + encodeURIComponent('filetype:bitmap ' + q);
-    const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 12000);
-    let j; try { j = await (await fetch(u, { signal: ac.signal })).json(); } catch { j = null; } finally { clearTimeout(to); }
-    const pages = Object.values(j?.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
     for (const pg of pages) {
       const ii = pg.imageinfo?.[0]; if (!ii || !/jpe?g/.test(ii.mime || '')) continue;   // 只收 JPEG：PNG 多半是圖表、截圖
       if ((ii.width || 0) < 600 || (ii.height || 0) < 380 || ii.width / ii.height > 2.2 || ii.height / ii.width > 1.3) continue;
@@ -2762,7 +2798,7 @@ async function photoCands(queries, max, seen) {
   return out;
 }
 async function urlPart(url) {
-  const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 10000);
+  const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 6000);
   try { const r = await fetch(url, { signal: ac.signal, referrerPolicy: 'no-referrer' }); if (!r.ok) return null; const b = await r.blob(); return /^image\//.test(b.type) ? await blobToPart(b) : null; }
   catch { return null; } finally { clearTimeout(to); }
 }
@@ -2774,8 +2810,8 @@ async function gwPhotos(it, level, note, quiet) {
     note(round ? '照片不合適，換一組關鍵字再找…' : '找作文用的照片…');
     const seen = new Set();
     // 故事題兩張從同一批照片裡挑，比較容易是同一個情境；比較題每張各自一批
-    const pools = story ? [await photoCands([...qs[0], ...(qs[1] || [])], 10, seen)] : [];
-    if (!story) for (const q of qs) pools.push(await photoCands(q, 6, seen));
+    const pools = story ? [await photoCands([...qs[0], ...(qs[1] || [])], 6, seen)] : [];
+    if (!story) pools.push(...await Promise.all(qs.map(q => photoCands(q, 4, seen))));
     const flat = pools.flatMap((pool, pi) => pool.map((c, ci) => ({ c, tag: story ? String(ci + 1) : pics[pi].label + (ci + 1) })));
     if (!flat.length) continue;
     note('請 AI 看照片、挑最合適的…');
@@ -2806,6 +2842,40 @@ async function gwPhotos(it, level, note, quiet) {
     if (nqs.some(x => x.length)) qs = nqs.map((x, i) => x.length ? x : qs[i]);
   }
   return false;
+}
+// ---------- 局部修正：AI 只回傳要改的地方，由程式套回原本的題目 ----------
+const BLANKS = x => (JSON.stringify(x).match(/__\s*[(\[]?\d+[)\]]?\s*__|_{3,}/g) || []).map(m => /^_+$/.test(m) ? '___' : m.replace(/\s/g, '')).sort().join();
+// 送給 AI 看的版本：拿掉空的解析欄位，字數少一點
+const slimItem = it => JSON.parse(JSON.stringify(it, (key, v) => ['sh', 'bilingual', 'whyNot', 'ceecLeft', 'url', 'page', 'credit'].includes(key) || (['explanation', 'evidence'].includes(key) && !v) ? undefined : v));
+function applyPatch(item, r) {
+  if (!r || typeof r !== 'object') return null;
+  if (Array.isArray(r)) r = { set: r };
+  if (!Array.isArray(r.set) && !Array.isArray(r.text)) return r;   // AI 還是回了整份：照整份處理
+  const out = JSON.parse(JSON.stringify(item)); let n = 0;
+  const own = (o, key) => o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, key);
+  const at = path => { const ks = S_(path).replace(/\[(\d+)\]/g, '.$1').split('.').filter(Boolean); let o = out; for (const key of ks.slice(0, -1)) { if (!own(o, key)) return null; o = o[key]; } const last = ks[ks.length - 1]; return own(o, last) ? [o, last] : null; };
+  for (const x of arr(r.set)) {
+    const t = x && at(x.path); if (!t || x.value == null) continue;
+    const [o, key] = t, old = o[key], v = x.value;
+    if (Array.isArray(old) !== Array.isArray(v) || typeof old !== typeof v) continue;   // 型態不同就不套用，免得弄壞題目
+    if (Array.isArray(old) && old.length !== v.length) continue;
+    if (!Array.isArray(old) && typeof old === 'object') {
+      const keep = Object.fromEntries(Object.entries(v).filter(([a, b]) => own(old, a) && b != null && Array.isArray(old[a]) === Array.isArray(b)));
+      if (keep.options) {   // 換選項一定要知道正解是哪一個：沒附 answerIndex 時，原本的正解要還在原位
+        if (keep.options.length !== old.options.length) continue;
+        if (keep.answerIndex == null ? keep.options[old.answerIndex] !== old.options[old.answerIndex] : !(Number.isInteger(+keep.answerIndex) && +keep.answerIndex >= 0 && +keep.answerIndex < keep.options.length)) continue;
+      }
+      if (!Object.keys(keep).length) continue;
+      o[key] = { ...old, ...keep };
+    } else o[key] = v;
+    n++;
+  }
+  for (const x of arr(r.text)) {
+    const t = x && at(x.path), f = String(x?.find ?? ''); if (!t || !f || typeof t[0][t[1]] !== 'string') continue;
+    const cur = t[0][t[1]]; if (cur.split(f).length !== 2) continue;   // 找不到或不只一處：不猜
+    t[0][t[1]] = cur.replace(f, () => String(x.to ?? '')); n++;
+  }
+  return n && BLANKS(out) === BLANKS(item) ? out : null;
 }
 async function generateItems(k, { level = 'std', topic = '', useWords = false, count = 5, focus = 'auto', pre = false, quiet = false } = {}) {
   const note = t => { if (!quiet && GEN.note) GEN.note(t); };
@@ -2872,11 +2942,29 @@ ${SPEC[k](count)}${diffPrompt(k, level)}${focusPrompt(k, tasks)}${explOn(k) ? EX
       }
       if (cur.ln.length) parts.push(`這幾題的句子太長，學測詞彙題一句大約 12–25 個字，請縮短到 25 字以內（保留讓答案唯一的線索、空格和選項不變）：\n${cur.ln.map(x => `・第 ${x.i + 1} 題（現在 ${x.n} 字）`).join('\n')}`);
       if (cur.fc.miss.length) parts.push(`這些指定考點沒有照做，請改到做到為止：\n${cur.fc.miss.map(t => (t.why ? `（問題：${t.why}）` : '') + focusLine(k, t)).join('\n')}`);
-      const fix = `${prompt}\n\n下面是你剛剛出的題目（JSON）：\n${JSON.stringify(raw)}\n\n${parts.join('\n\n')}\n其他內容盡量不要動。回傳完整 JSON，欄位和原本一樣。`;
+      // 只請 AI 回傳要改的地方，由程式套回去；不用整份重寫，快很多
+      const now = items[0];
+      const fix = `你是熟悉${exam}的英文命題老師。下面是一份已經出好的「${K.zh}」題目，只有幾個地方要修，其他都不要動。
+難度：${LEVELS[level][0]}（${LEVELS[level][1]}）
+用字範圍：以大考中心《高中英文參考詞彙表》（1–6 級）為準。${CEEC_RULE[level] || ''}${PASSAGE_TEXT[level] || ''}
+規則：答案仍然唯一且正確；換上的字和原本詞性、詞形相同，放進句子通順；空格記號（____、__(1)__、__[1]__、__47__）一個都不能少，也不能改；不要把空格的答案寫進文章。
+
+剛剛出的題目（JSON）：
+${JSON.stringify(slimItem(now))}
+
+要修的地方：
+${parts.join('\n\n')}
+
+只回傳要改的部分，不要整份重寫。JSON：
+{"set":[{"path":"questions.2","value":{"options":["…"],"answerIndex":0}}],"text":[{"path":"body","find":"原文裡要換掉的一小段（一字不差、只出現一次）","to":"換成的文字"}]}
+・set：改某一題或某個欄位，path 用點連接、陣列從 0 開始算（第 3 題是 questions.2、字庫第 1 個字是 wordBank.0），value 只要放有改的欄位；改 options 時四個選項都要列出來，並附上 answerIndex。
+・text：改文章、範文裡的字句，每處一筆，find 抄原文一小段就好。沒有要改的就給空陣列。`;
       try {
-        const r2 = await gemini([{ text: fix }], { temp: .4, quiet }); const it2 = tryNorm(r2); const [n2, c2] = fixOn(it2, audit(it2));
+        const r2 = applyPatch(now, await gemini([{ text: fix }], { temp: .4, quiet }));
+        if (!r2) continue;   // 回傳的格式套不上去：再試一輪
+        const it2 = tryNorm(r2); const [n2, c2] = fixOn(it2, audit(it2));
         // AI 改過的版本先讓程式修一輪再比較，比原本好才採用
-        if (c2.n < cur.n) { swapped += n2 + Math.max(0, cur.b.length - c2.b.length); raw = r2; items = it2; cur = c2; } else break;
+        if (c2.n < cur.n) { swapped += n2 + Math.max(0, cur.b.length - c2.b.length); items = it2; cur = c2; } else break;
       } catch (e) { if (e && ['no_ai', 'http', 'net', 'model'].includes(e.code)) throw e; break; }
     }
     if (CEEC.size) { ceec = { cap, found: first, fixed: swapped, left: cur.b.filter(b => b.why !== 'quota').map(b => ({ word: b.word, level: b.level })), pv: { offW: cur.pv.off, hiW: cur.pv.hi, maxOff: cur.pv.rule.off, hiLv: cur.pv.rule.hi, maxHi: cur.pv.rule.hiMax } }; if (ceec.left.length) items[0].ceecLeft = ceec.left; }
@@ -2918,7 +3006,7 @@ function genSheet(k) {
       // 有預先出好、條件相同的那一份，就直接打開
       const p = (!o.topic || isRandomTopic(o.topic)) && !o.useWords ? preItem(k, o.level, FOCUS_PLAN[k] ? o.focus : null) : null;
       if (p) { delete p.pre; p.ts = Date.now(); save(); close(); go('i-' + p.id); if (p.expl !== 'done' && !EXPL_RUN.has(p.id) && explOn(k)) fillExplain(p.id); return; }
-      const b = $('#g-go'), st = $('#g-st'); b.disabled = true; b.textContent = '出題中…'; let s = 0; const h = setInterval(() => { ++s; if (st.isConnected) st.textContent = GEN.phase ? `${GEN.phase}（${s} 秒）` : `Gemini 正在出題，${s} 秒（通常 10–40 秒）。可以先關掉，出好會通知你。`; }, 1000);
+      const b = $('#g-go'), st = $('#g-st'); b.disabled = true; b.textContent = '出題中…'; let s = 0; const h = setInterval(() => { ++s; if (st.isConnected) st.textContent = GEN.phase ? `${GEN.phase}（${s} 秒）` : `Gemini 正在出題，${s} 秒。可以先關掉，出好會通知你。`; }, 1000);
       GEN.phase = ''; GEN.note = t => { GEN.phase = t; if ($('#g-st')) $('#g-st').textContent = `${t}（${s} 秒）`; };
       GEN.busy[k] = true; if (parseHash().name === 'k') route();
       try {
@@ -2988,7 +3076,7 @@ ${JSON.stringify(task)}
     for (const m of Object.values(S.mistakes || {})) if (m && m.itemId === id && !m.explanation) { const x = src(m.q); if (x) { m.explanation = x.explanation || ''; if (!m.evidence && x.evidence) m.evidence = x.evidence; } }
     if (t === 'wordchoice') for (const m of Object.values(S.mistakes || {})) if (m && m.itemId === id) wcMistakeExtra(m, it);
   } catch (e) { rec.expl = 'fail'; }
-  EXPL_RUN.delete(id); save(true);
+  EXPL_RUN.delete(id); save();
   // 正在看這份、而且已經交卷在等解析，就重畫
   if (LIVE && LIVE.id === id && location.hash === '#i-' + id && document.querySelector('.explwait')) LIVE.draw();
 }
@@ -3384,7 +3472,7 @@ ROUTES.hw = v => {
       $('#gogen').onclick = async () => {
         if (!aiReady()) { $('#gst').innerHTML = '要先設定 Gemini。<a href="#settings">去設定</a>'; return; }
         const dir = $('#dir').value.trim(); lsSet('tt17_hwdir', dir);
-        const b = $('#gogen'); b.disabled = true; b.textContent = '出題中，約 20–60 秒…';
+        const b = $('#gogen'); b.disabled = true; b.textContent = '出題中…';
         try {
           const r = await gemini([{ text: `你是台灣學測英文老師，幫學生出 15 題學測程度的中翻英題目（題目用繁體中文）。
 ${picked.length ? `下面是這回必須練到的 ${picked.length} 個單字（括號是中文意思）。每題剛好用其中 ${perQ} 個，每個字都要用到且只用一次；片語照片語用法出。
@@ -3628,7 +3716,11 @@ ROUTES.me = v => {
   $('#r-exp').onclick = async () => { const t = JSON.stringify(S); try { await navigator.clipboard.writeText(t); toast('已複製備份'); } catch { dialog(`<h2>複製備份</h2><textarea rows="6" readonly>${esc(t)}</textarea><p class="note" style="margin:0">全選上面的文字自己複製。</p>`); } };
   $('#r-imp').onclick = () => dialog(`<h2>貼上還原</h2><textarea id="dt" rows="6" placeholder="把備份文字貼在這裡"></textarea><button class="btn solid" id="dok">合併還原</button>`, (el, close) => { $('#dok').onclick = () => { try { const o = JSON.parse($('#dt').value); if (!o || typeof o !== 'object' || !o.v) throw 0; S = mergeState(S, o); save(); close(); toast('已合併還原'); route(); } catch { toast('這段文字不是訓練本的備份'); } }; });
   $('#r-leg').onclick = () => { const n = importLegacyLocal(true); toast(n ? `搬了 ${n.words} 個單字、${n.mis} 題錯題` : '這台裝置上沒有舊版資料'); };
-  $('#r-wipe').onclick = async () => { if (!await ask('清除這台裝置上的所有紀錄？已同步到雲端的不受影響。', '清除')) return; localStorage.removeItem(KEY); localStorage.removeItem(INK_KEY); IDB.clear('ink').catch(() => { }); S = blank(); INK = {}; save(true); route(); };
+  $('#r-wipe').onclick = async () => {
+    if (!await ask(Cloud.user ? '清除這台裝置上的所有紀錄並登出？雲端備份會保留，重新登入就會回來。手寫筆跡只存在這台裝置，會一起刪掉。' : '清除這台裝置上的所有紀錄？你沒有登入，刪掉就找不回來。', '清除')) return;
+    if (Cloud.user) { toast('先確認資料都上傳了…', 6000); if (!await Cloud.flushNow() && !await ask('有些紀錄還沒上傳到雲端，現在清除就找不回來。還是要清除嗎？', '還是要清除')) return; }
+    await Cloud.wipe(); toast('已清除'); route();
+  };
 };
 ROUTES.settings = ROUTES.me;
 
@@ -3730,11 +3822,14 @@ let TIMEUP = false;   // 時間到強制交卷時為 true：交卷按鈕略過�
 // 這一題交卷了沒：交卷鍵不見了（選擇題）或寫作批改結果出來了
 const itemDone = v => { v = v || $('#view'); const r = $('#res', v); return !!(r && r.children.length) || (!$('#sub', v) && !$('#fin', v)); };
 function itemTimer(v, k, it) {
-  const T = { t0: Date.now(), mode: timerMode(), min: KINDS[k].type === 'write' && +it.minutes ? +it.minutes : (SUGGEST_MIN[k] || 10), done: false, fired: false, end: 0 };
+  const P = PROG[it.id] || {};   // 之前寫到一半：接著算時間，不會歸零
+  const T = { t0: Date.now() - (P.used || 0) * 1000, sv: Date.now(), mode: TIMER_LABEL[P.mode] ? P.mode : timerMode(), min: +P.min || (KINDS[k].type === 'write' && +it.minutes ? +it.minutes : (SUGGEST_MIN[k] || 10)), done: false, fired: false, end: 0 };
   const pill = () => { const c = $('#clk'); return c && c.closest('.pill'); };
+  const keepT = () => { T.sv = Date.now(); progPut(it.id, { used: Math.round((T.sv - T.t0) / 1000) }); };
   const tick = () => {
     const el = $('#clk'), p = pill(); if (!el) return;
-    if (!T.done && itemDone(v)) { T.done = true; T.end = Date.now(); }
+    if (!T.done && itemDone(v)) { T.done = true; T.end = Date.now(); progDrop(it.id); }
+    if (!T.done && Date.now() - T.sv > 3000) keepT();
     const s = ((T.done ? T.end : Date.now()) - T.t0) / 1000;
     if (T.mode === 'up') { el.textContent = mmss(s); p.classList.remove('late', 'soon'); return; }
     const left = T.min * 60 - s;
@@ -3756,12 +3851,12 @@ function itemTimer(v, k, it) {
       const sync = () => { r.querySelectorAll('[data-m]').forEach(b => b.querySelector('.rt').innerHTML = b.dataset.m === mode ? ICON.check : ''); $('#tm-min', r).style.display = mode === 'up' ? 'none' : ''; $('#tm-v', r).textContent = min + ' 分鐘'; };
       r.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { mode = b.dataset.m; sync(); });
       r.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { min = Math.max(1, Math.min(120, min + +b.dataset.d)); sync(); });
-      const apply = () => { T.mode = mode; T.min = min; if (T.min * 60 > (Date.now() - T.t0) / 1000) T.fired = false; tick(); close(); };
+      const apply = () => { T.mode = mode; T.min = min; if (!T.done) progPut(it.id, { mode, min }); if (T.min * 60 > (Date.now() - T.t0) / 1000) T.fired = false; tick(); close(); };
       $('[data-ok]', r).onclick = apply;
-      $('[data-r]', r).onclick = () => { if (T.done) { toast('這份已經交卷了'); return; } T.t0 = Date.now(); T.fired = false; apply(); };
+      $('[data-r]', r).onclick = () => { if (T.done) { toast('這份已經交卷了'); return; } T.t0 = Date.now(); T.fired = false; apply(); keepT(); };
     });
   }
-  tick(); const h = setInterval(tick, 250); onLeave(() => clearInterval(h));
+  tick(); const h = setInterval(tick, 250); onLeave(() => { clearInterval(h); if (!T.done && !itemDone(v)) keepT(); });
 }
 function timeUp(v) {
   toast('時間到，自動交卷', 3000);
@@ -3971,7 +4066,7 @@ ${wrong.map(x => `第 ${x.t.id} 格：學生選 (${x.p}) ${word(x.p).word}（${w
     });
   } catch { wrong.forEach(x => { if (!x.t.wrongWhy) x.t.wrongWhy = { code: x.p, text: '（這次沒分析出來，可以到錯題本再看一次或問 AI 助理）' }; }); }
   for (const m of Object.values(S.mistakes || {})) if (m && m.itemId === id) wcMistakeExtra(m, it);
-  save(true);
+  save();
   if (LIVE && LIVE.id === id && location.hash === '#i-' + id) LIVE.draw();
 }
 
@@ -4146,12 +4241,13 @@ function mockGen(key, fn) {
   if (MOCK.gen[key] && !MOCK.gen[key].err) return MOCK.gen[key];
   const g = { t0: Date.now(), done: false, err: null, val: null };
   g.p = fn().then(v => { g.val = v; g.done = true; }, e => { g.err = e; });
-  g.p.then(() => { if (MOCK && MOCK.phase === 'prep' && location.hash === '#mock') route(); });
+  g.p.then(() => { mockPersist(); if (MOCK && MOCK.phase === 'prep' && location.hash === '#mock') route(); });
   return (MOCK.gen[key] = g);
 }
 function mockStart(secs) {
   if (!aiReady()) { dialog(`<h2>需要先設定 Gemini</h2><p class="note" style="margin:0">模擬考的題目是開考前現場出的，寫作和口說也要 Gemini 批改。到「我的」貼上 API key 就能開始。</p><a class="btn solid" href="#me">去設定</a>`); return; }
-  MOCK = { id: uid('m'), ts: Date.now(), secs, si: 0, stage: 0, phase: 'prep', gen: {}, data: {}, ans: {}, res: {}, pg: 0 };
+  MOCK = { id: uid('m'), ts: Date.now(), secs: secs.slice(), si: 0, stage: 0, phase: 'prep', gen: {}, data: {}, ans: {}, res: {}, pg: 0 };
+  MOCK_LIVE.add(MOCK.id);
   for (const s of secs) MOCK.ans[s] = {};
   mockGen(secs[0] + ':first', () => mockFirst(secs[0]));
   route();
@@ -4190,12 +4286,59 @@ function mockFinish(forced, at) {
   if (MOCK.stage < stages.length - 1) { MOCK.stage++; MOCK.phase = 'work'; MOCK.pg = 0; MOCK.deadline = Date.now() + 1000 * MOCK_WSEC[stages[MOCK.stage]]; route(); return; }
   // 一科考完：閱讀、聽力馬上算分；寫作、口說在背景請 Gemini 批改，不擋下一科
   if (sec === 'R' || sec === 'L') MOCK.res[sec] = scoreRL(sec);
-  else { const run = MOCK; run.res[sec] = { pending: true }; (sec === 'W' ? gradeW() : gradeS()).then(r => { run.res[sec] = r; mockMaybeSave(run); if (MOCK === run && run.phase === 'done' && location.hash === '#mock') route(); }); }
+  else mockGrade(sec);
   MOCK.si++; MOCK.stage = 0; MOCK.pg = 0;
   MOCK.phase = MOCK.si < MOCK.secs.length ? 'prep' : 'done';
   if (MOCK.phase === 'prep') mockGen(mockSecNow() + ':first', () => mockFirst(mockSecNow()));
   mockMaybeSave(); route();
 }
+// 寫作、口說在背景批改
+function mockGrade(sec) {
+  const run = MOCK; run.res[sec] = { pending: true }; MOCK_LIVE.add(run.id);
+  (sec === 'W' ? gradeW() : gradeS()).then(r => { run.res[sec] = r; mockMaybeSave(run); if (MOCK === run) mockPersist(); if (MOCK === run && run.phase === 'done' && location.hash === '#mock') route(); });
+}
+// ---------- 存檔：考到一半關掉、重新整理或當機，都可以從那裡接著考 ----------
+// 存在這台裝置的 IndexedDB（含錄音）；離開的時間不算，剩下幾分鐘就從幾分鐘開始
+const MOCK_LIVE = new Set();   // 這次開著網頁時就在考或在批改的，不用顯示「接著考」
+const MOCK_SV = { h: 0, t: 0 };
+const packBlobs = a => Array.from(a, b => b && b._ab ? { type: b.type, ab: b._ab } : null);
+function mockPack() {
+  const M = MOCK, words = COLLECT['mock:' + M.id]?.words;
+  return { id: M.id, ts: M.ts, at: Date.now(), owner: S.owner || '', secs: M.secs, si: M.si, stage: M.stage, phase: M.phase, pg: M.pg, played: M.played || {}, data: M.data, ans: M.ans, res: M.res,
+    left: M.deadline ? Math.max(0, M.deadline - Date.now()) : 0,
+    gen: Object.fromEntries(Object.entries(M.gen).filter(([, g]) => g.done).map(([k, g]) => [k, g.val])),
+    sp: M.sp ? { part: M.sp.part, i: M.sp.i, blobs: { rep: packBlobs(M.sp.blobs.rep), itv: packBlobs(M.sp.blobs.itv) } } : null,
+    words: words ? [...words] : null };
+}
+function mockPersist(now) {
+  clearTimeout(MOCK_SV.h); if (!MOCK || MOCK.saved) return;
+  const go = () => { if (!MOCK || MOCK.saved) return; MOCK_SV.t = Date.now(); IDB.set('kv', 'mock', mockPack()).catch(() => { }); };
+  if (now) go(); else MOCK_SV.h = setTimeout(go, 400);
+}
+function mockForget() { clearTimeout(MOCK_SV.h); return IDB.del('kv', 'mock').catch(() => { }); }
+async function mockSaved() {
+  let r = null; try { r = await IDB.get('kv', 'mock'); } catch { }
+  if (!r || !Array.isArray(r.secs) || MOCK_LIVE.has(r.id) || (S.mocks || {})[r.id] || (r.owner || '') !== (S.owner || '') || Date.now() - r.at > 7 * DAY) return null;
+  return r;
+}
+async function mockResume(r) {
+  const sec = r.secs[r.si], work = r.phase === 'work'; let stream = null;
+  if (work && sec === 'S') { try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast('沒有取得麥克風權限，請到瀏覽器設定允許這個網站使用麥克風。', 4000); return; } }
+  const blobs = a => arr(a).map(x => { if (!x) return null; const b = new Blob([x.ab], { type: x.type }); b._ab = x.ab; return b; });
+  MOCK = { id: r.id, ts: r.ts, secs: r.secs, si: r.si, stage: r.stage, phase: r.phase, pg: r.pg, played: r.played, data: r.data, ans: r.ans, res: r.res, stream, gen: {}, deadline: work && r.left ? Date.now() + r.left : 0,
+    sp: r.sp ? { part: r.sp.part, i: r.sp.i, blobs: { rep: blobs(r.sp.blobs.rep), itv: blobs(r.sp.blobs.itv) } } : undefined };
+  MOCK_LIVE.add(r.id);
+  for (const [k, val] of Object.entries(r.gen || {})) MOCK.gen[k] = { t0: Date.now(), done: true, err: null, val, p: Promise.resolve() };
+  if (r.words) COLLECT['mock:' + r.id] = { words: new Map(r.words), res: null, sel: {}, added: {} };
+  if (MOCK.phase === 'prep') { if (r.stage === 1) mockGen(sec + ':m2', () => genModule(sec, 'm2', MOCK.ans[sec].path)); else mockGen(sec + ':first', () => mockFirst(sec)); }
+  else if (work) mockPrefetchNext();
+  for (const s of r.secs) if (r.res[s] && r.res[s].pending) mockGrade(s);   // 上次關掉時還沒批改完：重新批改
+  route();
+}
+function mockUnlock() { if ('speechSynthesis' in window) { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch { } } }   // 讓 iOS 允許之後自動播放
+for (const ev of ['click', 'input']) document.addEventListener(ev, () => { if (MOCK && location.hash === '#mock') mockPersist(); });
+window.addEventListener('pagehide', () => mockPersist(true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) mockPersist(true); });
 function mockStopMedia() {
   if (MOCK && MOCK.audio) { MOCK.audio.dead = true; MOCK.audio.cancel(); MOCK.audio = null; }
   if (MOCK && MOCK.rec) { MOCK.rec.discard(); MOCK.rec = null; }
@@ -4299,7 +4442,7 @@ function mockMaybeSave(run = MOCK) {
   if (run.secs.some(s => !run.res[s] || run.res[s].pending)) return;
   const bands = {}; for (const s of run.secs) bands[s] = run.res[s].band ?? null;
   S.mocks = S.mocks || {}; S.mocks[run.id] = { id: run.id, ts: run.ts, secs: run.secs.join(''), bands, overall: run.secs.length === 4 ? mockOverall(run.res, run.secs) : null };
-  run.saved = true; save();
+  run.saved = true; save(); if (!MOCK || MOCK === run) mockForget();
 }
 
 // ---------- 播音與錄音 ----------
@@ -4372,6 +4515,7 @@ ROUTES.mock = v => {
   // 只有真的離開這頁才停掉播音和錄音；同一頁重畫（例如交卷後換題）不打斷
   onLeave(() => { document.body.classList.remove('mk-on'); clearInterval(MOCK_TICK.h); v.onclick = v.oninput = null; if (MOCK && MOCK.phase === 'work' && location.hash !== '#mock') mockStopMedia(); });
   if (!MOCK) return mockHome(v);
+  mockPersist();
   if (MOCK.phase === 'prep') return mockPrep(v);
   if (MOCK.phase === 'work') return mockWork(v);
   return mockResult(v);
@@ -4384,20 +4528,29 @@ function mockHome(v) {
   const hist = Object.values(S.mocks || {}).sort((a, b) => b.ts - a.ts).slice(0, 12);
   v.innerHTML = MOCK_CSS + `<div class="hrow"><h1 class="lt serif">托福模擬考</h1></div>
   <p class="sub">照 2026 年 1 月起的新制：每科時間跟實際考試一樣，時間到自動交卷；閱讀、聽力第二部分會依第一部分的表現變難或變簡單。考完四科都換算成 1–6 級分。</p>
+  <div id="mk-resume"></div>
   <div class="gh" style="display:block;border-bottom:1.5px solid var(--ink2);padding:22px 0 8px"><h2 style="font-family:var(--serif);font-size:22px">四科連考</h2></div>
   <div class="mk-row"><div><b>閱讀 → 聽力 → 寫作 → 口說</b><div class="note">約 90 分鐘，順序和實際考試相同；每科開考前要等 AI 出題（不計時）</div></div><button class="btn solid" data-full>開始</button></div>
   <div class="gh" style="display:block;border-bottom:1.5px solid var(--ink2);padding:22px 0 8px"><h2 style="font-family:var(--serif);font-size:22px">單科</h2></div>
   ${MOCK_ORDER.map(s => `<div class="mk-row"><div><b>${MOCK_SEC[s].zh}</b> <span class="note">${MOCK_SEC[s].en}・${MOCK_SEC[s].min} 分鐘・${MOCK_SEC[s].n} 題</span><div class="note">${MOCK_SEC[s].parts}</div></div><button class="btn" data-one="${s}">開始</button></div>`).join('')}
-  <div class="card" style="margin-top:22px"><div class="hd"><b>開考前</b></div><div class="note" style="line-height:1.7">・聽力、口說請戴耳機，口說要允許麥克風。<br>・聽力每段只播一次、不能回上一題；口說錄音時間到會自動停止。<br>・寫作、口說交卷後由 Gemini 批改，可以先考下一科。<br>・考試中重新整理或關掉頁面，這次考試就會結束。<br>・級分是依練習題估算的參考值，不代表正式成績。</div></div>
+  <div class="card" style="margin-top:22px"><div class="hd"><b>開考前</b></div><div class="note" style="line-height:1.7">・聽力、口說請戴耳機，口說要允許麥克風。<br>・聽力每段只播一次、不能回上一題；口說錄音時間到會自動停止。<br>・寫作、口說交卷後由 Gemini 批改，可以先考下一科。<br>・考到一半關掉或重新整理，7 天內可以在這台裝置接著考，時間從離開時繼續算。聽力正在播的那段會重播，口說正在錄的那題會重來。<br>・級分是依練習題估算的參考值，不代表正式成績。</div></div>
   ${hist.length ? `<div class="gh" style="display:block;border-bottom:1.5px solid var(--ink2);padding:22px 0 8px"><h2 style="font-family:var(--serif);font-size:22px">紀錄</h2></div>
   ${hist.map(h => `<div class="mk-row"><div><b>${new Date(h.ts).toLocaleDateString('zh-TW')}</b> <span class="note">${h.secs.length === 4 ? '四科連考' : MOCK_SEC[h.secs].zh}</span><div class="note">${h.secs.split('').map(s => `${MOCK_SEC[s].zh} ${h.bands[s] ?? '—'}`).join('・')}</div></div><span class="mk-band">${h.overall ?? h.bands[h.secs] ?? '—'}</span></div>`).join('')}` : ''}`;
-  v.querySelector('[data-full]').onclick = () => mockStart(MOCK_ORDER.slice());
-  v.querySelectorAll('[data-one]').forEach(b => b.onclick = () => mockStart([b.dataset.one]));
+  const start = async secs => { const r = await mockSaved(); if (r && !await ask('上次的模擬考還沒考完，開新的會取代它。', '開新的')) return; mockStart(secs); };
+  v.querySelector('[data-full]').onclick = () => start(MOCK_ORDER.slice());
+  v.querySelectorAll('[data-one]').forEach(b => b.onclick = () => start([b.dataset.one]));
+  mockSaved().then(r => {
+    const box = $('#mk-resume'); if (!r || !box) return;
+    const s = r.secs[r.si], where = r.phase === 'done' ? '已經考完，還沒批改完' : `考到${MOCK_SEC[s].zh}${['R', 'L'].includes(s) ? `第${r.stage ? '二' : '一'}部分` : ''}${r.phase === 'work' && r.left ? `・剩 ${fmtT(r.left / 1000)}` : ''}`;
+    box.innerHTML = `<div class="card" style="margin-top:18px"><div class="hd"><b>${r.phase === 'done' ? '上次的模擬考' : '接著上次的模擬考'}</b><span>${fmtTime(r.at)}</span></div><div class="note" style="margin:6px 0 12px">${r.secs.length === 4 ? '四科連考' : MOCK_SEC[r.secs[0]].zh + '單科'}・${where}</div><div class="row"><button class="btn solid" id="mk-res">${r.phase === 'done' ? '繼續批改' : '接著考'}</button><button class="link mute" id="mk-drop">放棄</button></div></div>`;
+    $('#mk-res').onclick = e => { e.target.disabled = true; if (['L', 'S'].includes(s)) mockUnlock(); mockResume(r).finally(() => { const b = $('#mk-res'); if (b) b.disabled = false; }); };
+    $('#mk-drop').onclick = async () => { if (await ask('放棄上次的模擬考？已作答的部分會刪掉。', '放棄')) { await mockForget(); route(); } };
+  });
 }
 function mockQuit() {
   dialog(`<h2>放棄這次模擬考？</h2><p class="note" style="margin:0">已經作答的部分不會計分，也不會存進紀錄。</p><div class="row" style="justify-content:flex-end"><button class="btn" data-x>繼續考</button><button class="btn red" data-q>放棄</button></div>`, (r, close) => {
     r.querySelector('[data-x]').onclick = close;
-    r.querySelector('[data-q]').onclick = () => { mockStopMedia(); if (MOCK && MOCK.stream) MOCK.stream.getTracks().forEach(t => t.stop()); MOCK = null; close(); route(); };
+    r.querySelector('[data-q]').onclick = () => { mockStopMedia(); if (MOCK && MOCK.stream) MOCK.stream.getTracks().forEach(t => t.stop()); MOCK = null; mockForget().then(() => { close(); route(); }); };
   });
 }
 function mockPrep(v) {
@@ -4415,14 +4568,14 @@ function mockPrep(v) {
   v.innerHTML = MOCK_CSS + `<div class="mk-big"><div class="note">${sub}</div><h2>${K.zh} ${K.en}${st === 'm2' ? '・第二部分' : ''}</h2><p class="note" style="max-width:46ch;margin:0 auto">${rules}</p>
     <div style="margin-top:26px" id="mk-st">${g && g.done ? `<button class="btn solid" id="mk-go" style="min-width:200px">${st === 'm2' ? '開始第二部分' : '開始作答'}</button><p class="note">按下開始才計時</p>`
       : g && g.err ? `<p class="red">${esc(errText(g.err))}</p><button class="btn solid" id="mk-retry">重新出題</button>`
-        : `<p class="note"><span id="mk-gs">${st === 'm2' ? '依第一部分的表現出題中' : 'AI 出題中'}… ${secs} 秒</span></p><p class="note">通常 20–60 秒，這段時間不計時</p>`}</div>
+        : `<p class="note"><span id="mk-gs">${st === 'm2' ? '依第一部分的表現出題中' : 'AI 出題中'}… ${secs} 秒</span></p><p class="note">這段時間不計時</p>`}</div>
     <button class="link mute" id="mk-quit" style="margin-top:30px">放棄這次模擬考</button></div>`;
   const go = $('#mk-go'); if (go) go.onclick = async () => {
     if (sec === 'S') {   // 先拿到麥克風權限，錄音才能自動開始
       try { MOCK.stream = MOCK.stream || await navigator.mediaDevices.getUserMedia({ audio: true }); }
       catch { toast('沒有取得麥克風權限，請到瀏覽器設定允許這個網站使用麥克風。', 4000); return; }
     }
-    if ((sec === 'L' || sec === 'S') && 'speechSynthesis' in window) { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch { } }   // 讓 iOS 允許之後自動播放
+    if (sec === 'L' || sec === 'S') mockUnlock();
     mockBegin();
   };
   const rt = $('#mk-retry'); if (rt) rt.onclick = () => { if (st === 'm2') mockGen(sec + ':m2', () => genModule(sec, 'm2', MOCK.ans[sec].path)); else mockGen(sec + ':first', () => mockFirst(sec)); route(); };
@@ -4440,6 +4593,7 @@ function mockTick() {
   MOCK_TICK.h = setInterval(() => {
     if (!MOCK || MOCK.deadline !== dl) { clearInterval(MOCK_TICK.h); return; }
     const left = (dl - Date.now()) / 1000, e = $('#mk-t');
+    if (Date.now() - MOCK_SV.t > 5000) mockPersist(true);
     if (e) { e.textContent = fmtT(left); e.classList.toggle('low', left < 60); }
     if (left <= 0) { clearInterval(MOCK_TICK.h); $$('#view input,#view textarea,#view button.opt').forEach(x => x.disabled = true); mockFinish(true, at); }
   }, 250);
@@ -4641,7 +4795,7 @@ function joinState(val) {
   return any ? Object.assign(blank(), s) : null;
 }
 const Cloud = {
-  user: null, ref: null, auth: null, db: null, timer: null, failed: false, sent: {}, loading: false, pending: false, online: null, tries: 0, retry: null,
+  user: null, ref: null, auth: null, db: null, timer: null, failed: false, sent: {}, loading: false, pending: false, online: null, tries: 0, retry: null, ready: false, rexam: null, acct: Promise.resolve(),
   async init() {
     if (this.auth || this.loading) return;
     this.loading = true;
@@ -4695,19 +4849,37 @@ const Cloud = {
     else why = '<p>瀏覽器擋住了登入視窗。到「設定 → Safari」關掉「阻擋彈出式視窗」後再試一次。</p>';
     dialog(`<h2>Google 登入沒有完成</h2>${why}<p class="note">錯誤代碼：${esc(code || '未知')}</p><div class="row"><button class="btn solid" data-c>知道了</button></div>`, (el, close) => { el.querySelector('[data-c]').onclick = close; });
   },
-  onUser(u) {
-    if (this.ref) this.ref.off();
-    const prev = this.user; this.user = u; this.ref = null; this.sent = {};
+  // 把目前帳號的資料和手寫筆跡收進 IndexedDB（筆跡不會上傳，只有這台裝置有），同一個帳號再登入時放回來
+  stash(uid) {
+    for (const k of Object.keys(INK_T)) { clearTimeout(INK_T[k]); delete INK_T[k]; }
+    const s = S, ink = INK; S = blank(); S.legacy.local = true; INK = {};
+    this.acct = this.acct.then(async () => {
+      try { await IDB.set('kv', 'state_' + uid, JSON.parse(JSON.stringify(s))); if (Object.keys(ink).length) await IDB.set('kv', 'ink_' + uid, JSON.parse(JSON.stringify(ink))); await IDB.clear('ink'); if (Object.keys(INK).length) await IDB.setMany('ink', INK); }
+      catch { lsSet(KEY + '_' + uid, s); }
+    });
+    lsSet(KEY, S); saveStateIDB(true);
+  },
+  async restore(uid) {
+    await this.acct;
+    let st = null, ink = null; try { st = await IDB.get('kv', 'state_' + uid); ink = await IDB.get('kv', 'ink_' + uid); } catch { }
+    for (const o of [st, lsGet(KEY + '_' + uid, null)]) if (o && typeof o === 'object') { const ex = S.exam; S = mergeState(S, o); S.exam = ex; }
+    if (ink) { const add = {}; for (const [k, x] of Object.entries(ink)) if (!INK[k] || (x.ts || 0) > (INK[k].ts || 0)) add[k] = INK[k] = x; try { await IDB.setMany('ink', add); } catch { return; } }
+    lsSet(KEY, S);
+    try { await IDB.set('kv', 'state', JSON.parse(JSON.stringify(S))); await IDB.del('kv', 'state_' + uid); await IDB.del('kv', 'ink_' + uid); localStorage.removeItem(KEY + '_' + uid); } catch { }
+  },
+  detach() { if (this.ref) this.ref.off(); this.ref = null; this.ready = false; this.sent = {}; this.rexam = null; this.pending = false; clearTimeout(this.timer); clearTimeout(this.retry); },
+  async onUser(u) {
+    this.detach();
+    const prev = this.user; this.user = u;
     // 每個帳號的資料各自獨立：換帳號時先把目前的資料收起來，再載入這個帳號自己的
     if (!u) {
-      if (prev && S.owner) { lsSet(KEY + '_' + S.owner, S); S = blank(); INK = {}; lsSet(KEY, S); IDB.clear('ink').catch(() => { }); saveStateIDB(true); route(); updateBadges(); }
+      if (prev && S.owner) { this.stash(S.owner); route(); updateBadges(); toast('已登出。紀錄和手寫筆跡先收在這台裝置，再登入同一個帳號就會回來', 4500); }
       setSync('只存在這台裝置'); this.refreshUI(); return;
     }
-    if (S.owner && S.owner !== u.uid) {
-      lsSet(KEY + '_' + S.owner, S);
-      S = Object.assign(blank(), lsGet(KEY + '_' + u.uid, {})); INK = {}; IDB.clear('ink').catch(() => { }); saveStateIDB(true);
-      route(); updateBadges();
-    }
+    if (S.owner && S.owner !== u.uid) this.stash(S.owner);
+    await this.restore(u.uid);
+    if (this.user !== u) return;
+    route(); updateBadges();
     if (!S.owner) { S.owner = u.uid; save(true); }
     this.refreshUI();
     setSync('同步中…');
@@ -4726,7 +4898,9 @@ const Cloud = {
     }).catch(() => { });
   },
   onRemote(val) {
-    const remote = joinState(val);
+    const remote = joinState(val); this.ready = true;
+    // 目前考試（學測／TOEFL）每台裝置各自記，雲端保留原本的值，不然兩台開不同考試會一直互相改
+    if (remote && typeof val.meta === 'string') this.rexam = remote.exam;
     this.sent = {}; if (val && typeof val === 'object') for (const [k, x] of Object.entries(val)) if (typeof x === 'string') this.sent[k] = x;   // 雲端現在的樣子
     if (remote) {
       const before = stable(S);
@@ -4743,9 +4917,10 @@ const Cloud = {
   ok() { const d = new Date(); setSync(`已同步 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`); },
   // 每次存檔後 0.6 秒內上傳；失敗會自動重試，離線時記住「還沒上傳」，連上網路或下次打開就補傳
   push() {
-    if (!this.ref) return;
+    if (!this.ref || !this.ready) return;   // 還沒讀到雲端現在的樣子之前不上傳，免得蓋掉
     clearTimeout(this.timer);
-    const parts = splitState(S), diff = {};
+    if (this.rexam == null) this.rexam = S.exam;
+    const parts = splitState({ ...S, exam: this.rexam }), diff = {};
     for (const [k, x] of Object.entries(parts)) if (this.sent[k] !== x) diff[k] = x;
     if (!Object.keys(diff).length) { if (!this.pending) { this.markClean(); this.ok(); } return; }
     Object.assign(this.sent, diff); this.pending = true;
@@ -4762,6 +4937,18 @@ const Cloud = {
   },
   markClean() { try { localStorage.removeItem('tt17_dirty'); } catch { } },
   flush() { if (this.ref) this.push(); },
+  // 等還沒上傳的資料傳完；傳完回 true
+  async flushNow(ms = 6000) { this.push(); const t = Date.now(); while (lsGet('tt17_dirty', null) != null && Date.now() - t < ms) await sleep(150); return lsGet('tt17_dirty', null) == null; },
+  // 清除這台裝置：先跟雲端斷開並登出，空白資料才不會傳上去蓋掉備份
+  async wipe() {
+    const uid = S.owner, had = this.user; this.detach(); this.user = null; await this.acct;
+    for (const k of Object.keys(INK_T)) { clearTimeout(INK_T[k]); delete INK_T[k]; }
+    S = blank(); S.legacy.local = true; INK = {};
+    for (const k of [KEY, INK_KEY, 'tt17_dirty', 'tt17_prog', 'tt17_chat', ...(uid ? [KEY + '_' + uid] : [])]) localStorage.removeItem(k);
+    for (const k of Object.keys(PROG)) delete PROG[k];
+    try { await IDB.clear('ink'); for (const k of ['mock', ...(uid ? ['state_' + uid, 'ink_' + uid] : [])]) await IDB.del('kv', k); } catch { }
+    save(true); if (had && this.auth) { try { await this.auth.signOut(); } catch { } }
+  },
   watchConnection() {
     this.db.ref('.info/connected').on('value', s => {
       const was = this.online; this.online = !!s.val();
