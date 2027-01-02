@@ -1,0 +1,2158 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "paper-vs-ebook-pb3456365",
+      "pair": "paper-vs-ebook",
+      "kind": "contrast",
+      "title": "紙本與電子閱讀之比較",
+      "promptZh": "提示：隨著科技的發展，我們的閱讀習慣已經從傳統的紙本書籍逐漸轉變為使用電子載具。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明造成這種改變的原因，以及它帶來的影響。",
+      "contrastAxis": "紙本書籍與平板電腦的閱讀方式對照",
+      "keyClues": {
+        "A": [
+          "雙手正小心翼翼地翻閱一本厚重的紙本書",
+          "手指捏著書頁的邊緣",
+          "近距離特寫閱讀時的雙手與書本"
+        ],
+        "B": [
+          "一個人坐在椅子上用雙手拿著平板電腦",
+          "平板螢幕上顯示著長篇的文字內容",
+          "環境呈現舒適的室內居家氛圍"
+        ]
+      },
+      "rubricFocus": [
+        "能否精確描述圖 A 中以雙手翻閱實體書與圖 B 中手持平板閱讀的視覺差異",
+        "第二段是否能具體說明個人習慣轉變的原因及其帶來的實際影響",
+        "文法結構與詞彙運用是否符合高中學測英文寫作水準"
+      ],
+      "hintZh": "第一段可使用現在進行式描述兩張圖中人們手部的動作以及所使用的閱讀媒介，如 holding a traditional book with both hands 搭配 holding a tablet computer；第二段可說明電子閱讀的便利性與便攜性如何改變現代人的生活，並舉自身通勤或睡前閱讀的經驗為例。",
+      "summaryZh": "本文要求學生對比紙本閱讀與電子閱讀的圖片差異，並結合個人經驗探討閱讀習慣轉變的原因與影響。",
+      "sampleEssay": "The first picture shows a person holding a thick book with both hands, carefully turning the pages to read. In contrast, the second picture presents someone relaxing in a chair while holding a sleek tablet device, focusing on the text displayed on the screen. These two images highlight the distinct transition from physical printed media to digital screens in our daily reading habits.\n\nIn my own experience, I used to carry heavy novels to school every day. However, since I got a tablet last year, my reading style has completely changed. I can now store hundreds of books in one lightweight device and read anywhere effortlessly. Although turning real pages brings a special feeling, digital reading saves much space and offers great convenience for modern students.",
+      "trans": [
+        {
+          "zh": "直到這群專家走進這座喧囂的城市公園，他們才發現許多保育鳥類正棲息在樹梢上。",
+          "ans": "Not until the group of experts walked into the noisy city park did they find that many protected birds were perching on the treetops.",
+          "keys": [
+            "not until … ＝直到……才……",
+            "walk into ＝走進",
+            "perch on ＝棲息在"
+          ]
+        },
+        {
+          "zh": "人們對自然生態越了解，他們就越會意識到在水泥叢林中保護野生動物的重要性。",
+          "ans": "The more people understand the natural ecology, the more they will realize the importance of protecting wild animals in the concrete jungle.",
+          "keys": [
+            "the more …, the more … ＝越……，就越……",
+            "natural ecology ＝自然生態",
+            "concrete jungle ＝水泥叢林"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/paper-vs-ebook-pb3456365.jpg",
+          "desc": "照片呈現一雙手正在翻閱與閱讀一本傳統的紙本書。",
+          "photographer": "congerdesign",
+          "sourceUrl": "https://pixabay.com/photos/hands-a-book-read-open-book-bible-3456365/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb3456365"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/paper-vs-ebook-pb1867751.jpg",
+          "desc": "照片呈現一個人舒適地坐在椅子上手持平板電腦進行閱讀。",
+          "photographer": "Pexels",
+          "sourceUrl": "https://pixabay.com/photos/kindle-ereader-tablet-e-reader-1867751/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb1867751"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖片主題明確且對比強烈，非常適合用來探討傳統紙本閱讀與現代電子閱讀的差異。",
+      "offList": [
+        "sleek"
+      ],
+      "plan": {
+        "ask": "造成這種改變的原因，以及它帶來的影響",
+        "topic": "城市裡的鳥類",
+        "pat": [
+          "not … until …",
+          "the more …, the more …"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "dine-in-vs-delivery-pb7260331",
+      "pair": "dine-in-vs-delivery",
+      "kind": "contrast",
+      "title": "內用與外送的選擇",
+      "promptZh": "提示：現代人的生活步調快速，餐飲消費方式也變得十分多元，內用與外送各自成為許多人日常用餐的選擇。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明你認為現代人應該如何在便利的外送與享受餐廳氛圍之間取得平衡，並舉例說明。",
+      "contrastAxis": "餐廳內用相聚與外送員街頭送餐的對照",
+      "keyClues": {
+        "A": [
+          "桌上有瓶裝水與食物",
+          "兩位年輕女性面對面坐著",
+          "其中一位女子正拿起食物"
+        ],
+        "B": [
+          "外送員背著大型方形保溫袋",
+          "外送員正在人行道上牽著腳踏車",
+          "街道旁有歐式建築的窗戶與牆面"
+        ]
+      },
+      "rubricFocus": [
+        "能否精確描述第一張圖中兩人一起在店外用餐的互動與第二張圖中外送員送餐的景象",
+        "第二段是否能結合自身經驗或觀察，提出合理且具體的平衡建議並附上例子",
+        "文法句構的正確性以及字彙拼寫與用字是否合宜"
+      ],
+      "hintZh": "第一段可先描述圖A中兩位女子在桌前開心用餐的社交情景，接著描述圖B中外送員在街上奔波送餐的工作畫面；第二段可探討便利性與人際互動的權衡，並分享自己或朋友透過減少外送、多到餐廳聚餐來增進感情的實際經驗。",
+      "summaryZh": "要求學生比較餐廳內用與外送的差異，並說明如何在兩者之間取得平衡。",
+      "sampleEssay": "The first picture shows two young women sitting closely at an outdoor table, sharing a meal and enjoying each other's company in a pleasant atmosphere. In contrast, the second picture presents a delivery worker walking a bicycle down a sidewalk while carrying a large square thermal bag, ready to bring food to customers. These images highlight two different dining lifestyles in modern society, where people can either dine out socially or enjoy the great convenience of food delivery at home.\n\nFrom my personal experience, striking a balance between these two options is important for a healthy lifestyle. Although ordering food online saves a lot of time on busy school days, going out to eat with friends provides valuable face-to-face communication. Last month, my family decided to have dinner together at a local restaurant every weekend instead of ordering delivery. This simple change not only helped us reduce plastic waste but also brought us closer through warm conversations.",
+      "trans": [
+        {
+          "zh": "鄰居王先生比社區裡的任何人都要熱心，總是樂意向需要幫助的人伸出援手。",
+          "ans": "Mr. Wang, the neighbor, is more kind-hearted than anyone else in the community and is always willing to lend a helping hand to those in need.",
+          "keys": [
+            "more kind-hearted than anyone else＝比任何人都要熱心",
+            "lend a helping hand＝伸出援手"
+          ]
+        },
+        {
+          "zh": "上週他主動幫忙修繕李太太漏水的屋頂，以確保她能安心度過大雨來臨的夜晚。",
+          "ans": "Last week he offered to fix Mrs. Li's leaking roof to ensure that she could spend the rainy night in safety and comfort.",
+          "keys": [
+            "offer to fix＝主動幫忙修繕",
+            "to ensure that＝以確保"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/dine-in-vs-delivery-pb7260331.jpg",
+          "desc": "兩位年輕女性坐在戶外桌旁一起享用披薩。",
+          "photographer": "Surprising_Media",
+          "sourceUrl": "https://pixabay.com/photos/girls-sitting-chairs-backgammon-7260331/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb7260331"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/dine-in-vs-delivery-pb4709288.jpg",
+          "desc": "一位外送員背著保溫袋在街上牽著腳踏車外送餐點。",
+          "photographer": "postcardtrip",
+          "sourceUrl": "https://pixabay.com/photos/uber-eats-delivery-courier-parcel-4709288/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb4709288"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖片主題明確且對比強烈，非常適合作為英文作文考卷的考題。",
+      "offList": [
+        "thermal"
+      ],
+      "plan": {
+        "ask": "你認為應該如何兼顧兩者，並舉例說明",
+        "topic": "鄰居互相幫忙",
+        "pat": [
+          "比較級或最高級",
+          "不定詞表目的"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "alone-vs-together-pb9581593",
+      "pair": "alone-vs-together",
+      "kind": "contrast",
+      "title": "享受獨處與歡聚時光",
+      "promptZh": "提示：在快節奏的現代生活中，人們經常在獨自靜處與呼朋引伴之間切換，尋求心靈的平衡。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明你或身邊的人從獨處轉向社交、或是從社交轉向獨處的經驗與感受。",
+      "contrastAxis": "一個人安靜閱讀與一群朋友戶外歡聚的對照",
+      "keyClues": {
+        "A": [
+          "躺在草地上看書",
+          "身旁有一瓶飲料",
+          "靠在大樹下休息"
+        ],
+        "B": [
+          "拿著相機拍照",
+          "兩人在草地上牽手",
+          "臉上帶著笑容"
+        ]
+      },
+      "rubricFocus": [
+        "能否精確描述圖 A 中男子獨自閱讀與圖 B 中女子結伴拍照的細節",
+        "第二段的個人經驗是否具體且切合轉換時的感受",
+        "文法結構與字彙運用是否符合學測程度"
+      ],
+      "hintZh": "第一段可先描述圖 A 中一人悠閒閱讀的靜態畫面，再對比圖 B 中兩人開朗互拍的動態場景；第二段可分享自己平日讀書紓壓後，週末和朋友出遊的體會，善用表達轉變的連接詞。",
+      "summaryZh": "本題要求考生對比獨處與社交兩種生活情境，並結合自身經驗說明心情轉換的感受。",
+      "sampleEssay": "The two pictures present a clear contrast between solitude and companionship. In the first picture, a man is lying comfortably on the grass under a large tree, resting his back against the trunk while quietly reading a book. A bottle and some shoes are placed beside him, creating a peaceful atmosphere. In contrast, the second picture shows two young women enjoying themselves outdoors. One of them is holding a camera up to take a picture, while they hold hands and laugh happily among the green grass.\n\nSuch contrasting scenes often remind me of my own lifestyle adjustments. Last month, I spent an entire week preparing for final exams by staying alone in my room to study hard. Although this quiet environment helped me focus, I felt quite lonely after a few days. Therefore, I decided to join my friends for a weekend trip to the park. Talking and sharing laughter with them instantly relieved my stress and brought energy back into my daily life, making me realize the importance of balancing both worlds.",
+      "trans": [
+        {
+          "zh": "旅客總是花費許多時間欣賞窗外的美麗風景，同時在長途旅程中放鬆身心。",
+          "ans": "Passengers always spend a lot of time enjoying the beautiful scenery outside the window while relaxing during the long journey.",
+          "keys": [
+            "spend 時間 V-ing＝花費時間做某事",
+            "scenery＝風景"
+          ]
+        },
+        {
+          "zh": "一旦火車抵達終點站，他們就迫不及待地背起背包展開新的冒險。",
+          "ans": "As soon as the train arrives at the terminal station, they cannot wait to carry their backpacks and start a new adventure.",
+          "keys": [
+            "as soon as＝一……就……",
+            "cannot wait to V＝迫不及待要做某事"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/alone-vs-together-pb9581593.jpg",
+          "desc": "一名男子正舒服地靠在樹下閱讀手中的書籍。",
+          "photographer": "Surprising_Media",
+          "sourceUrl": "https://pixabay.com/photos/man-young-reading-book-lying-9581593/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb9581593"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/alone-vs-together-pb6126262.jpg",
+          "desc": "兩位女孩在戶外草地上手牽著手開心地拍照。",
+          "photographer": "CaiHuuThanh",
+          "sourceUrl": "https://pixabay.com/photos/friendship-best-friends-women-happy-6126262/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb6126262"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖主題明確，分別呈現獨處與社交的對比，畫面清晰且細節豐富，非常適合學測作文。",
+      "offList": [],
+      "plan": {
+        "ask": "你或身邊的人從一種方式轉向另一種的經驗與感受",
+        "topic": "火車旅行",
+        "pat": [
+          "spend 時間 V-ing",
+          "as soon as"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "class-vs-online-pb3765909",
+      "pair": "class-vs-online",
+      "kind": "contrast",
+      "title": "教室上課與線上學習之比較",
+      "promptZh": "提示：隨著科技的普及與網路的發展，學習方式逐漸從傳統的實體教室延伸至數位線上課程。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明你偏好哪一種方式，並說明理由。",
+      "contrastAxis": "實體互動與數位遠距教學之對照",
+      "keyClues": {
+        "A": [
+          "前方大型螢幕顯示遊戲畫面",
+          "學生坐在座位上背對鏡頭",
+          "講台旁的老師正向學生講解"
+        ],
+        "B": [
+          "學生坐在木頭長椅上操作電腦",
+          "筆記型螢幕顯示視訊上課畫面",
+          "背景是一面紅磚建造的牆壁"
+        ]
+      },
+      "rubricFocus": [
+        "是否精確描述圖A電子白板與學生座位及圖B筆記型電腦與長椅之差異",
+        "第二段是否提出合理的個人學習偏好並有具體經驗佐證",
+        "文法結構與大考中心高級英文詞彙之正確運用"
+      ],
+      "hintZh": "第一段可運用句型描述兩圖的差異，例如：As shown in the first picture, a teacher is giving a lesson in front of a large screen in a classroom, while the second picture presents a student attending an online class on a laptop. 第二段可說明個人偏好與具體理由，例如：In my case, I prefer studying in a physical classroom because it allows for immediate interaction with teachers and classmates.",
+      "summaryZh": "要求學生比較教室上課與線上學習的畫面差異，並抒發個人偏好及理由。",
+      "sampleEssay": "The first picture shows a teacher standing in front of a large digital screen while students are sitting at their desks in a traditional classroom, focusing on the lesson. In contrast, the second picture displays a student sitting on a wooden bench with a laptop, looking at a video screen showing an online teacher. While the former highlights face-to-face interaction and a structured school environment, the latter emphasizes personal flexibility and the convenience of learning from home through digital devices.\n\nPersonally, I prefer attending classes in a physical classroom because it provides a better atmosphere for studying. Last semester, when our school shifted to online learning for two weeks, I found it difficult to concentrate at home because there were too many distractions around me. Being in a real classroom with my teachers and peers helps me stay focused and motivated, and I can always ask questions and get instant feedback whenever I encounter difficult problems.",
+      "trans": [
+        {
+          "zh": "這位獨居老人過去習慣每天清晨到附近的市場買菜，並且順便跟老朋友打招呼。",
+          "ans": "The elderly man living alone used to go to the nearby market to buy groceries every morning and greet his old friends along the way.",
+          "keys": [
+            "used to V = 過去習慣…",
+            "live alone = 獨居"
+          ]
+        },
+        {
+          "zh": "由於社區志工的定期關懷，他不再感到孤單，並且重拾了對生活的熱情。",
+          "ans": "Thanks to the regular care from community volunteers, he no longer feels lonely and has regained his passion for life.",
+          "keys": [
+            "thanks to = 由於",
+            "no longer = 不再"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/class-vs-online-pb3765909.jpg",
+          "desc": "一位老師在教室裡站在大型電子白板前授課，學生坐在課桌椅前聆聽。",
+          "photographer": "steveriot1",
+          "sourceUrl": "https://pixabay.com/photos/teacher-property-plant-and-teaching-3765909/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb3765909"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/class-vs-online-pb5550480.jpg",
+          "desc": "一位學生坐在長椅上使用筆記型電腦進行線上視訊學習。",
+          "photographer": "Mohamed_hassan",
+          "sourceUrl": "https://pixabay.com/photos/virtual-learning-online-learn-5550480/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb5550480"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖片清晰對比了實體課堂與線上學習，主題明確且細節豐富，非常適合做為學測作文考題。",
+      "offList": [],
+      "plan": {
+        "ask": "你偏好哪一種方式，並說明理由",
+        "topic": "獨居老人",
+        "pat": [
+          "used to V",
+          "thanks to／due to"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "market-vs-supermarket-pb7464488",
+      "pair": "market-vs-supermarket",
+      "kind": "contrast",
+      "title": "傳統市場與超級市場的購物體驗",
+      "promptZh": "提示：人們購買日常食材的場所各有不同，傳統市場與超級市場呈現了截然不同的風貌。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明你偏好哪一種方式，並說明理由。",
+      "contrastAxis": "傳統市場與超級市場的購物環境與擺設對照",
+      "keyClues": {
+        "A": [
+          "攤位上擺滿各種新鮮的蔬菜",
+          "老闆娘正在秤重或整理商品",
+          "背景懸掛著日曆與告示"
+        ],
+        "B": [
+          "整齊排列的商品展示長櫃",
+          "顧客推著購物車在走道間",
+          "室內明亮的現代化地板"
+        ]
+      },
+      "rubricFocus": [
+        "第一段是否能具體描述圖片 A 與圖片 B 在擺設與環境上的明顯差異",
+        "第二段是否清楚表達個人偏好並提供合理的個人經驗或觀察支撐",
+        "文法句型與字彙運用是否合乎高中英文程度且自然流暢"
+      ],
+      "hintZh": "第一段可運用 while 或 whereas 比較兩圖，描述傳統市場的開放式攤位與超級市場的整齊貨架；第二段可提及自己平日跟家人去的經驗，說明喜歡去哪一種地方以及原因，例如喜歡傳統市場的人情味或超級市場的便利性。",
+      "summaryZh": "本題要求學生比較傳統市場與超級市場的圖片差別，並結合個人經驗表達偏好與理由。",
+      "sampleEssay": "The first picture shows a traditional market stall where various fresh vegetables are piled up on tables, with a vendor busy sorting items under indoor lights. In contrast, the second picture displays a modern supermarket with long, neat rows of shelves filled with products, while customers walk through the wide aisles. These two scenes highlight the distinct shopping environments and product arrangements of daily life.\n\nFrom my own experience, I strongly prefer shopping at traditional markets. Last weekend, I went to a local market with my mother to buy ingredients for dinner. The vendor was very friendly and gave us some extra green onions for free, which created a warm atmosphere that you can never experience in a cold supermarket. Therefore, traditional markets are always my first choice for grocery shopping.",
+      "trans": [
+        {
+          "zh": "無論你是想在晚上好好放鬆還是專心讀書，保持充足的睡眠都是非常重要的。",
+          "ans": "Whether you want to relax well at night or study with focus, getting enough sleep is of great importance.",
+          "keys": [
+            "whether... or...＝無論……還是……",
+            "get enough sleep＝獲得充足睡眠"
+          ]
+        },
+        {
+          "zh": "睡眠不足的學生在白天上課時很可能會感到疲倦並分心。",
+          "ans": "Students who lack sleep are likely to feel tired and lose concentration during daytime classes.",
+          "keys": [
+            "be likely to＝很可能會",
+            "lose concentration＝分心"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/market-vs-supermarket-pb7464488.jpg",
+          "desc": "圖 A 呈現了一位老闆娘在傳統市場攤位上販售各式各樣蔬菜的熱鬧景象。",
+          "photographer": "viarami",
+          "sourceUrl": "https://pixabay.com/photos/market-vegetable-stall-vendor-7464488/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb7464488"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/market-vs-supermarket-pb949913.jpg",
+          "desc": "圖 B 呈現了超級市場內整齊排列的商品貨架與顧客購物的現代化空間。",
+          "photographer": "ElasticComputeFarm",
+          "sourceUrl": "https://pixabay.com/photos/supermarket-stalls-coolers-market-949913/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb949913"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖片主題鮮明且對比強烈，非常適合作為英文作文考卷的比較題材。",
+      "offList": [],
+      "plan": {
+        "ask": "你偏好哪一種方式，並說明理由",
+        "topic": "睡眠與專心",
+        "pat": [
+          "whether … or …",
+          "be likely to"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "bike-vs-car-pb6804105",
+      "pair": "bike-vs-car",
+      "kind": "contrast",
+      "title": "綠色通勤與道路車陣",
+      "promptZh": "提示：在繁忙的都會區中，通勤方式往往反映出人們對時間與環保的不同選擇。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明你或身邊的人從一種通勤方式轉向另一種的經驗與感受。",
+      "contrastAxis": "騎自行車的順暢動態與汽車長龍的擁擠靜止",
+      "keyClues": {
+        "A": [
+          "戴著口罩的人騎自行車",
+          "地面上有落葉的車道",
+          "右側的鐵絲網與圍牆"
+        ],
+        "B": [
+          "馬路上綿延的車陣",
+          "遠處地平線上的夕陽",
+          "道路中央的分隔護欄"
+        ]
+      },
+      "rubricFocus": [
+        "能否精確描述自行車騎士與道路車陣的視覺對比",
+        "第二段的個人經驗或轉變過程是否合理且具體",
+        "句型變化與字彙運用是否符合高中英文程度"
+      ],
+      "hintZh": "第一段可描繪圖A中騎士在空曠車道騎車的自在，對比圖B中汽車在傍晚塞車的擁擠；第二段可分享自己或家人因塞車困擾而改騎腳踏車的轉變及環保健康的感受。可用句型：While the first picture shows..., the second one displays... 以及 Switching to... has taught me...",
+      "summaryZh": "要求學生對比騎自行車與開車塞車的景象，並書寫自身或周遭親友轉換通勤方式的經驗與心得。",
+      "sampleEssay": "The first picture shows a person wearing a mask and riding a bicycle smoothly along a quiet path covered with fallen leaves. In sharp contrast, the second picture presents a long line of cars stuck in heavy traffic on a straight road as the sun sets in the distance. These two images clearly illustrate the difference between eco-friendly, flexible cycling and the frustrating congestion of driving during rush hour.\n\nLast year, my older brother finally decided to give up driving to work because he was always trapped in endless traffic jams. He bought a bicycle and started taking the riverside bike path every morning. Although he sometimes felt tired at first, he soon realized that this healthy habit not only saved him a lot of time but also brought him peace of mind.",
+      "trans": [
+        {
+          "zh": "上週末舉辦的小農市集吸引了許多重視健康飲食的當地居民，他們紛紛前去選購新鮮的有機蔬菜。",
+          "ans": "The farmers' market which was held last weekend attracted many local residents who cared about healthy diets, and they rushed to buy fresh organic vegetables.",
+          "keys": [
+            "which/that was held＝被舉辦的（關係代名詞）",
+            "who cared about＝關心的（關係代名詞）"
+          ]
+        },
+        {
+          "zh": "這些熱情的小農不僅讓顧客試吃美味的水果，還與大家分享他們的耕種故事。",
+          "ans": "These enthusiastic farmers not only let customers taste delicious fruits but also shared their farming stories with everyone.",
+          "keys": [
+            "let sb. do sth.＝讓某人做某事（使役動詞）",
+            "not only... but also...＝不但……而且……"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/bike-vs-car-pb6804105.jpg",
+          "desc": "一人戴著口罩騎著自行車行駛在鋪有落葉的道路上。",
+          "photographer": "Surprising_Media",
+          "sourceUrl": "https://pixabay.com/photos/bike-ride-man-pandemic-outdoors-6804105/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb6804105"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/bike-vs-car-pb7859033.jpg",
+          "desc": "黃昏時分，一條筆直的道路上擠滿了動彈不得的車陣。",
+          "photographer": "wal_172619",
+          "sourceUrl": "https://pixabay.com/photos/traffic-city-traffic-jam-cars-7859033/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb7859033"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖主題對比鮮明，騎自行車與塞車車陣能有效引導通勤方式的作文討論。",
+      "offList": [
+        "eco-friendly",
+        "congestion"
+      ],
+      "plan": {
+        "ask": "你或身邊的人從一種方式轉向另一種的經驗與感受",
+        "topic": "小農市集",
+        "pat": [
+          "關係子句（who／which／that）",
+          "使役動詞（make／let／have）"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "handwriting-vs-typing-pb923882",
+      "pair": "handwriting-vs-typing",
+      "kind": "contrast",
+      "title": "手寫筆記與電腦打字之比較",
+      "promptZh": "提示：在資訊科技普及的現代，學習與記錄資訊的方式日新月異，傳統的手寫筆記與數位化的電腦打字各有支持者。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明兩種方式各自的優點和限制，以及你在什麼情況下會選擇哪一種。",
+      "contrastAxis": "手寫筆記與電腦打字的學習工具差異",
+      "keyClues": {
+        "A": [
+          "坐在草地上",
+          "手拿原子筆",
+          "翻開筆記本"
+        ],
+        "B": [
+          "使用筆記型電腦",
+          "桌上有馬克杯",
+          "專注打字輸入"
+        ]
+      },
+      "rubricFocus": [
+        "第一段是否準確描述手寫與使用電腦的畫面差別",
+        "第二段是否包含具體的個人經驗或觀察範例",
+        "文法結構與詞彙運用是否符合高中英文程度"
+      ],
+      "hintZh": "第一段可描繪兩張圖中的情境與工具，例如一人手持筆記本與筆，另一人操作筆電；第二段可討論手寫加深記憶但速度較慢，打字快速但容易分心，並舉自身準備考試或記錄心得的經驗為例。",
+      "summaryZh": "要求學生比較手寫筆記與電腦打字的差異，並結合個人經驗說明兩者的優缺點及個人選擇。",
+      "sampleEssay": "In the first picture, a person is sitting outdoors on the grass, holding a pen and writing carefully in an open notebook. This scene reflects the traditional way of recording information by hand. In contrast, the second picture shows someone sitting indoors at a wooden table, typing busily on a laptop keyboard while referring to documents beside a cup. These two images highlight the clear difference between manual writing and digital typing in our daily study and work.\n\nWhen it comes to my personal experience, I prefer taking handwritten notes during history classes because it helps me remember key concepts better through physical motion. However, typing on a computer is much faster and more organized when I need to handle large amounts of research data for school projects. Although digital tools offer great convenience, handwritten notes still provide a deeper cognitive connection. Therefore, I always choose handwriting for deep learning and typing for fast information gathering.",
+      "trans": [
+        {
+          "zh": "大量塑膠垃圾被海浪沖上岸，導致這片原本美麗的海灘遭受嚴重的破壞。",
+          "ans": "A large amount of plastic garbage was washed ashore by the waves, causing serious damage to this originally beautiful beach.",
+          "keys": [
+            "be washed ashore ＝ 被沖上岸",
+            "cause serious damage to ＝ 對……造成嚴重破壞"
+          ]
+        },
+        {
+          "zh": "為了改善這個問題，當地政府正積極減少遊客數量，以維護海洋生態環境。",
+          "ans": "To deal with this problem, the local government is actively reducing the number of tourists to protect the marine environment.",
+          "keys": [
+            "the number of＝……的數量",
+            "deal with＝處理、改善",
+            "marine environment＝海洋環境"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/handwriting-vs-typing-pb923882.jpg",
+          "desc": "一人坐在戶外草地上拿著筆專注地在筆記本上書寫。",
+          "photographer": "StockSnap",
+          "sourceUrl": "https://pixabay.com/photos/writing-writer-notes-pen-notebook-923882/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb923882"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/handwriting-vs-typing-pb849822.jpg",
+          "desc": "一人坐在室內木桌前使用筆記型電腦打字並參考紙本資料。",
+          "photographer": "StartupStockPhotos",
+          "sourceUrl": "https://pixabay.com/photos/student-typing-keyboard-text-woman-849822/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb849822"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖片主題對比非常鮮明，畫面清晰且細節豐富，非常適合做為英文作文考題。",
+      "offList": [
+        "ashore"
+      ],
+      "plan": {
+        "ask": "兩種方式各自的優點和限制，以及你在什麼情況下會選擇哪一種",
+        "topic": "海邊的垃圾",
+        "pat": [
+          "被動語態",
+          "the number／percentage of"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "home-cooking-vs-fastfood-pb1979272",
+      "pair": "home-cooking-vs-fastfood",
+      "kind": "contrast",
+      "title": "自己動手煮飯與外食速食的抉擇",
+      "promptZh": "提示：現代人生活忙碌，三餐的選擇往往反映出不同的生活型態。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明兩種方式各自的優點和限制，以及你在什麼情況下會選擇哪一種。",
+      "contrastAxis": "在家親手備料烹調與在外快速享用漢堡的對比",
+      "keyClues": {
+        "A": [
+          "桌上有新鮮的蔬菜和砧板",
+          "一男一女正專心在廚房裡煮飯",
+          "瓦斯爐上擺著金屬湯鍋"
+        ],
+        "B": [
+          "戴著鴨舌帽的年輕男子",
+          "雙手捧著漢堡低頭大口咬下",
+          "桌邊放著透明的瓶裝水"
+        ]
+      },
+      "rubricFocus": [
+        "能否精確描述圖 A 中男女一起下廚與圖 B 中男子吃速食的細節差異",
+        "第二段是否能結合自身經驗合理探討生活方式轉變的原因與影響",
+        "文法結構、句型變化及字彙運用是否符合高中英文畢業水準"
+      ],
+      "hintZh": "第一段可先描述圖 A 中兩人站在廚房準備晚餐，桌上有新鮮蔬菜與鍋具；接著描述圖 B 中一人正拿著漢堡享用。可用句型：The first picture shows... while the second depicts...。第二段可說明自己平常因時間或健康考量而選擇自己煮或外食的經驗，並探討這對生活節奏或健康帶來的影響。",
+      "summaryZh": "要求學生對照圖片中自己煮飯與吃速食的差別，並結合個人經驗探討其原因與影響。",
+      "sampleEssay": "The first picture presents a man and a woman cooking together in a bright kitchen, with fresh vegetables and cooking pots on the counter. They are smiling as they prepare a healthy meal, showing the joy of home cooking. In contrast, the second picture displays a young man wearing a cap, holding a burger in both hands and eating it eagerly. This captures a quick and convenient dining style that many busy people prefer nowadays.\n\nIn my daily life, I usually choose to cook at home on weekends because it allows me to control the ingredients and enjoy spending time with family. However, during busy school weeks, I often turn to fast food for convenience. This habit saves a lot of time when I have too much homework, but it may cause health problems if I eat too much greasy food. Balancing both lifestyles is important for maintaining physical health and managing time effectively.",
+      "trans": [
+        {
+          "zh": "要是昨天那場重要的棒球比賽沒有因雨延賽，我們現在就能在球場上為支持的球隊大聲吶喊了。",
+          "ans": "If the important baseball game yesterday had not been postponed due to rain, we could cheer loudly for our favorite team at the stadium now.",
+          "keys": [
+            "If + S + had + p.p., S + could/would + V (與現在事實相反的假設語氣)",
+            "postpone due to = 因…而延期"
+          ]
+        },
+        {
+          "zh": "教練已經帶領這支年輕的球隊贏得許多勝利，並且為即將到來的總冠軍賽做好了萬全準備。",
+          "ans": "The coach has led this young baseball team to win many victories and has made thorough preparations for the upcoming championship game.",
+          "keys": [
+            "have/has + p.p. (現在完成式)",
+            "lead sb. to win =帶領某人贏得"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/home-cooking-vs-fastfood-pb1979272.jpg",
+          "desc": "一對男女站在廚房內，正一同準備食材並烹煮晚餐。",
+          "photographer": "089photoshootings",
+          "sourceUrl": "https://pixabay.com/photos/happy-valentines-day-woman-man-1979272/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb1979272"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/home-cooking-vs-fastfood-pb9642556.jpg",
+          "desc": "一名戴著帽子的年輕男子正坐著享用手中的漢堡。",
+          "photographer": "AmbreVEGA",
+          "sourceUrl": "https://pixabay.com/photos/burger-beef-bite-cheese-gourmet-9642556/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb9642556"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖主題明確且對比清楚，非常適合做為學測英文作文的考題。",
+      "offList": [
+        "upcoming"
+      ],
+      "plan": {
+        "ask": "兩種方式各自的優點和限制，以及你在什麼情況下會選擇哪一種",
+        "topic": "棒球比賽",
+        "pat": [
+          "假設語氣（與現在事實相反）",
+          "現在完成式"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "office-vs-remote-pb1979261",
+      "pair": "office-vs-remote",
+      "kind": "contrast",
+      "title": "辦公室上班與在家工作",
+      "promptZh": "提示：現代職場的工作模式多元，許多企業讓員工在辦公室上班或在家工作。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明你認為應該如何兼顧兩者，並舉例說明。",
+      "contrastAxis": "實體互動與獨自遠距辦公的差異",
+      "keyClues": {
+        "A": [
+          "多位同事坐在長桌旁",
+          "桌上有筆記型電腦",
+          "面帶微笑互相握手"
+        ],
+        "B": [
+          "個人坐在木桌前",
+          "使用筆記型電腦工作",
+          "一人獨自專注於螢幕"
+        ]
+      },
+      "rubricFocus": [
+        "第一段是否準確描述圖A的會議互動與圖B的個人遠距情境",
+        "第二段是否提出具體的個人經驗或觀察來兼顧兩種工作模式",
+        "文法句構與詞彙運用是否符合高中英文程度且自然"
+      ],
+      "hintZh": "第一段可使用對比連接詞如 while 或 on the other hand，描繪圖A中人們面對面開會互動，以及圖B中個人獨自對著電腦的畫面。第二段可說明兩者優缺點，並舉出自身在家學習或實體討論的例子。",
+      "summaryZh": "比較辦公室與在家工作的不同情境，並探討如何平衡這兩種工作模式。",
+      "sampleEssay": "The first picture shows a group of colleagues gathering around a table in an office, smiling and shaking hands to greet each other. A laptop and some files are placed on the table, creating a lively atmosphere of teamwork. In contrast, the second picture presents a person sitting alone at a wooden table, focusing intently on a laptop screen. This setting highlights the quiet and independent nature of working remotely at home.\n\nIn my view, both work styles have unique advantages and can be balanced effectively. When I had to prepare for a group project last semester, I found that face-to-face discussions in the classroom helped us exchange ideas much faster. However, studying alone at home allowed me to complete writing assignments efficiently without unnecessary interruptions. By combining office collaboration with home focus, people can maximize their productivity in modern society.",
+      "trans": [
+        {
+          "zh": "無論這些有機蔬菜的外觀看起來如何，農夫總是堅持採用天然的方法來種植它們。",
+          "ans": "No matter what these organic vegetables look like, the farmer always insists on growing them in natural ways.",
+          "keys": [
+            "no matter what … look like＝無論……看起來如何",
+            "insist on＝堅持"
+          ]
+        },
+        {
+          "zh": "這樣做不僅能保護作物免受害蟲侵害，還能確保消費者吃得健康。",
+          "ans": "Doing this can not only prevent the crops from being damaged by pests but also ensure that consumers eat healthily.",
+          "keys": [
+            "prevent ... from ...＝阻止……免於……",
+            "not only ... but also ...＝不僅……而且……"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/office-vs-remote-pb1979261.jpg",
+          "desc": "多位同事在辦公室的會議桌旁聚會並互相握手。",
+          "photographer": "089photoshootings",
+          "sourceUrl": "https://pixabay.com/photos/people-business-meeting-1979261/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb1979261"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/office-vs-remote-pb5190484.jpg",
+          "desc": "一人獨自在木桌前使用筆記型電腦進行遠距工作。",
+          "photographer": "VinzentWeinbeer",
+          "sourceUrl": "https://pixabay.com/photos/office-home-office-computer-work-5190484/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb5190484"
+        }
+      ],
+      "qualityScore": 8,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖片主題明確且對比強烈，非常適合用來探討辦公室上班與在家工作。",
+      "offList": [
+        "maximize"
+      ],
+      "plan": {
+        "ask": "你認為應該如何兼顧兩者，並舉例說明",
+        "topic": "農夫與有機蔬菜",
+        "pat": [
+          "no matter how／what",
+          "prevent／keep … from V-ing"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "gym-vs-outdoor-pb8545861",
+      "pair": "gym-vs-outdoor",
+      "kind": "contrast",
+      "title": "室內健身與戶外跑步之抉擇",
+      "promptZh": "提示：現代人為了維持身體健康，常選擇在健身房使用跑步機或到戶外享受大自然來運動。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明兩種方式各自的優點和限制，以及你在什麼情況下會選擇哪一種。",
+      "contrastAxis": "室內健身房跑步機運動與戶外河畔公園跑步",
+      "keyClues": {
+        "A": [
+          "男子在跑步機上跑步",
+          "大型落地窗與窗外景物",
+          "室內整齊排列的跑步機"
+        ],
+        "B": [
+          "男子在河畔旁跑步",
+          "河面映出建築物倒影",
+          "路旁的大樹與古典建築"
+        ]
+      },
+      "rubricFocus": [
+        "能否清楚描述室內跑步機與戶外河畔跑步的視覺差異",
+        "個人經驗或觀察是否具體且合理",
+        "是否詳細說明兩種運動方式的優點與限制及個人選擇"
+      ],
+      "hintZh": "第一段可比較兩張圖中運動環境的不同，例如室內健身房的設備與戶外自然風光。第二段可分享個人在雨天選擇室內或好天氣選擇戶外的經驗，並使用 compared with, on the other hand, benefit 等句型。",
+      "summaryZh": "本文比較室內健身房運動與戶外跑步的差異，並探討各自優缺點與個人選擇。",
+      "sampleEssay": "The first picture shows a man running on a running machine inside a modern gym with large windows, while the second picture presents a person running along a beautiful path beside a river and classical buildings. These images highlight two common ways to stay fit in daily life, each offering a distinct atmosphere for exercise.\n\nFrom my own experience, exercising indoors provides a stable environment unaffected by bad weather or heavy rain, though it can sometimes feel a little boring. In contrast, running outdoors allows people to enjoy fresh air and nice views of nature, but it is easily limited by the weather. For example, my brother usually goes to the gym to use the running machine on rainy days to keep his body healthy. However, whenever the weather is fine and sunny, I always prefer running outside because it helps me relax my mind greatly after a busy week of hard studying at school.",
+      "trans": [
+        {
+          "zh": "昨天的畢業旅行是如此令人難忘，以至於全班同學直到深夜都不肯回房間睡覺。",
+          "ans": "Yesterday's graduation trip was so unforgettable that the whole class refused to go back to their rooms to sleep until late at night.",
+          "keys": [
+            "so … that …＝如此……以至於……",
+            "unforgettable＝令人難忘的",
+            "until late at night＝直到深夜"
+          ]
+        },
+        {
+          "zh": "我們玩得太開心了，以至於大家隔天早上都太累而無法準時起床參加集合。",
+          "ans": "We had so much fun that everyone was too tired to get up on time for the gathering the next morning.",
+          "keys": [
+            "have fun＝玩得開心",
+            "too … to …＝太……而無法……",
+            "on time＝準時"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/gym-vs-outdoor-pb8545861.jpg",
+          "desc": "一名男子正專注地在室內健身房的跑步機上跑步。",
+          "photographer": "FitnessStore112",
+          "sourceUrl": "https://pixabay.com/photos/man-treadmill-run-training-gym-8545861/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb8545861"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/gym-vs-outdoor-pb4800810.jpg",
+          "desc": "一名男子正沿著戶外河畔與古典建築旁的步道跑步。",
+          "photographer": "unitea",
+          "sourceUrl": "https://pixabay.com/photos/man-runner-running-fitness-canal-4800810/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb4800810"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖片主題明確且對比強烈，非常適合作為英文作文考卷的考題。",
+      "offList": [],
+      "plan": {
+        "ask": "兩種方式各自的優點和限制，以及你在什麼情況下會選擇哪一種",
+        "topic": "畢業旅行",
+        "pat": [
+          "so … that …",
+          "too … to …"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "city-vs-village-pb217882",
+      "pair": "city-vs-village",
+      "kind": "contrast",
+      "title": "城市與鄉村生活之對比",
+      "promptZh": "提示：現代人常在繁忙的大都會與寧靜的鄉村聚落之間尋找平衡。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明你或身邊的人從一種生活方式轉向另一種的經驗與感受。",
+      "contrastAxis": "繁華擁擠的巨型十字路口與清幽古樸的鄉村小徑",
+      "keyClues": {
+        "A": [
+          "許多人在斑馬線上行走",
+          "街道兩旁高樓林立",
+          "街頭招牌與大型螢幕"
+        ],
+        "B": [
+          "古老的磚瓦平房與石牆",
+          "狹窄而蜿蜒的街道",
+          "遠處綠樹與寧靜的氛圍"
+        ]
+      },
+      "rubricFocus": [
+        "能否具體描述城市人潮與鄉村街道的視覺對比",
+        "第二段的個人經驗或轉變過程是否合理且具體",
+        "句型變化與詞彙運用是否符合高中英文程度"
+      ],
+      "hintZh": "第一段可運用現在分詞片語描繪行人穿梭與招牌林立的景象，並用while或whereas連接兩圖差異；第二段可描述自己或家人搬家、旅遊或假日下鄉的經驗，說明從吵雜轉為安靜（或相反）的心境轉折與適應過程。",
+      "summaryZh": "本文要求學生對比繁忙城市與寧靜鄉村的圖片，並結合自身經驗探討兩種生活方式的轉變與感受。",
+      "sampleEssay": "The first picture presents a busy city crossing crowded with numerous pedestrians walking across the busy street beneath towering buildings and huge electronic billboards. In sharp contrast, the second picture displays a quiet rural lane beside old traditional houses and stone walls, creating a peaceful and slow-paced atmosphere with no crowds in sight.\n\nLast summer, my family decided to escape the noisy city life and spent a week in a remote countryside village. At first, I felt quite bored because there were no convenient stores or fast-paced activities around. For example, I could not find any night markets to visit at night, and the local shops closed very early in the evening. However, as time went by, I gradually enjoyed the fresh air and clear nights, realizing that taking a break from urban stress is very beneficial for our mental health.",
+      "trans": [
+        {
+          "zh": "走在老街上的遊客們一邊欣賞著古老的紅磚建築，一邊細細品嚐著傳統的在地小吃。",
+          "ans": "Walking along the old street, tourists enjoy the ancient red brick buildings while tasting traditional local snacks.",
+          "keys": [
+            "Walking along the old street＝走在老街上（分詞構句）",
+            "red brick buildings＝紅磚建築"
+          ]
+        },
+        {
+          "zh": "對政府而言，在現代化發展與文化保存之間取得平衡是非常重要的。",
+          "ans": "It is important for the government to strike a balance between development and cultural preservation.",
+          "keys": [
+            "It is + adj. + for sb. to V ＝對某人來說做某事是……的",
+            "strike a balance＝取得平衡"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/city-vs-village-pb217882.jpg",
+          "desc": "這張照片呈現了人潮擁擠、大樓林立的繁華城市街頭。",
+          "photographer": "cegoh",
+          "sourceUrl": "https://pixabay.com/photos/japan-tokyo-shibuya-japanese-217882/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb217882"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/city-vs-village-pb2576612.jpg",
+          "desc": "這張照片呈現了建築古樸、寧靜安詳的鄉村小巷。",
+          "photographer": "StockSnap",
+          "sourceUrl": "https://pixabay.com/photos/architecture-structure-establishment-2576612/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb2576612"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖片對比鮮明，主題明確且黑白印刷下細節清晰，非常適合作文考題。",
+      "offList": [],
+      "plan": {
+        "ask": "你或身邊的人從一種方式轉向另一種的經驗與感受",
+        "topic": "老街的保存",
+        "pat": [
+          "分詞構句",
+          "It is … for 人 to V"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "handmade-vs-factory-pb1139098",
+      "pair": "handmade-vs-factory",
+      "kind": "contrast",
+      "title": "手工與工廠的抉擇",
+      "promptZh": "提示：在講求效率的現代社會中，物品的製作方式往往在傳統手工與現代工廠生產之間取得不同的平衡。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明你認為應該如何兼顧兩者，並舉例說明。",
+      "contrastAxis": "手工製作與工廠生產線的差別",
+      "keyClues": {
+        "A": [
+          "雙手正在捏塑陶土",
+          "放在桌上的轉盤",
+          "成形的陶器外觀"
+        ],
+        "B": [
+          "頭戴帽子的工作人員",
+          "堆疊整齊的塑膠盒",
+          "生產線上的作業環境"
+        ]
+      },
+      "rubricFocus": [
+        "能否清楚描述陶器製作與工廠生產的畫面差別",
+        "是否針對如何兼顧兩者提出合理的個人經驗或觀察",
+        "詞彙與句型運用是否符合高中英文程度"
+      ],
+      "hintZh": "第一段可描繪 A 圖中工匠專注於手工捏陶的細節，以及 B 圖中工人站在工廠生產線旁的工作情形；第二段可探討傳統手藝與工業大量生產的價值，並分享自己購買手工製品或日常用品的經驗來舉例。",
+      "summaryZh": "本篇作文要求學生比較手工製作與工廠生產的圖片，並結合自身經驗說明如何兼顧兩者。",
+      "sampleEssay": "The first picture presents a skilled artisan shaping a clay pot with his hands on a rotating wheel, focusing on every single detail. In contrast, the second picture shows workers wearing hats and masks in a factory, inspecting stacks of plastic containers along a busy production line.\n\nWhile factory production offers high efficiency and affordable daily products, traditional handmade crafts preserve a unique human touch and deep cultural value. In my life, I often buy handmade mugs from local markets because each piece is special and full of care. To balance both worlds well, we should use factory goods for common daily needs to save time and money, while also supporting local artisans by purchasing their handmade gifts on special holidays to keep valuable traditional skills alive for future generations.",
+      "trans": [
+        {
+          "zh": "要是這隻導盲犬沒有接受過嚴格的訓練，它現在就無法順利引導視障主人過馬路了。",
+          "ans": "If this guide dog had not received strict training, it could not safely guide its visually impaired owner across the street now.",
+          "keys": [
+            "If + S + had + p.p., S + would/could + V (與現在事實相反的假設語氣)",
+            "visually impaired owner＝視障主人",
+            "guide dog＝導盲犬"
+          ]
+        },
+        {
+          "zh": "這項重要的任務已經被交給這隻聰明的動物，並且得到了所有人的信賴。",
+          "ans": "This important task has been assigned to this clever animal, and it has won the trust of everyone.",
+          "keys": [
+            "has been assigned＝已經被指派（被動語態）",
+            "win the trust of＝贏得……的信賴",
+            "important task＝重要的任務"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/handmade-vs-factory-pb1139098.jpg",
+          "desc": "一個工匠正在使用轉盤手工製作陶器。",
+          "photographer": "LubosHouska",
+          "sourceUrl": "https://pixabay.com/photos/clay-pottery-hands-potter-1139098/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb1139098"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/handmade-vs-factory-pb6322085.jpg",
+          "desc": "工廠裡的員工正在生產線上檢視堆疊整齊的塑膠盒。",
+          "photographer": "Quanlecntt2004",
+          "sourceUrl": "https://pixabay.com/photos/worker-woman-mask-face-mask-6322085/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb6322085"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖主題明確、對比強烈且黑白印刷清晰，非常適合做為學測作文對照題。",
+      "offList": [
+        "artisan",
+        "artisans"
+      ],
+      "plan": {
+        "ask": "你認為應該如何兼顧兩者，並舉例說明",
+        "topic": "導盲犬",
+        "pat": [
+          "假設語氣（與現在事實相反）",
+          "被動語態"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "board-game-vs-video-game-pb9322164",
+      "pair": "board-game-vs-video-game",
+      "kind": "contrast",
+      "title": "休閒娛樂的轉變與影響",
+      "promptZh": "提示：現代人的休閒娛樂方式隨著科技進步而有所改變，從傳統的紙牌與桌上遊戲逐漸轉向數位化的電子遊戲。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明造成這種改變的原因，以及它帶來的影響。",
+      "contrastAxis": "休閒活動從傳統桌遊與紙牌轉變為數位電玩遊戲",
+      "keyClues": {
+        "A": [
+          "扇形排開的撲克牌",
+          "牌面上的英文字母與花色",
+          "拿著紙牌的手部特寫"
+        ],
+        "B": [
+          "雙手握著遊戲控制器",
+          "前方擺放的大型螢幕",
+          "螢幕上顯示的遊戲畫面"
+        ]
+      },
+      "rubricFocus": [
+        "能否清楚對比傳統紙牌遊戲與現代電子遊戲的形式差異",
+        "第二段是否提出合理的成因分析與個人實際觀察經驗",
+        "文章文法結構與常用休閒詞彙的正確運用"
+      ],
+      "hintZh": "第一段可使用 while 或 whereas 連接詞描繪兩張圖的差異，點出傳統桌遊與數位電玩的特徵；第二段可描述自己或朋友從桌遊轉向電玩的經驗，並探討其對人際互動或生活方式造成的影響。",
+      "summaryZh": "要求學生比較傳統桌遊與現代電玩的差異，並結合個人經驗探討其轉變原因與深遠影響。",
+      "sampleEssay": "The two provided images display two distinct types of recreational activities that people enjoy in their free time. In picture A, several playing cards are fanned out in someone's hand, representing traditional tabletop games that often involve face-to-face social interaction. In contrast, picture B shows two individuals holding game controllers in front of a large screen, illustrating modern video games that rely heavily on digital technology and electronic devices.\n\nIn my daily life, I have noticed a significant shift from playing board games with friends to spending hours on online video games. Last month, my younger brother and I tried to invite our neighbors to play card games during the weekend, but most of them preferred playing virtual games on their computers. The main reason is that online games can be played anytime without gathering everyone in one place. This change has made entertainment more accessible and exciting, yet it sometimes reduces genuine personal communication among teenagers today.",
+      "trans": [
+        {
+          "zh": "顧客們一到夜市裡熱鬧的小吃攤位前，就立刻被空氣中飄散的各種食物香味給吸引住了。",
+          "ans": "As soon as customers arrive at the busy snack stalls in the night market, they are immediately attracted by various food smells spreading in the air.",
+          "keys": [
+            "as soon as＝一……就……",
+            "be attracted by＝被……吸引"
+          ]
+        },
+        {
+          "zh": "無論這些傳統小吃的外觀看起來如何，它們總是能滿足每一位遠道而來的饕客的胃。",
+          "ans": "No matter what these traditional snacks look like, they can always satisfy every food lover who comes from far away.",
+          "keys": [
+            "no matter what … look like＝無論……看起來如何",
+            "from far away＝從遠方"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/board-game-vs-video-game-pb9322164.jpg",
+          "desc": "圖 A 顯示一隻手拿著數張扇形展開的撲克牌。",
+          "photographer": "Ralf1403",
+          "sourceUrl": "https://pixabay.com/photos/playing-cards-gambling-skat-cross-9322164/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb9322164"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/board-game-vs-video-game-pb2259191.jpg",
+          "desc": "圖 B 顯示兩個人各自拿著遊戲控制器對著螢幕玩遊戲。",
+          "photographer": "JESHOOTS-com",
+          "sourceUrl": "https://pixabay.com/photos/gaming-tv-players-player-home-2259191/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb2259191"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖主題明確、黑白對比清晰且細節豐富，非常適合用來對照桌遊與電玩休閒活動。",
+      "offList": [
+        "afar"
+      ],
+      "plan": {
+        "ask": "造成這種改變的原因，以及它帶來的影響",
+        "topic": "夜市裡的小吃",
+        "pat": [
+          "as soon as",
+          "no matter how／what"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "tour-group-vs-backpacker-pb6134526",
+      "pair": "tour-group-vs-backpacker",
+      "kind": "contrast",
+      "title": "探索世界的兩種方式",
+      "promptZh": "提示：旅遊是許多人放鬆身心、增廣見聞的重要方式，而不同的旅遊型態往往會帶來截然不同的體驗。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明兩種方式各自的優點和限制，以及你在什麼情況下會選擇哪一種。",
+      "contrastAxis": "導覽跟團旅遊與獨自探索大自然的對照",
+      "keyClues": {
+        "A": [
+          "廣場上有許多遊客聚在一起",
+          "導遊正在向遊客說明導覽內容",
+          "周圍有高大的歐洲古老建築"
+        ],
+        "B": [
+          "背包客背著背包站在懸崖邊",
+          "遠處可以看到綿延的森林與山脈",
+          "獨自一人欣賞壯麗的自然風景"
+        ]
+      },
+      "rubricFocus": [
+        "能否清楚描述圖 A 的團體導覽與圖 B 的個人健行之差異",
+        "第二段是否包含具體的個人經驗或觀察來支持論點",
+        "文法結構與詞彙運用是否符合高中英文程度"
+      ],
+      "hintZh": "第一段可先描述圖 A 中導遊帶領遊客的情形，接著描寫圖 B 中背包客獨自面對壯麗山景的畫面。第二段可討論跟團省去規劃的麻煩但較無彈性，而自助旅行自由度高但需要做好事前準備，最後說明個人偏好及原因。",
+      "summaryZh": "要求考生描述跟團旅遊與獨自探索的圖片差別，並結合個人經驗探討兩者的優缺點及選擇。",
+      "sampleEssay": "The first picture shows a group of tourists standing closely together in a large public square while a guide explains something to them. In contrast, the second picture presents a lone traveler wearing a backpack and standing on a high cliff, overlooking a vast forest and mountains. While the guided group is sharing the tour experience in a busy urban area, the backpacker is enjoying total freedom and peace in the quiet wilderness.\n\nTraveling in a guided group has its own benefits and limits. Last year, I joined a package tour to Japan, which saved me much time because the schedule and hotels were all arranged in advance. However, we had little time to stay at each place. On the other hand, traveling independently allows people to make their own plans and explore hidden spots at their own pace. Therefore, I prefer independent travel when I want to relax and discover nature without rush.",
+      "trans": [
+        {
+          "zh": "這個學生樂團過去經常在週末舉辦免費的音樂會，吸引了許多喜愛搖滾樂的年輕人。",
+          "ans": "The student band used to hold free concerts on weekends, attracting many young people who loved rock music.",
+          "keys": [
+            "used to V＝過去經常...",
+            "attracting...＝吸引..."
+          ]
+        },
+        {
+          "zh": "為了讓更多人聽到他們的音樂，團員們決定將這些精彩的表演影片上傳到社群網站。",
+          "ans": "To let more people hear their music, the band members decided to upload these wonderful performance videos to social media.",
+          "keys": [
+            "To V...＝為了...",
+            "decided to V＝決定要..."
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/tour-group-vs-backpacker-pb6134526.jpg",
+          "desc": "圖 A 顯示一群遊客在廣場上圍著導覽人員聽解說。",
+          "photographer": "Guruwalk",
+          "sourceUrl": "https://pixabay.com/photos/free-tour-tour-travel-guide-6134526/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb6134526"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/tour-group-vs-backpacker-pb2599330.jpg",
+          "desc": "圖 B 顯示一個背包客獨自站在高處欣賞山林風景。",
+          "photographer": "StockSnap",
+          "sourceUrl": "https://pixabay.com/photos/people-man-alone-hiking-outdoor-2599330/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb2599330"
+        }
+      ],
+      "qualityScore": 8,
+      "isClearContrast": true,
+      "reviewNote": "主題對比明確且畫面清晰自然，非常適合做為學測英文作文考題。",
+      "offList": [],
+      "plan": {
+        "ask": "兩種方式各自的優點和限制，以及你在什麼情況下會選擇哪一種",
+        "topic": "學生樂團的表演",
+        "pat": [
+          "used to V",
+          "不定詞表目的"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "bookstore-vs-online-shopping-pb2557483",
+      "pair": "bookstore-vs-online-shopping",
+      "kind": "contrast",
+      "title": "購物方式之抉擇與兼顧",
+      "promptZh": "提示：隨著科技的發展與消費習慣的改變，人們購物的方式已經有了很大的轉變。有人喜歡親自到實體店面挑選商品，也有人習慣透過網路平台進行線上購物。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明你認為應該如何兼顧兩者，並舉例說明。",
+      "contrastAxis": "實體店面挑選衣服與透過筆電線上購物",
+      "keyClues": {
+        "A": [
+          "長髮女子正專注地挑選衣物",
+          "架子上掛滿了各種衣架與衣服",
+          "牆上掛著幾幅不同的畫作與裝飾"
+        ],
+        "B": [
+          "一隻手拿著信用卡準備付款",
+          "桌上放著一台打開的筆記型電腦",
+          "筆電螢幕上顯示著商品的網頁"
+        ]
+      },
+      "rubricFocus": [
+        "第一段是否準確描述 A 圖中女子在實體店挑衣及 B 圖中手持信用卡使用筆電購物的差別",
+        "第二段是否針對如何兼顧實體購物與網路購物提出合理的個人看法",
+        "第二段是否有舉出具體的個人經驗或觀察範例來支持論點"
+      ],
+      "hintZh": "第一段可使用現在進行式描述兩張圖中人物的動作，並以 while 或 in contrast 帶出實體店面與網路購物的對比；第二段可先闡述兩者的優缺點，接著提出個人經驗（例如買衣服時重視試穿體驗，買日常用品則偏好網購的便捷），最後總結兼顧的方法。",
+      "summaryZh": "本文要求學生對比實體購物與網路購物的圖片差異，並結合個人經驗說明如何兼顧這兩種消費方式。",
+      "sampleEssay": "The first picture shows a young woman standing in a clothing store, carefully browsing through a rack of garments to find something she likes. In contrast, the second picture presents a person holding a credit card in front of an open laptop, looking at an online shopping website. While the first scene highlights the physical experience of touching and searching for items in a real shop, the second scene emphasizes the convenience and speed of buying things digitally through the internet.\n\nFrom my own experience, both shopping methods have unique advantages that we should balance in daily life. For instance, when I need to buy a winter coat, I prefer visiting a physical store because I can try it on to check the size and material. However, for books and daily necessities, I usually shop online to save time. By choosing the right method based on our actual needs, we can enjoy the best of both worlds without wasting money or time.",
+      "trans": [
+        {
+          "zh": "校刊社的學生們已經採訪了數位傑出校友，並且從中獲得了許多寶貴的人生經驗。",
+          "ans": "The students of the school magazine club have interviewed several outstanding alumni and gained a lot of valuable life experience from them.",
+          "keys": [
+            "have interviewed＝已經採訪",
+            "outstanding alumni＝傑出校友"
+          ]
+        },
+        {
+          "zh": "這些珍貴的訪談內容很可能會被刊登在下一期的校刊上，以激發更多學弟妹的熱情。",
+          "ans": "These precious interviews are likely to be published in the next issue of the school magazine to inspire more of the younger students.",
+          "keys": [
+            "be likely to＝很可能會",
+            "be published＝被刊登"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/bookstore-vs-online-shopping-pb2557483.jpg",
+          "desc": "一名長髮女子站在衣架前，正低頭專心地挑選掛在架上的衣物。",
+          "photographer": "StockSnap",
+          "sourceUrl": "https://pixabay.com/photos/people-girl-female-lady-clothing-2557483/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb2557483"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/bookstore-vs-online-shopping-pb2607114.jpg",
+          "desc": "一個人的手拿著信用卡，正看著筆記型電腦螢幕上的購物網站準備消費。",
+          "photographer": "StockSnap",
+          "sourceUrl": "https://pixabay.com/photos/ecommerce-shopping-credit-card-2607114/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb2607114"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "主題明確且對比強烈，非常適合作為實體購物與網路購物的英文作文考題。",
+      "offList": [
+        "alumni"
+      ],
+      "plan": {
+        "ask": "你認為應該如何兼顧兩者，並舉例說明",
+        "topic": "校刊社採訪",
+        "pat": [
+          "現在完成式",
+          "be likely to"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "letter-vs-message-pb2110452",
+      "pair": "letter-vs-message",
+      "kind": "contrast",
+      "title": "手寫信件與手機訊息之比較",
+      "promptZh": "提示：在科技日新月異的現代社會中，人們彼此聯繫與表達情感的方式已從傳統的書信逐漸轉變為便捷的數位通訊。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明造成這種改變的原因，以及它帶來的影響。",
+      "contrastAxis": "傳遞訊息的媒介與溝通方式的轉變",
+      "keyClues": {
+        "A": [
+          "桌面上的書本與信紙",
+          "一隻正在書寫的手",
+          "散落的信封與筆"
+        ],
+        "B": [
+          "穿西裝的男子",
+          "一隻拿著手機的手",
+          "正在操作的手指"
+        ]
+      },
+      "rubricFocus": [
+        "第一段是否精確描述手寫信件與手機訊息的視覺差異",
+        "第二段的個人經驗或觀察是否具體且合理",
+        "文章結構與文法句型的運用是否流暢自然"
+      ],
+      "hintZh": "第一段可運用現在進行式描繪圖中的動作，並使用while或whereas表達對比。第二段可分享自身用紙筆寫信或傳訊息的經驗，說明效率與情感溫度之間的取捨，並探討科技發展對人際關係帶來的影響。",
+      "summaryZh": "本文探討手寫信件與手機訊息的差異，並分析現代通訊科技普及的原因及其對人際互動的影響。",
+      "sampleEssay": "The first picture presents a person sitting at a wooden table, writing a letter by hand with a pen among books and envelopes. In contrast, the second picture shows an individual in a suit holding a smartphone and checking messages. These two images clearly reflect how modern communication has shifted from traditional paper letters to digital devices, highlighting the contrast between slow, thoughtful writing and instant messaging in daily life.\n\nIn my own experience, I used to write birthday cards to my close friends every year, but now I simply send quick text messages through social media apps. This major change is mainly driven by the need for convenience and speed in our fast-paced society. Although digital messages allow us to connect with others instantly across long distances, they often lack the personal touch and deep emotional connection that a handwritten letter can truly deliver.",
+      "trans": [
+        {
+          "zh": "學校讓每位學生在學期初選擇一門感興趣的第二外語，以培養學生的國際視野。",
+          "ans": "The school had each student choose a second foreign language that interested them at the beginning of the semester to broaden their global outlook.",
+          "keys": [
+            "have sb. do sth.＝讓某人做某事（使役動詞）",
+            "at the beginning of＝在……之初"
+          ]
+        },
+        {
+          "zh": "同學們決定利用課餘時間參加口說練習，而不是只背誦課本上的單字。",
+          "ans": "The students decided to join speaking practice during their spare time instead of just memorizing vocabulary in the textbook.",
+          "keys": [
+            "instead of＝而不是",
+            "spare time＝空閒時間"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/letter-vs-message-pb2110452.jpg",
+          "desc": "一個人坐在木桌前，正握著筆在信紙上寫信。",
+          "photographer": "stempow",
+          "sourceUrl": "https://pixabay.com/photos/invitation-typography-calligraphy-2110452/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb2110452"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/letter-vs-message-pb586268.jpg",
+          "desc": "一個人站在室內，正拿著智慧型手機查看或傳送訊息。",
+          "photographer": "niekverlaan",
+          "sourceUrl": "https://pixabay.com/photos/telephone-mobile-call-samsung-586268/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb586268"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖片主題明確且對比強烈，非常適合作為英文作文的考題素材。",
+      "offList": [
+        "apps",
+        "truly"
+      ],
+      "plan": {
+        "ask": "造成這種改變的原因，以及它帶來的影響",
+        "topic": "學習第二外語",
+        "pat": [
+          "使役動詞（make／let／have）",
+          "instead of"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "coffee-chain-vs-street-stall-pb2563848",
+      "pair": "coffee-chain-vs-street-stall",
+      "kind": "contrast",
+      "title": "咖啡店與路邊攤的消費體驗",
+      "promptZh": "提示：現代人的日常飲食選擇多元，精緻的連鎖咖啡店與道地的路邊小吃攤各自擁有不同的客群與氛圍。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明你或身邊的人從一種方式轉向另一種的經驗與感受。",
+      "contrastAxis": "精緻咖啡店與傳統路邊攤的消費環境對照",
+      "keyClues": {
+        "A": [
+          "櫃檯後方戴眼鏡的店員正專注準備飲品",
+          "吧檯上放置著專業的咖啡機與陶瓷杯具",
+          "店內空間寬敞明亮且設有簡約的高腳椅"
+        ],
+        "B": [
+          "攤位前熱絡的婦人正拿著塑膠袋與顧客互動",
+          "金屬烤架上擺滿了正在烹調的串燒美食",
+          "顧客提著紙袋並手持錢包站在攤位旁"
+        ]
+      },
+      "rubricFocus": [
+        "能否清楚描述連鎖咖啡店與路邊攤在環境與互動上的差異",
+        "第二段的個人經驗或轉變過程是否敘述具體且合理",
+        "文法結構與詞彙運用是否符合高中英文程度"
+      ],
+      "hintZh": "第一段可先描述圖 A 的室內環境、專業設備與店員工作情形，接著對比圖 B 的街頭攤位、熱鬧互動與現做美食。第二段可分享自己過去習慣去咖啡店念書或聚會，後來因為追求方便或想念人情味而轉向路邊攤的經歷，並表達對於這兩種消費場所不同氛圍的真實感受。可用句型如：While the first picture shows..., the second picture presents... 以及 I used to spend time in..., but now I prefer...",
+      "summaryZh": "要求學生比較連鎖咖啡店與路邊攤的場景差異，並結合個人經驗說明在這兩種消費方式之間轉換的感受。",
+      "sampleEssay": "The first picture shows a modern coffee shop where a staff member wearing an apron is busy preparing drinks behind a clean counter. Several white cups and professional coffee machines are placed neatly on the white table, creating a quiet and comfortable indoor atmosphere. In contrast, the second picture presents a lively street food stall at night. A friendly vendor is handing food in a plastic bag to a customer standing next to a grill filled with delicious skewers.\n\nI used to spend most of my weekends studying in quiet coffee shops because of the peaceful environment and air conditioning. However, my habit changed after a friend invited me to visit a busy local night market. I was deeply attracted by the wonderful smell of grilled food and the warm human touch there. Now, I often choose to buy snacks from street vendors instead, enjoying the convenience and unique flavor that chain stores can never provide.",
+      "trans": [
+        {
+          "zh": "端午節是台灣最受歡迎的傳統節慶之一，每年總會吸引無數民眾參與精彩的龍舟競賽。",
+          "ans": "The Dragon Boat Festival is one of the most popular traditional festivals in Taiwan, and it always attracts countless people to join the exciting dragon boat races every year.",
+          "keys": [
+            "one of the most popular＝最受歡迎的其中一個（最高級用法）",
+            "attracts countless people to join＝吸引無數人參加"
+          ]
+        },
+        {
+          "zh": "這種充滿歡樂氣氛的活動不僅凝聚了家族的情感，也讓年輕一代更了解他們所熱愛的這塊土地。",
+          "ans": "This kind of event, which is full of joy, not only brings families closer together but also helps the younger generation better understand the land that they love.",
+          "keys": [
+            "which is full of joy＝充滿歡樂的（關係子句）",
+            "not only … but also …＝不僅……也……"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/coffee-chain-vs-street-stall-pb2563848.jpg",
+          "desc": "一位咖啡師正在明亮的連鎖咖啡店櫃檯後方準備飲品，店內空間整潔舒適。",
+          "photographer": "StockSnap",
+          "sourceUrl": "https://pixabay.com/photos/people-man-barista-coffeehouse-2563848/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb2563848"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/coffee-chain-vs-street-stall-pb7442285.jpg",
+          "desc": "一位熱情的攤販正在路邊小吃攤位前與顧客互動，架上擺放著剛烤好的串燒。",
+          "photographer": "viarami",
+          "sourceUrl": "https://pixabay.com/photos/thailand-street-vendor-street-food-7442285/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb7442285"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張照片黑白對比清晰、主題明確且細節豐富，非常適合用來探討連鎖店與路邊攤的對比。",
+      "offList": [
+        "skewers"
+      ],
+      "plan": {
+        "ask": "你或身邊的人從一種方式轉向另一種的經驗與感受",
+        "topic": "傳統節慶",
+        "pat": [
+          "比較級或最高級",
+          "關係子句（who／which／that）"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "paper-map-vs-gps-pb1850653",
+      "pair": "paper-map-vs-gps",
+      "kind": "contrast",
+      "title": "紙本地圖與手機導航的對比",
+      "promptZh": "提示：在科技快速發展的時代，人們尋找方向與規劃路線的方式已經發生了顯著的轉變。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明造成這種改變的原因，以及它帶來的影響。",
+      "contrastAxis": "傳統紙本地圖與現代手機導航的使用差異",
+      "keyClues": {
+        "A": [
+          "雙手拿著紙本地圖",
+          "手指正在指著路線",
+          "地圖上有摺痕與標記"
+        ],
+        "B": [
+          "智慧型手機固定在車架上",
+          "螢幕顯示出街道地圖畫面",
+          "手機正連接著充電線"
+        ]
+      },
+      "rubricFocus": [
+        "第一段是否精確描述圖片中紙本地圖與手機導航的視覺細節與差異",
+        "第二段的個人經驗或觀察是否具體且合理",
+        "轉變原因與其影響的邏輯是否連貫且符合題意"
+      ],
+      "hintZh": "第一段可描繪 A 圖中人們用手翻閱紙本地圖，以及 B 圖中手機固定在車架上提供即時路線；第二段可結合自身開車或旅行迷路的經驗，探討科技便利性與人們方向感退化的影響。可用句型：While the first picture shows... the second picture presents...；As technology continues to advance...",
+      "summaryZh": "本題要求考生對比傳統紙本地圖與現代手機導航的畫面差異，並申論這種科技轉變的原因與影響。",
+      "sampleEssay": "The first picture depicts a pair of hands holding an old paper map, with a finger pointing at a specific route. In contrast, the second picture features a smartphone firmly mounted on a car dashboard, displaying a digital street map on its screen. These two images clearly illustrate the evolution of navigation methods, moving from traditional physical tools to modern digital devices.\n\nIn my daily life, I used to rely heavily on paper maps when exploring unfamiliar cities with my family. However, ever since my father started using a smartphone navigation app, our trips have become much more efficient because the device provides real-time traffic updates. Although this technological change saves us a lot of time and prevents us from getting lost, it also makes us gradually lose our basic sense of direction.",
+      "trans": [
+        {
+          "zh": "看到車廂裡有許多老年乘客站著，年輕人紛紛主動起身讓座。",
+          "ans": "Seeing many elderly passengers standing in the carriage, the young people actively stood up to offer their seats.",
+          "keys": [
+            "Seeing... (分詞構句表原因)",
+            "stand up to (起身去...)"
+          ]
+        },
+        {
+          "zh": "無論這些座位是博愛座還是普通座，展現出的貼心舉動都溫暖了每位乘客的心。",
+          "ans": "Whether these seats are priority seats or regular seats, such kindness warmed every passenger's heart.",
+          "keys": [
+            "whether … or …＝無論……還是……",
+            "priority seat＝博愛座"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/paper-map-vs-gps-pb1850653.jpg",
+          "desc": "兩隻手正在攤開一張舊紙本地圖並用手指尋找方向。",
+          "photographer": "Pexels",
+          "sourceUrl": "https://pixabay.com/photos/treasure-map-navigation-map-1850653/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb1850653"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/paper-map-vs-gps-pb1048294.jpg",
+          "desc": "一台智慧型手機被固定在車上的支架上，螢幕顯示著導航地圖。",
+          "photographer": "DariuszSankowski",
+          "sourceUrl": "https://pixabay.com/photos/navigation-car-drive-road-gps-1048294/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb1048294"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖片主題明確且對比強烈，非常適合作為學測英文作文考題。",
+      "offList": [
+        "app"
+      ],
+      "plan": {
+        "ask": "造成這種改變的原因，以及它帶來的影響",
+        "topic": "捷運上的禮貌",
+        "pat": [
+          "分詞構句",
+          "whether … or …"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "old-building-vs-modern-pb5039356",
+      "pair": "old-building-vs-modern",
+      "kind": "contrast",
+      "title": "老建築與現代大樓之對比",
+      "promptZh": "提示：城市中的建築風貌隨著時代變遷而有所不同，古樸的歷史街道與林立的摩天大樓各自展現出獨特的風貌。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明你認為城市發展中應該如何兼顧歷史建築的保存與現代化建設，並舉例說明。",
+      "contrastAxis": "歷史磚造街屋與現代玻璃帷幕高樓的建築風格對比",
+      "keyClues": {
+        "A": [
+          "一整排古樸的紅磚斜頂房屋",
+          "街道旁豎立著一盞黑色路燈",
+          "窗戶帶有傳統的木造窗格"
+        ],
+        "B": [
+          "高聳入雲的現代玻璃帷幕大樓",
+          "大樓外牆排列著金屬窗框",
+          "天空中的雲朵倒映在玻璃表面"
+        ]
+      },
+      "rubricFocus": [
+        "能否清楚描述圖A的傳統磚造建築與圖B的現代玻璃高樓之間的具體差異",
+        "第二段提出的平衡發展觀點是否合理且切合主題",
+        "是否能透過具體個人經驗或例子支持自己的看法"
+      ],
+      "hintZh": "第一段可運用 while 或 whereas 比較圖A的傳統磚造外觀與圖B的現代玻璃高樓；第二段可使用 in my experience 帶出個人見解，並以 visit a historic district 相關例子說明如何保存老建築同時發展現代建設。",
+      "summaryZh": "要求學生比較老建築與現代高樓的視覺差異，並申論如何在城市發展中兼顧歷史保存與現代化建設。",
+      "sampleEssay": "There is a striking contrast between the buildings of the past and those of the present. Picture A displays a row of traditional brick houses featuring classic sloping roofs and small window frames, creating a historic and quiet street view. In contrast, Picture B shows towering modern skyscrapers with smooth metal frames and large glass windows reflecting the cloudy sky. While Picture A highlights the warm charm of the past, Picture B emphasizes the cold yet grand efficiency of modern engineering.\n\nIn my view, cities should find a balance between preserving historical buildings and pursuing progress. Last year, I visited a renewed old district where ancient brick shops were successfully transformed into creative cultural centers while keeping their original structures. This experience taught me that old buildings do not have to be torn down for progress; instead, they can become part of modern urban life, adding to our cultural heritage while allowing the city to grow.",
+      "trans": [
+        {
+          "zh": "這位熱心的年輕志工太害羞了，以至於不敢在醫院的大廳裡主動跟病患說話。",
+          "ans": "The enthusiastic young volunteer was too shy to start a conversation with the patients in the hospital lobby.",
+          "keys": [
+            "too … to …＝太……而不敢／不能……",
+            "start a conversation with＝主動跟……說話"
+          ]
+        },
+        {
+          "zh": "幸好護理師及時給予鼓勵，才阻止了這個害羞的年輕人放棄這份有意義的工作。",
+          "ans": "Fortunately, the nurse's timely encouragement prevented the shy young man from giving up this meaningful job.",
+          "keys": [
+            "prevent … from V-ing＝阻止……從事……",
+            "timely＝及時的",
+            "give up＝放棄"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/old-building-vs-modern-pb5039356.jpg",
+          "desc": "圖片A顯示了一排具有傳統山形牆與斜頂的古樸紅磚老建築。",
+          "photographer": "mel_88",
+          "sourceUrl": "https://pixabay.com/photos/netherlands-hoorn-north-holland-5039356/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb5039356"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/old-building-vs-modern-pb2256489.jpg",
+          "desc": "圖片B顯示了幾棟線條俐落、外牆由金屬與大面積玻璃組成的現代摩天大樓。",
+          "photographer": "652234",
+          "sourceUrl": "https://pixabay.com/photos/architecture-skyscraper-2256489/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb2256489"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張照片清晰呈現傳統與現代建築的強烈對比，非常適合做為學測作文題目。",
+      "offList": [],
+      "plan": {
+        "ask": "你認為應該如何兼顧兩者，並舉例說明",
+        "topic": "醫院裡的志工",
+        "pat": [
+          "too … to …",
+          "prevent／keep … from V-ing"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "quiet-library-vs-cafe-study-pb7408106",
+      "pair": "quiet-library-vs-cafe-study",
+      "kind": "contrast",
+      "title": "圖書館與咖啡店之讀書環境",
+      "promptZh": "提示：現代人尋找安靜的地方閱讀或工作時，往往會在圖書館與咖啡店之間做選擇。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的差別；第二段則根據你自身的經驗或觀察，說明兩種方式各自的優點和限制，以及你在什麼情況下會選擇哪一種。",
+      "contrastAxis": "圖書館靜謐藏書豐富與咖啡店溫馨筆電工作",
+      "keyClues": {
+        "A": [
+          "兩側高大的書架",
+          "坐在桌前專心閱讀的人",
+          "明亮的窗戶與採光"
+        ],
+        "B": [
+          "桌上的手提電腦",
+          "旁邊擺著咖啡杯",
+          "正在打字的使用者"
+        ]
+      },
+      "rubricFocus": [
+        "第一段是否能具體指出圖書館與咖啡店在環境與設備上的差別",
+        "第二段是否能結合個人經驗說明兩種場所的優缺點",
+        "文法句構是否正確且詞彙運用是否符合高中程度"
+      ],
+      "hintZh": "第一段可使用對比連接詞如 while 或 whereas，描述圖書館的書架與咖啡店的筆電；第二段可說明圖書館安靜適合專注，但咖啡店氣氛放鬆但較吵雜，最後提及個人偏好。",
+      "summaryZh": "比較圖書館與咖啡店兩種讀書環境的差異，並探討個人經驗與選擇考量。",
+      "sampleEssay": "The first picture presents a quiet library filled with tall bookshelves on both sides, where a student is sitting at a desk and reading carefully. In contrast, the second picture features someone working on a laptop at a wooden table in a cafe, with a cup of coffee placed nearby. These two settings offer completely different atmospheres for studying and working.\n\nIn my experience, the library provides a peaceful environment that helps me concentrate on my schoolwork without interruption. However, it can sometimes feel a bit too rigid. On the other hand, the cafe offers a warm and relaxing feeling with background music, which inspires my creativity. Whenever I need to prepare for a major exam, I always choose the library to improve my focus and efficiency.",
+      "trans": [
+        {
+          "zh": "直到氣象局發布了豪雨特報，許多民眾才急忙準備出門所需的雨具。",
+          "ans": "Not until the weather bureau issued a heavy rain warning did many people rush to prepare the rain gear they needed for going out.",
+          "keys": [
+            "Not until … did + S + V＝直到……才……",
+            "a heavy rain warning＝豪雨特報"
+          ]
+        },
+        {
+          "zh": "這則新聞清楚地說明了為什麼我們在出門前應該先查看最新的天氣預報。",
+          "ans": "This news clearly explains why we should check the latest weather forecast before leaving home.",
+          "keys": [
+            "explain why + S + V ＝ 解釋為什麼……",
+            "weather forecast ＝ 天氣預報"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/quiet-library-vs-cafe-study-pb7408106.jpg",
+          "desc": "圖 A 顯示一個人坐在圖書館長廊中間的桌子旁安靜閱讀。",
+          "photographer": "wal_172619",
+          "sourceUrl": "https://pixabay.com/photos/library-books-reading-knowledge-7408106/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb7408106"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/quiet-library-vs-cafe-study-pb1851464.jpg",
+          "desc": "圖 B 顯示一個人坐在桌前，一邊使用筆記型電腦一邊喝咖啡。",
+          "photographer": "Pexels",
+          "sourceUrl": "https://pixabay.com/photos/woman-laptop-desk-workspace-1851464/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb1851464"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖片主題明確且對比清晰，非常適合做為學測英文作文的圖表對照題材。",
+      "offList": [],
+      "plan": {
+        "ask": "兩種方式各自的優點和限制，以及你在什麼情況下會選擇哪一種",
+        "topic": "天氣預報與出門準備",
+        "pat": [
+          "not … until …",
+          "名詞子句當受詞"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "pets-as-family-pb1866531",
+      "pair": "pets-as-family",
+      "kind": "phenomenon",
+      "title": "寵物成為我們的家人",
+      "promptZh": "提示：近年來，越來越多人將寵物視為家庭的重要成員，並給予牠們如同家人般的溫暖照顧與陪伴。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的現象；第二段則根據你自身的經驗或觀察，說明這個現象的原因以及可能的影響。",
+      "contrastAxis": "寵物在現代社會中被視為家人並受到細心呵護的現象",
+      "keyClues": {
+        "A": [
+          "沙發上坐著小孩與狗",
+          "小孩的手觸摸著狗頭",
+          "狗安靜地依偎在人身旁"
+        ],
+        "B": [
+          "兩隻小型犬坐在推車裡",
+          "狗狗身上穿著可愛衣物",
+          "推車周圍鋪有柔軟毛毯"
+        ]
+      },
+      "rubricFocus": [
+        "能否具體描述兩張照片中人狗互動及寵物被細心照顧的細節",
+        "第二段是否能合理說明寵物擬人化現象普及的原因與影響",
+        "英文文法、用字與句型結構是否符合學測寫作水準"
+      ],
+      "hintZh": "第一段可描寫圖 A 中孩童撫摸狗狗的親密感，以及圖 B 中寵物坐在推車內穿衣服的景況；可用句型如 as can be seen from the pictures, not only... but also 等。第二段可探討現代家庭結構改變使然，並舉自身養寵物的經驗為例說明其帶來的陪伴與責任。",
+      "summaryZh": "本文要求學生描述寵物如家人般受寵愛的兩種情境，並申論此現象之成因與影響。",
+      "sampleEssay": "As can be seen from the two pictures, modern pets are treated more like family members than ever before. In the first picture, a dog sits closely on a sofa with children, enjoying gentle touches and warm companionship. Meanwhile, the second picture shows two small dogs resting comfortably inside a pet stroller, wearing cute clothes and surrounded by soft blankets. These images clearly reflect a growing social trend where animals receive the same love and care as human children.\n\nIn my opinion, this phenomenon mainly results from changing family structures and a rising need for emotional support in fast-paced modern society. Since many people choose to have fewer children or live alone, pets often fill the empty space at home. For example, my neighbor regards her poodle as her own son, buying him special clothes and taking him out in a stroller every weekend. While this deep bond brings people great comfort and teaches them responsibility, it also requires significant time and financial investment.",
+      "trans": [
+        {
+          "zh": "對高中生而言，利用課餘時間參加陶藝課是一件很放鬆的事。",
+          "ans": "It is relaxing for high school students to take pottery classes in their free time.",
+          "keys": [
+            "It is … for 人 to V＝對某人來說做……是……的",
+            "in one's free time＝利用課餘時間"
+          ]
+        },
+        {
+          "zh": "多虧了老師在課堂上的耐心指導，每個學生最後都做出獨一無二的作品。",
+          "ans": "Thanks to the teacher's patient guidance in class, every student finally created a unique piece of work.",
+          "keys": [
+            "thanks to ＝ 多虧了 / 由於",
+            "unique piece of work ＝ 獨一無二的作品"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/pets-as-family-pb1866531.jpg",
+          "desc": "圖 A 呈現了人與狗在沙發上親密相處的溫馨畫面。",
+          "photographer": "Pexels",
+          "sourceUrl": "https://pixabay.com/photos/children-dog-pet-cute-footwear-1866531/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb1866531"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/pets-as-family-pb1160399.jpg",
+          "desc": "圖 B 呈現了狗狗坐在推車內並穿著衣物的精緻照顧畫面。",
+          "photographer": "Michelle-Maria",
+          "sourceUrl": "https://pixabay.com/photos/dogs-small-chihuahuas-carriage-pet-1160399/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb1160399"
+        }
+      ],
+      "qualityScore": 8,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖片主題明確且聚焦於寵物如同家人般的陪伴，畫面清晰適合考題使用。",
+      "offList": [
+        "poodle"
+      ],
+      "plan": {
+        "ask": "這個現象的原因以及可能的影響",
+        "topic": "陶藝課",
+        "pat": [
+          "It is … for 人 to V",
+          "thanks to／due to"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "senior-active-pb4478084",
+      "pair": "senior-active",
+      "kind": "phenomenon",
+      "title": "活躍的退休生活",
+      "promptZh": "提示：隨著社會高齡化，越來越多老年人積極參與各類戶外活動，讓退休生活變得豐富多采。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的現象；第二段則根據你自身的經驗或觀察，說明你對這個現象的看法，並舉例說明理由。",
+      "contrastAxis": "長輩透過運動與學習科技來豐富退休生活",
+      "keyClues": {
+        "A": [
+          "白髮長輩開懷大笑",
+          "穿著黑色背心運動",
+          "在戶外伸展身體"
+        ],
+        "B": [
+          "長輩與小孩並肩坐著",
+          "使用手提電腦學習",
+          "身旁放著編織竹籃"
+        ]
+      },
+      "rubricFocus": [
+        "第一段是否準確描述 A1 圖中的運動畫面與 B1 圖中的科技學習情形",
+        "第二段能否清楚表達個人對長輩活躍退休生活的看法並舉例支持",
+        "句型結構與詞彙運用是否符合高中英語程度且文法正確"
+      ],
+      "hintZh": "第一段可描繪 A 圖中長輩開心運動的模樣，以及 B 圖中長輩接觸電腦科技的情形；第二段可從打破年齡限制、終身學習或增進代間互動切入，分享自身長輩的經驗。",
+      "summaryZh": "本文探討長輩透過運動與學習新科技來充實退休生活，並說明終身學習與保持健康對老年人的重要性。",
+      "sampleEssay": "The two pictures portray positive aspects of modern senior life. In the first picture, an elderly man with white hair is smiling brightly while doing stretching exercises outdoors, looking energetic and healthy. Meanwhile, the second picture features an elderly woman sitting on the grass next to a child, learning how to use a laptop together. These images vividly demonstrate that retirement is not just about resting, but also about staying active and embracing new skills.\n\nFrom my own observation, keeping active in later years brings immense joy and fulfillment to older adults. For instance, my grandfather started to learn digital photography when he turned sixty-five. Although he struggled with the device at first, his persistent practice eventually paid off. He now takes beautiful photos of nature and shares them with our family online. This experience shows that lifelong learning greatly enriches seniors' lives and bridges the generation gap.",
+      "trans": [
+        {
+          "zh": "無論風雨有多大，里長伯總是帶領著志工在社區裡清理被吹落的樹枝。",
+          "ans": "No matter how heavy the wind and rain are, the village warden always leads volunteers to clear the blown-down branches in the community.",
+          "keys": [
+            "no matter how＝無論如何",
+            "blow down＝吹倒"
+          ]
+        },
+        {
+          "zh": "居民們決定合力修復受損的公園設施，而不是坐在家裡抱怨天災帶來的破壞。",
+          "ans": "The residents decided to work together to repair the damaged park facilities instead of sitting at home and complaining about the damage caused by the natural disaster.",
+          "keys": [
+            "instead of＝而不是",
+            "work together＝合力"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/senior-active-pb4478084.jpg",
+          "desc": "一位滿頭白髮且留著鬍子的長輩在戶外開心伸展身體並運動。",
+          "photographer": "qgadrian",
+          "sourceUrl": "https://pixabay.com/photos/china-old-man-dance-couple-men-4478084/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb4478084"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/senior-active-pb1822564.jpg",
+          "desc": "一位年長的婦人與一個小孩坐在草地上，正一同使用手提電腦。",
+          "photographer": "sasint",
+          "sourceUrl": "https://pixabay.com/photos/grandmother-kid-laptop-myanmar-1822564/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb1822564"
+        }
+      ],
+      "qualityScore": 8,
+      "isClearContrast": true,
+      "reviewNote": "圖片主題明確且黑白對比清晰，非常適合表現長輩活躍的退休生活。",
+      "offList": [
+        "warden"
+      ],
+      "plan": {
+        "ask": "你對這個現象的看法，並舉例說明理由",
+        "topic": "颱風過後的整理",
+        "pat": [
+          "no matter how／what",
+          "instead of"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "secondhand-pb7182248",
+      "pair": "secondhand",
+      "kind": "phenomenon",
+      "title": "二手物品的循環與價值",
+      "promptZh": "提示：近年來，越來越多人選擇購買二手物品，這不僅能減少資源浪費，也展現了永續生活的態度。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的現象；第二段則根據你自身的經驗或觀察，說明你認為可以如何改善或推廣，並說明做法。",
+      "contrastAxis": "人們在二手市集與二手衣店挑選舊物的消費現象",
+      "keyClues": {
+        "A": [
+          "人們站在攤位前",
+          "桌上擺滿舊物與箱子",
+          "背景有磚牆與窗戶"
+        ],
+        "B": [
+          "衣架上掛滿衣物",
+          "衣物整齊排列在桿上",
+          "背景呈現店內空間"
+        ]
+      },
+      "rubricFocus": [
+        "能否準確描述圖 A 與圖 B 中的二手物品交易與挑選畫面",
+        "第二段的個人經驗或觀察是否具體且合理",
+        "改善或推廣的做法是否清晰可行並有詳細說明"
+      ],
+      "hintZh": "第一段可描述人們在二手市集與二手衣店尋找舊物的畫面，可用句型如：As shown in the pictures, people are browsing through secondhand items at an outdoor market and a clothing store. 第二段可分享自身購買或捐贈二手物的經驗，並提出推廣做法，可用句型如：From my experience, schools can hold flea markets to encourage students to recycle old things.",
+      "summaryZh": "描述二手市集與衣店的購物現象，並提出推廣永續消費的做法。",
+      "sampleEssay": "The two pictures clearly present a growing lifestyle trend where people actively purchase secondhand items. In the first picture, a man and a woman are standing in front of a market stall, carefully looking through various old objects placed in boxes. Meanwhile, the second picture shows a rack filled with a large selection of pre-owned clothes neatly hanging inside a shop. Both scenes demonstrate how second-hand goods have gained popularity in modern society.\n\nFrom my personal experience, buying used items is not only budget-friendly but also beneficial for environmental protection. Last semester, my school organized a weekend flea market where students could sell their unwanted books and clothes. I participated by setting up a small stand and successfully sold several textbooks to younger students. To further promote this concept, local communities should regularly host similar exchange events to encourage residents to give their idle belongings a second life.",
+      "trans": [
+        {
+          "zh": "我今天在日記裡寫道，人們很可能會忘記那些每天發生在生活中的美好小事。",
+          "ans": "I wrote in my diary today that people are likely to forget those small, wonderful things that happen in life every day.",
+          "keys": [
+            "be likely to ＝ 很可能",
+            "happen in life ＝ 發生在生活中的"
+          ]
+        },
+        {
+          "zh": "因此，養成寫日記的習慣有助於阻止我們遺忘這些珍貴的回憶。",
+          "ans": "Therefore, developing the habit of keeping a diary helps prevent us from forgetting these precious memories.",
+          "keys": [
+            "prevent ... from V-ing ＝ 阻止……以免……",
+            "developing the habit ＝ 養成習慣"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/secondhand-pb7182248.jpg",
+          "desc": "兩個人站在二手市集的攤位前挑選物品。",
+          "photographer": "24457758",
+          "sourceUrl": "https://pixabay.com/photos/couple-records-bazaar-market-love-7182248/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb7182248"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/secondhand-pb1850082.jpg",
+          "desc": "二手衣店裡的衣架上掛滿了待售的衣物。",
+          "photographer": "Pexels",
+          "sourceUrl": "https://pixabay.com/photos/hangers-clothing-shopping-market-1850082/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb1850082"
+        }
+      ],
+      "qualityScore": 8,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖主題明確，分別呈現二手市集與二手衣店的場景，黑白印刷辨識度高且適合考題。",
+      "offList": [
+        "lowerclassmen"
+      ],
+      "plan": {
+        "ask": "你認為可以如何改善或推廣，並說明做法",
+        "topic": "寫日記",
+        "pat": [
+          "be likely to",
+          "prevent／keep … from V-ing"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "marathon-trend-pb2735267",
+      "pair": "marathon-trend",
+      "kind": "phenomenon",
+      "title": "全民路跑的熱潮與反思",
+      "promptZh": "提示：近年來國內外路跑活動日益盛行，吸引了各年齡層的民眾熱情參與，成為推廣健康生活的重要休閒活動。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的現象；第二段則根據你自身的經驗或觀察，說明這個現象帶來的好處與問題。",
+      "contrastAxis": "路跑活動的熱潮與完賽感動",
+      "keyClues": {
+        "A": [
+          "大批民眾穿著運動服跑步",
+          "眾人一同在戶外道路上向前奔跑",
+          "許多跑者從背影看起來充滿活力"
+        ],
+        "B": [
+          "跑者激動地高舉雙手慶祝完賽",
+          "男子將毛巾高舉過頭且大聲吶喊",
+          "周圍有運動場地與賽事相關設施"
+        ]
+      },
+      "rubricFocus": [
+        "第一段是否精確描述大批群眾路跑及跑者完賽時的具體動作",
+        "第二段的個人經驗或觀察是否合理說明路跑帶來的好處與問題",
+        "文法結構與詞彙運用是否符合高中學測英文水準"
+      ],
+      "hintZh": "第一段可描繪群眾參與馬拉松或路跑的熱鬧畫面，接著寫跑者衝過終點線的激動情緒；可運用現在分詞片語作為修飾。第二段可分享自身或朋友參加路跑的經驗，探討強身健體的好處，並提及交通打擾或運動傷害等潛在問題，使用連接詞如 furthermore 或 however。",
+      "summaryZh": "本題要求學生描述民眾參與路跑的現象，並探討其帶來的好處與問題。",
+      "sampleEssay": "In recent years, running events have become increasingly popular among people of all ages. The first picture shows a large group of people running together on a sunny road, showing great enthusiasm for fitness. Many participants are wearing sportswear and moving forward as a team, which creates a lively atmosphere. In the second picture, a male runner is crossing the finish line with excitement, holding a towel high above his head while shouting with joy after completing the long race.\n\nParticipating in such activities brings numerous physical and mental benefits. Last month, I joined a local marathon with my classmates, and the experience greatly improved my physical endurance and reduced my stress. However, these large events can also cause serious traffic jams in the city and create safety concerns for local residents. Furthermore, some runners might push themselves too hard and suffer physical injuries if they lack proper training before the big race.",
+      "trans": [
+        {
+          "zh": "如果我當時有足夠的勇氣接受這份暑期打工，我現在就不會在這裡後悔自己的決定了。",
+          "ans": "If I had had enough courage to accept the summer job then, I would not be regretting my decision here now.",
+          "keys": [
+            "If + 主詞 + 過去完成式, 主詞 + would/could/might + 原形動詞＝假設語氣與現在事實相反",
+            "summer job＝暑期打工"
+          ]
+        },
+        {
+          "zh": "這份提供寶貴社會經驗的工作改變了我的個性，使我變成一個更有自信的人。",
+          "ans": "The job which provided valuable social experience changed my personality, making me a more confident person.",
+          "keys": [
+            "which/that + 動詞＝關係子句修飾先行詞",
+            "social experience＝社會經驗"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/marathon-trend-pb2735267.jpg",
+          "desc": "許多民眾一同參與路跑活動，在道路上向前奔跑。",
+          "photographer": "jackmac34",
+          "sourceUrl": "https://pixabay.com/photos/running-riders-sportsmen-2735267/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb2735267"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/marathon-trend-pb7708660.jpg",
+          "desc": "一名完賽的跑者高舉毛巾，激動地展現出喜悅與勝利的表情。",
+          "photographer": "u_ao8dln90c8",
+          "sourceUrl": "https://pixabay.com/photos/running-race-winner-sport-athlete-7708660/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb7708660"
+        }
+      ],
+      "qualityScore": 9,
+      "isClearContrast": true,
+      "reviewNote": "兩張照片主題高度契合路跑活動盛行，黑白印刷清晰且動態感十足，非常適合做為學測作文題目。",
+      "offList": [],
+      "plan": {
+        "ask": "這個現象帶來的好處與問題",
+        "topic": "第一次打工",
+        "pat": [
+          "假設語氣（與現在事實相反）",
+          "關係子句（who／which／that）"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "volunteer-youth-pb4855498",
+      "pair": "volunteer-youth",
+      "kind": "phenomenon",
+      "title": "年輕人參與志工服務之觀察",
+      "promptZh": "提示：現代社會中，越來越多青年願意利用課餘時間參與志工服務，以實際行動回饋社會。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的現象；第二段則根據你自身的經驗或觀察，說明這個現象帶來的好處與問題。",
+      "contrastAxis": "青年志工投入環境維護與物資分送的社會服務",
+      "keyClues": {
+        "A": [
+          "海灘上的垃圾堆",
+          "彎腰撿拾的志工",
+          "手持垃圾袋的民眾"
+        ],
+        "B": [
+          "紙箱內的物資",
+          "戴手套的年輕志工",
+          "一箱箱包裝好的商品"
+        ]
+      },
+      "rubricFocus": [
+        "是否具體描述圖 A 中淨灘與圖 B 中整理物資的畫面",
+        "第一段對兩張圖片細節的呼應與連結是否流暢",
+        "第二段針對志工服務帶來的正面效益與潛在問題是否有合理的個人經驗或觀察說明"
+      ],
+      "hintZh": "第一段可描繪第一張圖中人們在海灘撿垃圾，以及第二張圖中年輕人整理物資的場景，可運用現在分詞片語來增加句型豐富度。第二段可分享自身或朋友參與志工的經驗，探討助人帶來的成長與可能面臨的體力負荷或時間管理問題。",
+      "summaryZh": "本文要求學生描述年輕人參與淨灘與物資分送的志工服務圖片，並說明此現象的好處與問題。",
+      "sampleEssay": "The provided pictures depict two common forms of youth volunteer work in our society. In the first picture, people are cleaning up a beach filled with garbage, collecting waste into plastic bags to protect the environment. Meanwhile, the second picture shows a young volunteer wearing gloves and organizing goods in boxes, ready to help those in need. Both scenes vividly present how active the younger generation is in contributing to community service.\n\nParticipating in such volunteer activities brings numerous benefits to teenagers. Last summer, I joined a local beach cleanup event, which not only taught me the importance of teamwork but also raised my environmental awareness. However, some problems still exist, such as the lack of sustained participation and heavy workloads that might overwhelm students. Balancing academic stress with volunteer work remains a major challenge for many young people who wish to make a difference.",
+      "trans": [
+        {
+          "zh": "人們拍的照片越生動，就越能吸引評審的目光。",
+          "ans": "The more vivid the photos people take, the more attention they can attract from the judges.",
+          "keys": [
+            "the more ..., the more ... = 越……就越……",
+            "vivid = 生動的"
+          ]
+        },
+        {
+          "zh": "為了在這次激烈的攝影比賽中脫穎而出，參賽者們正努力捕捉獨特的瞬間。",
+          "ans": "To stand out in this fierce photography contest, the participants are trying hard to capture unique moments.",
+          "keys": [
+            "to + V = 不定詞表目的",
+            "stand out = 脫穎而出"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/volunteer-youth-pb4855498.jpg",
+          "desc": "兩名志工在佈滿垃圾的海灘上清理並撿拾廢棄物。",
+          "photographer": "sergeitokmakov",
+          "sourceUrl": "https://pixabay.com/photos/pollution-trash-garbage-ocean-4855498/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb4855498"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/volunteer-youth-pb886524.jpg",
+          "desc": "一名年輕志工在室內戴著手套整理並分送物資。",
+          "photographer": "extremis",
+          "sourceUrl": "https://pixabay.com/photos/refugee-foodbank-compassion-somali-886524/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb886524"
+        }
+      ],
+      "qualityScore": 8,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖主題明確，黑白印刷細節清楚，非常適合擔任志工服務相關的考卷作文題目。",
+      "offList": [
+        "cleanup"
+      ],
+      "plan": {
+        "ask": "這個現象帶來的好處與問題",
+        "topic": "攝影比賽",
+        "pat": [
+          "the more …, the more …",
+          "不定詞表目的"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    },
+    {
+      "id": "coffee-to-go-pb2178904",
+      "pair": "coffee-to-go",
+      "kind": "phenomenon",
+      "title": "外帶飲料文化的兩面",
+      "promptZh": "提示：在現代快節奏的生活中，隨手買一杯外帶飲料已成為許多人日常生活中不可或缺的習慣。請以此為主題，並參照下列圖片，寫一篇英文作文，文分兩段。第一段描述圖片中所呈現的現象；第二段則根據你自身的經驗或觀察，說明你認為可以如何改善或推廣，並說明做法。",
+      "contrastAxis": "外帶飲料盛行與隨之而來的垃圾問題",
+      "keyClues": {
+        "A": [
+          "長髮女子拿著外帶杯",
+          "背著白色後背包",
+          "站在戶外樹林前"
+        ],
+        "B": [
+          "垃圾堆中散落許多紙杯",
+          "各種用過的免洗杯具",
+          "雜亂的廢棄容器堆疊"
+        ]
+      },
+      "rubricFocus": [
+        "能否準確描述圖 A 中女子拿外帶杯與圖 B 中垃圾堆滿紙杯的具體畫面",
+        "第一段是否完整涵蓋外帶飲料的普遍性與圖片細節",
+        "第二段提出的改善或推廣做法是否具體且合乎邏輯"
+      ],
+      "hintZh": "第一段可先描述人們習慣手拿外帶飲料走在街上或戶外，接著對比廢棄物堆中充滿免洗杯的景象；第二段可分享自身減少使用塑膠杯的經驗，並提出具體建議如自備環保杯或推廣店家折扣，可用句型包含It is common for people to...與To solve this problem, we should...",
+      "summaryZh": "本文探討外帶飲料文化的普及及其帶來的垃圾問題，並提出個人見解與具體改善做法。",
+      "sampleEssay": "In modern society, grabbing a cup of coffee or tea to go has become a daily routine for many busy people. As seen in the first picture, a young woman with long hair is standing outdoors while holding a paper cup in her hand. However, this convenient lifestyle brings a serious environmental problem. The second picture clearly shows a pile of garbage filled with numerous discarded paper cups and plastic containers, revealing the heavy burden that single-use drink cups place on our planet.\n\nTo address this issue, I believe that encouraging people to use reusable cups is essential. Last semester, my school launched a campus campaign offering special discounts to students who brought their own cups to the beverage shops. Inspired by this activity, I started carrying my own water bottle everywhere I went. If more local coffee shops and convenience stores join this eco-friendly movement by providing better rewards, we will definitely reduce a large amount of daily waste and protect our natural environment.",
+      "trans": [
+        {
+          "zh": "學校最近舉辦的游泳課非常受歡迎，無論是初學者還是有經驗的學生都踴躍參加。",
+          "ans": "The swimming classes recently held by the school are very popular, and students take part eagerly whether they are beginners or experienced swimmers.",
+          "keys": [
+            "whether … or …＝無論……還是……",
+            "take part eagerly＝踴躍參加"
+          ]
+        },
+        {
+          "zh": "為了確保安全，每位學生在下水前都必須先被告知正確的防溺知識。",
+          "ans": "To ensure safety, every student must be told how to prevent drowning before entering the water.",
+          "keys": [
+            "be told＝被告知（被動語態）",
+            "prevent drowning＝防溺"
+          ]
+        }
+      ],
+      "images": [
+        {
+          "label": "A",
+          "file": "images/gsat/coffee-to-go-pb2178904.jpg",
+          "desc": "一名長髮女子站在戶外，手中拿著一個外帶紙杯。",
+          "photographer": "Pexels",
+          "sourceUrl": "https://pixabay.com/photos/adult-back-view-coffee-woman-2178904/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb2178904"
+        },
+        {
+          "label": "B",
+          "file": "images/gsat/coffee-to-go-pb3926395.jpg",
+          "desc": "垃圾桶或回收堆裡塞滿了大量用過的外帶飲料杯與廢棄物。",
+          "photographer": "Filmbetrachter",
+          "sourceUrl": "https://pixabay.com/photos/coffeetogo-disposable-cups-3926395/",
+          "source": "Pixabay",
+          "license": "",
+          "photoId": "pb3926395"
+        }
+      ],
+      "qualityScore": 8,
+      "isClearContrast": true,
+      "reviewNote": "兩張圖片主題明確且對比強烈，非常適合用來探討外帶飲料與環保議題的英文作文考題。",
+      "offList": [
+        "reusable",
+        "eco-friendly"
+      ],
+      "plan": {
+        "ask": "你認為可以如何改善或推廣，並說明做法",
+        "topic": "游泳課",
+        "pat": [
+          "whether … or …",
+          "被動語態"
+        ]
+      },
+      "createdAt": "2027-01-01"
+    }
+  ],
+  "updatedAt": "2027-01-01T19:06:23.842Z"
+}
